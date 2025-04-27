@@ -1,8 +1,17 @@
 # app/database.py
+import os
 from sqlmodel import SQLModel, create_engine, Session
 
-DATABASE_URL = "sqlite:///travel_quote.db"
-engine = create_engine(DATABASE_URL, echo=False)
+# Use the environment variable provided by PostgreSQL database
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
+# Create engine with PostgreSQL-specific parameters
+engine = create_engine(
+    DATABASE_URL,
+    echo=False,
+    pool_pre_ping=True,  # Verify connection is still active
+    pool_recycle=300,    # Recycle connections after 5 minutes
+)
 
 def init_db() -> None:
     """Run once at startup to create tables."""
