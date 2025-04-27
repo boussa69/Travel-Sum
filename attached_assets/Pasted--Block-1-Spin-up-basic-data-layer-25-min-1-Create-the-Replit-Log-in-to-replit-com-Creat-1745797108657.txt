@@ -1,0 +1,152 @@
+
+Block #1 — Spin-up & basic data layer (≈ 25 min)
+1 Create the Replit
+Log in to replit.com → + Create Repl → “Python (FastAPI)” template.
+
+Name it travel-quote-mvp.
+
+Wait for the default hello-world FastAPI project to load.
+
+2 Add dependencies
+Open requirements.txt (or create it if the template doesn’t have one) and replace its contents with:
+
+nginx
+Copy
+Edit
+fastapi
+uvicorn[standard]
+sqlmodel          # SQLAlchemy + Pydantic in one
+python-multipart  # handles form-data later
+Replit auto-installs on save; watch the Console until it finishes.
+
+3 Project structure
+In the left file tree, make this minimal layout:
+
+css
+Copy
+Edit
+.
+├── app/
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   └── seed.py
+└── requirements.txt
+Delete any sample files the template may have created that you don’t need.
+
+4 database.py — SQLite engine & session
+python
+Copy
+Edit
+# app/database.py
+from sqlmodel import SQLModel, create_engine, Session
+
+DATABASE_URL = "sqlite:///travel_quote.db"
+engine = create_engine(DATABASE_URL, echo=False)
+
+def init_db() -> None:
+    """Run once at startup to create tables."""
+    from . import models  # noqa: F401  (import triggers model definitions)
+    SQLModel.metadata.create_all(engine)
+
+def get_session():
+    with Session(engine) as session:
+        yield session
+5 models.py — core reference tables
+python
+Copy
+Edit
+# app/models.py
+from typing import Optional
+from sqlmodel import SQLModel, Field, Relationship
+
+
+class City(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    code: str = Field(index=True, unique=True, max_length=6)
+    name_en: str
+
+
+class VehicleType(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    pax_min: int
+    pax_max: int
+
+
+class SegmentTemplate(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    origin_id: int = Field(foreign_key="city.id")
+    dest_id: int = Field(foreign_key="city.id")
+    km_distance: int
+    default_duration: int  # minutes
+
+
+class SegmentVehiclePrice(SQLModel, table=True):
+    template_id: int = Field(foreign_key="segmenttemplate.id", primary_key=True)
+    vehicle_id: int = Field(foreign_key="vehicletype.id", primary_key=True)
+    net_cost: float
+(We’ll add quote-building tables later.)
+
+6 seed.py — preload cities, vehicles, transfer templates
+python
+Copy
+Edit
+# app/seed.py
+from .database import engine, Session
+from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice
+
+def run():
+    with Session(engine) as s:
+        # ── Cities (minimal to start) ─────────────────
+        cai = City(code="CAI", name_en="Cairo")
+        lxr = City(code="LXR", name_en="Luxor")
+        asw = City(code="ASW", name_en="Aswan")
+        s.add_all([cai, lxr, asw])
+
+        # ── Vehicles ─────────────────────────────────
+        sedan  = VehicleType(name="Sedan",  pax_min=1, pax_max=2)
+        hiace  = VehicleType(name="HiAce",  pax_min=3, pax_max=7)
+        coaster= VehicleType(name="Coaster",pax_min=8, pax_max=12)
+        coach  = VehicleType(name="Coach",  pax_min=13, pax_max=35)
+        s.add_all([sedan, hiace, coaster, coach])
+
+        # ── Transfer template example ───────────────
+        cai_giza = SegmentTemplate(origin_id=cai.id, dest_id=cai.id,
+                                   km_distance=30, default_duration=60)
+        s.add(cai_giza)
+        s.flush()  # get template IDs
+
+        # prices per vehicle for that template
+        s.add_all([
+            SegmentVehiclePrice(template_id=cai_giza.id, vehicle_id=sedan.id,  net_cost=45),
+            SegmentVehiclePrice(template_id=cai_giza.id, vehicle_id=hiace.id,  net_cost=60),
+            SegmentVehiclePrice(template_id=cai_giza.id, vehicle_id=coaster.id,net_cost=85),
+            SegmentVehiclePrice(template_id=cai_giza.id, vehicle_id=coach.id,  net_cost=130),
+        ])
+
+        s.commit()
+7 main.py — bootstrap FastAPI & run seeder once
+python
+Copy
+Edit
+# app/main.py
+from fastapi import FastAPI
+from .database import init_db
+from .seed import run as seed_run
+
+app = FastAPI(title="Travel Quote MVP")
+
+@app.on_event("startup")
+def startup():
+    init_db()
+    seed_run()   # comment out after first run to avoid duplicates
+
+@app.get("/")
+def root():
+    return {"status": "OK"}
+8 Run it
+Click Run in Replit.
+The log should show Uvicorn launching on 0.0.0.0:8000.
+Open the web-view → you should see {"status":"OK"}.
+
