@@ -27,8 +27,8 @@ templates = Jinja2Templates(directory="app/templates")
 def startup():
     logger.info("Initializing database...")
     init_db()
-    logger.info("Running seed data...")
-    seed_run()
+    # logger.info("Running seed data...")
+    # seed_run()  # Comment out after first seed
     logger.info("Application startup complete")
 
 @app.get("/", response_class=HTMLResponse)
@@ -37,3 +37,7 @@ async def root(request: Request):
 
 # Include API routes
 app.include_router(router, prefix="/api")
+
+# Include tour/quote routes
+from .routers import quote
+app.include_router(quote.router, prefix="/api")

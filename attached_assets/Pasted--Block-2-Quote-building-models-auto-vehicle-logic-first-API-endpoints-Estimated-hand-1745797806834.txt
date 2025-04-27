@@ -1,0 +1,295 @@
+### 🚀 Block #2 — Quote-building models, auto-vehicle logic & first API endpoints  
+*(Estimated hands-on time ≈ 40 min)*  
+
+---
+
+## 0 · Before you start  
+* **Stop** the running repl so file locks are released.  
+* In **`app/main.py`** temporarily **comment out** `seed_run()` to avoid re-seeding every restart.  
+
+```python
+@app.on_event("startup")
+def startup():
+    init_db()
+    # seed_run()        # ← comment after first seed
+```
+
+---
+
+## 1 · Extend `models.py` with quotation tables  
+
+Append the following classes **below** the reference tables:
+
+```python
+# ── Quotation tables ───────────────────────────────────────────────
+class Tour(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    title: str
+    pax_count: int
+    margin_pct: float = 0.18
+    owner_id: int | None = Field(default=None)       # FK later
+
+    city_stays: list["CityStay"] = Relationship(back_populates="tour")
+
+
+class CityStay(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    tour_id: int = Field(foreign_key="tour.id")
+    city_id: int = Field(foreign_key="city.id")
+    nights: int = 0
+    seq_no: int                                    # order in itinerary
+
+    tour: Tour = Relationship(back_populates="city_stays")
+    day_segments: list["DaySegment"] = Relationship(back_populates="stay")
+
+
+class DaySegment(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    stay_id: int = Field(foreign_key="citystay.id")
+    segment_type: str                              # transport | sight | meal
+    template_id: int | None = Field(default=None, foreign_key="segmenttemplate.id")
+    date_offset: int                               # 0 = first day
+
+    stay: CityStay = Relationship(back_populates="day_segments")
+    cost_items: list["CostItem"] = Relationship(back_populates="segment")
+
+
+class CostItem(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    segment_id: int = Field(foreign_key="daysegment.id")
+    name: str
+    basis: str                                     # per_person | per_group
+    net_cost: float
+    override_flag: bool = False
+
+    segment: DaySegment = Relationship(back_populates="cost_items")
+```
+
+💾 **Save** the file.
+
+---
+
+## 2 · Utility: auto-select vehicle & price  
+
+Create **`app/utils.py`**
+
+```python
+from sqlmodel import Session, select
+from .models import VehicleType, SegmentVehiclePrice
+
+def pick_vehicle_and_price(session: Session, template_id: int, pax: int):
+    """
+    Returns vehicle_id, net_cost for the pax count on this segment template.
+    """
+    # 1. Find suitable vehicle
+    vehicle = session.exec(
+        select(VehicleType)
+        .where(VehicleType.pax_min <= pax, VehicleType.pax_max >= pax)
+    ).first()
+    if not vehicle:
+        raise ValueError("No vehicle fits pax count")
+
+    # 2. Fetch price for that vehicle & template
+    price = session.exec(
+        select(SegmentVehiclePrice.net_cost)
+        .where(
+            SegmentVehiclePrice.template_id == template_id,
+            SegmentVehiclePrice.vehicle_id == vehicle.id
+        )
+    ).first()
+    if price is None:
+        raise ValueError("Price missing for this vehicle/template")
+
+    return vehicle, price
+```
+
+---
+
+## 3 · Router: quotation endpoints  
+
+Create folder **`app/routers`** (right-click → *New Folder*) and inside it **`quote.py`**
+
+```python
+from fastapi import APIRouter, Depends, HTTPException
+from sqlmodel import Session, select
+
+from ..database import get_session
+from ..models import Tour, CityStay, DaySegment, CostItem
+from ..utils import pick_vehicle_and_price
+
+router = APIRouter(prefix="/tours", tags=["tours"])
+
+
+# ── DTO Pydantic models (FastAPI handles) ─────────────────────────
+from pydantic import BaseModel
+
+class TourCreate(BaseModel):
+    title: str
+    pax_count: int
+    margin_pct: float | None = 0.18
+
+class CityAdd(BaseModel):
+    city_code: str
+    nights: int
+    seq_no: int
+
+class TransportAdd(BaseModel):
+    stay_id: int
+    template_id: int
+    date_offset: int
+
+
+# ── Endpoints ─────────────────────────────────────────────────────
+@router.post("/", response_model=Tour)
+def create_tour(data: TourCreate, session: Session = Depends(get_session)):
+    tour = Tour(**data.dict())
+    session.add(tour)
+    session.commit()
+    session.refresh(tour)
+    return tour
+
+
+@router.post("/{tour_id}/cities", response_model=CityStay)
+def add_city(tour_id: int, data: CityAdd, session: Session = Depends(get_session)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    city = session.exec(select(City).where(City.code == data.city_code)).first()
+    if not city:
+        raise HTTPException(400, "City code invalid")
+
+    stay = CityStay(
+        tour_id=tour_id,
+        city_id=city.id,
+        nights=data.nights,
+        seq_no=data.seq_no
+    )
+    session.add(stay)
+    session.commit()
+    session.refresh(stay)
+    return stay
+
+
+@router.post("/segment/transport", response_model=DaySegment)
+def add_transport_seg(data: TransportAdd, session: Session = Depends(get_session)):
+    stay = session.get(CityStay, data.stay_id)
+    if not stay:
+        raise HTTPException(404, "Stay not found")
+
+    tour = stay.tour
+    vehicle, price = pick_vehicle_and_price(session, data.template_id, tour.pax_count)
+
+    # 1) make segment
+    seg = DaySegment(
+        stay_id=data.stay_id,
+        segment_type="transport",
+        template_id=data.template_id,
+        date_offset=data.date_offset
+    )
+    session.add(seg)
+    session.flush()  # ensures seg.id exists
+
+    # 2) make cost item (per_group)
+    cost = CostItem(
+        segment_id=seg.id,
+        name=f"{vehicle.name} transfer",
+        basis="per_group",
+        net_cost=price
+    )
+    session.add(cost)
+    session.commit()
+    session.refresh(seg)
+    return seg
+```
+
+---
+
+## 4 · Calculate quote draft endpoint  
+
+Add this endpoint **below** the others in `quote.py`:
+
+```python
+@router.get("/{tour_id}/draft")
+def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    group_total = 0.0
+    person_total = 0.0
+
+    for stay in tour.city_stays:
+        for seg in stay.day_segments:
+            for item in seg.cost_items:
+                if item.basis == "per_group":
+                    group_total += item.net_cost
+                else:
+                    person_total += item.net_cost
+
+    net_pp = person_total + (group_total / tour.pax_count if tour.pax_count else 0)
+    sell_pp = net_pp * (1 + tour.margin_pct)
+
+    return {
+        "tour_id": tour.id,
+        "net_pp": round(net_pp, 2),
+        "sell_pp": round(sell_pp, 2)
+    }
+```
+
+---
+
+## 5 · Plug router into FastAPI  
+
+Open **`app/main.py`** and append:
+
+```python
+from .routers import quote
+app.include_router(quote.router)
+```
+
+---
+
+## 6 · Re-run & smoke-test  
+
+1. **Run** the repl again (Console → *Run*).  
+2. Open the **webview** and visit `/docs` — FastAPI’s Swagger UI should list all new routes.  
+
+### Quick interactive test inside Swagger
+
+* **POST / tours**  
+  ```json
+  {
+    "title": "Test Trip",
+    "pax_count": 4
+  }
+  ```
+* Note the returned `id` (say `1`).  
+* **POST / tours/{id}/cities**  
+  ```json
+  {
+    "city_code": "CAI",
+    "nights": 0,
+    "seq_no": 1
+  }
+  ```
+* Copy the resulting `stay_id`.  
+* **POST / segment/transport**  
+  ```json
+  {
+    "stay_id": 1,
+    "template_id": 1,          // the Cairo→Giza template seeded earlier
+    "date_offset": 0
+  }
+  ```
+* **GET / tours/{id}/draft** → you should get net_pp & sell_pp numbers.
+
+If you see numbers, auto-vehicle logic is working! 🎉
+
+---
+
+### ✅ Reply “Block #2 done” when:  
+1. `/docs` shows the new endpoints.  
+2. GET draft returns calculated `sell_pp`.
+
+I’ll then send **Block #3** (accommodation auto-prompt, override endpoint, and simple HTML → PDF export).

@@ -130,3 +130,47 @@ class QuoteUpdate(SQLModel):
     travel_date: Optional[datetime] = None
     notes: Optional[str] = None
     status: Optional[str] = None
+
+
+# ── Quotation tables ───────────────────────────────────────────────
+class Tour(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    title: str
+    pax_count: int
+    margin_pct: float = 0.18
+    owner_id: Optional[int] = Field(default=None)       # FK later
+
+    city_stays: List["CityStay"] = Relationship(back_populates="tour")
+
+
+class CityStay(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    tour_id: int = Field(foreign_key="tour.id")
+    city_id: int = Field(foreign_key="city.id")
+    nights: int = 0
+    seq_no: int                                    # order in itinerary
+
+    tour: Tour = Relationship(back_populates="city_stays")
+    day_segments: List["DaySegment"] = Relationship(back_populates="stay")
+
+
+class DaySegment(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    stay_id: int = Field(foreign_key="citystay.id")
+    segment_type: str                              # transport | sight | meal
+    template_id: Optional[int] = Field(default=None, foreign_key="segmenttemplate.id")
+    date_offset: int                               # 0 = first day
+
+    stay: CityStay = Relationship(back_populates="day_segments")
+    cost_items: List["CostItem"] = Relationship(back_populates="segment")
+
+
+class CostItem(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    segment_id: int = Field(foreign_key="daysegment.id")
+    name: str
+    basis: str                                     # per_person | per_group
+    net_cost: float
+    override_flag: bool = False
+
+    segment: DaySegment = Relationship(back_populates="cost_items")
