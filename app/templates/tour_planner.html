@@ -567,9 +567,20 @@
                         return response.json();
                     })
                     .then(data => {
-                        alert(`Added ${cityCode} for ${nights} nights`);
-                        // Reload the page to see the updated tour
-                        window.location.reload();
+                        // Success message
+                        const successToast = document.createElement('div');
+                        successToast.className = 'alert alert-success alert-dismissible fade show';
+                        successToast.innerHTML = `
+                            <strong>Success!</strong> Added ${cityCode} for ${nights} nights.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        `;
+                        document.querySelector('.container').prepend(successToast);
+                        
+                        // Dynamically add new day columns without full page reload
+                        updateDayColumns(nights);
+                        
+                        // Refresh cost data
+                        refreshCostData();
                     })
                     .catch(error => {
                         console.error('Error adding city:', error);
@@ -761,6 +772,94 @@
                 });
             }
             
+            // Function to update day columns based on added nights
+            function updateDayColumns(newNights) {
+                // Get the current day columns container
+                const dayColumnsContainer = document.querySelector('.d-flex.overflow-auto');
+                if (!dayColumnsContainer) return;
+                
+                // Get current number of days
+                const currentDayColumns = dayColumnsContainer.querySelectorAll('.day-column');
+                const currentDaysCount = currentDayColumns.length;
+                
+                // Calculate new total days (current days + new nights)
+                const newDaysCount = currentDaysCount + newNights;
+                
+                // Add new day columns for each new night
+                for (let day = currentDaysCount; day < newDaysCount; day++) {
+                    const dayColumn = document.createElement('div');
+                    dayColumn.className = 'day-column';
+                    dayColumn.innerHTML = `
+                        <h3>Day ${day + 1}</h3>
+                        <div class="day-container" id="day-${day}" data-day="${day}"></div>
+                    `;
+                    dayColumnsContainer.appendChild(dayColumn);
+                    
+                    // Set up drag and drop for the new column
+                    setupDayColumnDragDrop(dayColumn.querySelector('.day-container'));
+                }
+                
+                // Re-initialize drag and drop for all columns
+                initializeDragAndDrop();
+            }
+            
+            // Function to refresh cost data
+            function refreshCostData() {
+                fetch(`/api/tours/{{ tour.id }}/draft`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Update the cost summary section
+                        const netPPElement = document.querySelector('.cost-sidebar h5');
+                        const sellPPElement = document.querySelector('.cost-sidebar h4.text-primary');
+                        
+                        if (netPPElement) {
+                            netPPElement.textContent = `${data.net_pp.toFixed(2)} €`;
+                        }
+                        
+                        if (sellPPElement) {
+                            sellPPElement.textContent = `${data.sell_pp.toFixed(2)} €`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error refreshing cost data:', error);
+                    });
+            }
+            
+            // Setup drag and drop for a single day column
+            function setupDayColumnDragDrop(dayContainer) {
+                if (!dayContainer) return;
+                
+                // Allow dropping
+                dayContainer.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('day-container-highlight');
+                });
+                
+                // Handle drop leave
+                dayContainer.addEventListener('dragleave', function() {
+                    this.classList.remove('day-container-highlight');
+                });
+                
+                // Handle drop
+                dayContainer.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('day-container-highlight');
+                    
+                    const segmentId = e.dataTransfer.getData('text/plain');
+                    const segmentElement = document.getElementById(segmentId);
+                    if (segmentElement) {
+                        // Get the day number from the container
+                        const newDay = parseInt(this.dataset.day);
+                        
+                        // Move the segment element to this container
+                        this.appendChild(segmentElement);
+                        
+                        // Update the segment's day on the server
+                        updateSegmentDay(segmentId.replace('segment-', ''), newDay);
+                    }
+                });
+            }
+            
             // Function to get stay IDs from the page data
             function loadStayIds() {
                 // Make an API call to get the tour details
@@ -898,10 +997,42 @@
                     initializeSegmentDrag(segmentCard);
                     
                     // Refresh costs
-                    refreshCosts();
+                    refreshCostData();
                 } else {
                     alert('No days found in the planner. Please add a city first.');
                 }
+            }
+            
+            // Function to update segment day on the server
+            function updateSegmentDay(segmentId, newDay, newStayId = null) {
+                const data = {
+                    new_offset: newDay
+                };
+                
+                if (newStayId !== null) {
+                    data.new_stay_id = newStayId;
+                }
+                
+                fetch(`/api/segment/${segmentId}/move`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to update segment day');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Refresh cost data after successful update
+                    refreshCostData();
+                })
+                .catch(error => {
+                    console.error('Error updating segment day:', error);
+                });
             }
             
             function initializeSegmentDrag(card) {
@@ -963,7 +1094,7 @@
                                 })
                                 .then(response => {
                                     if(response.ok) {
-                                        refreshCosts();
+                                        refreshCostData();
                                     } else {
                                         alert('Failed to update segment position');
                                     }
@@ -973,7 +1104,7 @@
                                 });
                             } else {
                                 console.log(`Sample segment moved to day ${parseInt(newDayOffset) + 1}`);
-                                refreshCosts();
+                                refreshCostData();
                             }
                         }
                     });
@@ -996,7 +1127,7 @@
             }
             
             if(refreshButton) {
-                refreshButton.addEventListener('click', refreshCosts);
+                refreshButton.addEventListener('click', refreshCostData);
             }
         });
     </script>
