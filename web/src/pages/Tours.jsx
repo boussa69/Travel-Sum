@@ -153,12 +153,12 @@ function Tours() {
                       <td>{tour.pax_count}</td>
                       <td>{(tour.margin_pct * 100).toFixed(1)}%</td>
                       <td>
-                        <button 
+                        <a 
+                          href={`/tour/${tour.id}`}
                           className="btn btn-sm btn-outline-primary me-2"
-                          onClick={() => window.location.href = `/tour/${tour.id}`}
                         >
-                          View Details
-                        </button>
+                          View Day Planner
+                        </a>
                       </td>
                     </tr>
                   ))}
