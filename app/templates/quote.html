@@ -166,7 +166,18 @@
   </div>
 
   <div class="note">
-    <p>This quote includes all transportation, accommodations, and activities as listed above. Prices are subject to change based on availability at the time of booking. A 25% deposit is required to confirm the reservation.</p>
+    <p>This quote includes all transportation, {% if not has_client_hotel %}accommodations, {% endif %}and activities as listed above. Prices are subject to change based on availability at the time of booking. A 25% deposit is required to confirm the reservation.</p>
+    
+    {% if has_client_hotel %}
+    <p><strong>Special Note:</strong> This quote assumes that clients will book their own accommodation in 
+      {% if client_hotel_cities|length == 1 %}
+        {{ client_hotel_cities[0] }}.
+      {% else %}
+        {% for city in client_hotel_cities[:-1] %}{{ city }}, {% endfor %}and {{ client_hotel_cities[-1] }}.
+      {% endif %}
+      These costs are NOT included in the quote.
+    </p>
+    {% endif %}
   </div>
 
   <div class="footer">

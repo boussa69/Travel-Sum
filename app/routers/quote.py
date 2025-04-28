@@ -590,6 +590,12 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
     if tour.pax_count > 0:
         per_person_fee_impact += (group_fee_total / tour.pax_count)
     
+    # Check if any city stays have client_hotel=True
+    has_client_hotel = any(stay.client_hotel for stay in tour.city_stays)
+    
+    # Get list of city names where client books their own hotel
+    client_hotel_cities = [session.get(City, stay.city_id).name_en for stay in tour.city_stays if stay.client_hotel]
+    
     html = templates.get_template("quote.html").render(
         tour=tour, 
         pct=int(tour.margin_pct*100),
@@ -598,7 +604,9 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
         now=current_date,
         include_logo=include_logo,
         has_fees=bool(quote.get("fees")),
-        fee_pp_total=per_person_fee_impact
+        fee_pp_total=per_person_fee_impact,
+        has_client_hotel=has_client_hotel,
+        client_hotel_cities=client_hotel_cities
     )
 
     # Create PDF options with proper styling and support for SVG images
