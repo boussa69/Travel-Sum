@@ -4,7 +4,22 @@ from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, App
 
 def run():
     with Session(engine) as s:
-        # Skip if data already exists
+        # Create admin user even if other data exists
+        admin_exists = s.query(AppUser).filter(AppUser.email == "admin@example.com").count() > 0
+        
+        if not admin_exists:
+            # Add admin user
+            admin = AppUser(
+                email="admin@example.com",
+                full_name="Admin",
+                hashed_pw=AppUser.hash_pw("secret"),
+                role="admin"
+            )
+            s.add(admin)
+            s.commit()
+            print("Admin user created.")
+        
+        # Skip if other data already exists
         if s.query(City).count() > 0:
             return
             
@@ -74,14 +89,5 @@ def run():
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coaster.id, net_cost=520),
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coach.id,  net_cost=750),
         ])
-
-        # Add admin user
-        admin = AppUser(
-            email="admin@example.com",
-            full_name="Admin",
-            hashed_pw=AppUser.hash_pw("secret"),
-            role="admin"
-        )
-        s.add(admin)
 
         s.commit()
