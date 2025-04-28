@@ -65,6 +65,43 @@
             <a href="/tours" class="btn btn-outline-secondary">Back to Tours</a>
         </div>
         
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-dark">
+                        <h5 class="mb-0">Add Segments to Your Tour</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <h6>City Stays</h6>
+                                <div class="input-group mb-2">
+                                    <select class="form-select" id="cityCodeSelect">
+                                        <option value="" selected disabled>Select a city</option>
+                                        <option value="CAI">Cairo, Egypt</option>
+                                        <option value="LXR">Luxor, Egypt</option>
+                                        <option value="ASW">Aswan, Egypt</option>
+                                        <option value="HRG">Hurghada, Egypt</option>
+                                    </select>
+                                    <input type="number" class="form-control" id="nightsInput" placeholder="Nights" min="1" value="1">
+                                    <button class="btn btn-primary" id="addCityButton">Add City</button>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <h6>Transport Segment</h6>
+                                <button class="btn btn-outline-primary me-2" id="addTransportButton">Add Transport</button>
+                                <button class="btn btn-outline-success me-2" id="addSightButton">Add Sightseeing</button>
+                                <button class="btn btn-outline-warning" id="addMealButton">Add Meal</button>
+                            </div>
+                        </div>
+                        <div class="small text-muted mt-2">
+                            <strong>Tip:</strong> First add cities to your tour, then add transport segments between them. After adding segments, you can drag and drop them between days.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <div class="row">
             <div class="col-md-9">
                 <div class="mb-3">
@@ -122,68 +159,208 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Simple drag and drop functionality using HTML5 Drag and Drop API
-            const segmentCards = document.querySelectorAll('.segment-card');
-            const dayContainers = document.querySelectorAll('.day-container');
-            let draggedItem = null;
+            initializeDragAndDrop();
             
-            // Add drag functionality to segment cards
-            segmentCards.forEach(card => {
-                card.setAttribute('draggable', true);
-                
-                card.addEventListener('dragstart', function() {
-                    draggedItem = this;
-                    setTimeout(() => this.style.display = 'none', 0);
-                });
-                
-                card.addEventListener('dragend', function() {
-                    setTimeout(() => this.style.display = 'block', 0);
-                    draggedItem = null;
-                });
-            });
-            
-            // Add drop functionality to day containers
-            dayContainers.forEach(container => {
-                container.addEventListener('dragover', function(e) {
-                    e.preventDefault();
-                    this.style.background = '#33333330';
-                });
-                
-                container.addEventListener('dragleave', function() {
-                    this.style.background = 'transparent';
-                });
-                
-                container.addEventListener('drop', function(e) {
-                    e.preventDefault();
-                    this.style.background = 'transparent';
-                    if(draggedItem) {
-                        this.appendChild(draggedItem);
-                        
-                        // Call API to update segment position
-                        const segmentId = draggedItem.dataset.segmentId;
-                        const newDayOffset = this.dataset.day;
-                        
-                        fetch(`/api/tours/segment/${segmentId}/move`, {
-                            method: 'PATCH',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                new_offset: parseInt(newDayOffset)
-                            })
-                        })
-                        .then(response => {
-                            if(response.ok) {
-                                refreshCosts();
-                            } else {
-                                alert('Failed to update segment position');
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error updating segment position:', error);
-                        });
+            // City Add button
+            const addCityButton = document.getElementById('addCityButton');
+            if (addCityButton) {
+                addCityButton.addEventListener('click', function() {
+                    const cityCode = document.getElementById('cityCodeSelect').value;
+                    const nights = parseInt(document.getElementById('nightsInput').value);
+                    
+                    if (!cityCode) {
+                        alert('Please select a city');
+                        return;
                     }
+                    
+                    if (isNaN(nights) || nights < 1) {
+                        alert('Please enter a valid number of nights');
+                        return;
+                    }
+                    
+                    // Find the next sequence number
+                    const seqNo = document.querySelectorAll('.day-column').length;
+                    
+                    // Add city to the tour
+                    fetch(`/api/tours/{{ tour.id }}/cities`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            city_code: cityCode,
+                            nights: nights,
+                            seq_no: seqNo
+                        })
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Failed to add city');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        alert(`Added ${cityCode} for ${nights} nights`);
+                        // Reload the page to see the updated tour
+                        window.location.reload();
+                    })
+                    .catch(error => {
+                        console.error('Error adding city:', error);
+                        alert('Failed to add city: ' + error.message);
+                    });
                 });
-            });
+            }
+            
+            // Transport button
+            const addTransportButton = document.getElementById('addTransportButton');
+            if (addTransportButton) {
+                addTransportButton.addEventListener('click', function() {
+                    // Show modal to select origin, destination, and vehicle
+                    // For simplicity, we'll just create a sample transport segment
+                    createSampleSegment('transport');
+                });
+            }
+            
+            // Sightseeing button
+            const addSightButton = document.getElementById('addSightButton');
+            if (addSightButton) {
+                addSightButton.addEventListener('click', function() {
+                    createSampleSegment('sight');
+                });
+            }
+            
+            // Meal button
+            const addMealButton = document.getElementById('addMealButton');
+            if (addMealButton) {
+                addMealButton.addEventListener('click', function() {
+                    createSampleSegment('meal');
+                });
+            }
+            
+            function createSampleSegment(type) {
+                // First find a stay
+                fetch(`/api/tours/{{ tour.id }}/planner`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Since we need to create a sample segment for demonstration,
+                        // let's simulate adding a transport segment to day 0
+                        
+                        // Generate a simple segment card and add it to day 0
+                        const day0Container = document.getElementById('day-0');
+                        if (day0Container) {
+                            const segmentCard = document.createElement('div');
+                            segmentCard.className = `segment-card ${type}-card`;
+                            segmentCard.id = `sample-segment-${Date.now()}`;
+                            segmentCard.setAttribute('draggable', true);
+                            
+                            let segmentName = "";
+                            if (type === 'transport') {
+                                segmentName = "Cairo to Luxor Transfer";
+                            } else if (type === 'sight') {
+                                segmentName = "Pyramid Tour";
+                            } else if (type === 'meal') {
+                                segmentName = "Lunch at Local Restaurant";
+                            }
+                            
+                            segmentCard.innerHTML = `
+                                <div class="d-flex justify-content-between">
+                                    <strong>${segmentName}</strong>
+                                    <span class="badge bg-dark">${type}</span>
+                                </div>
+                            `;
+                            
+                            day0Container.appendChild(segmentCard);
+                            
+                            // Add event listeners for drag-and-drop
+                            segmentCard.addEventListener('dragstart', function(e) {
+                                setTimeout(() => this.style.display = 'none', 0);
+                                e.dataTransfer.setData('text/plain', this.id);
+                            });
+                            
+                            segmentCard.addEventListener('dragend', function() {
+                                setTimeout(() => this.style.display = 'block', 0);
+                            });
+                            
+                            // Notify the user
+                            alert(`Added a sample ${type} segment. You can now drag it between days.`);
+                        } else {
+                            alert('No days found in the planner. Please add a city first.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Failed to add segment: ' + error.message);
+                    });
+            }
+            
+            function initializeDragAndDrop() {
+                const segmentCards = document.querySelectorAll('.segment-card');
+                const dayContainers = document.querySelectorAll('.day-container');
+                let draggedItem = null;
+                
+                // Add drag functionality to segment cards
+                segmentCards.forEach(card => {
+                    card.setAttribute('draggable', true);
+                    
+                    card.addEventListener('dragstart', function() {
+                        draggedItem = this;
+                        setTimeout(() => this.style.display = 'none', 0);
+                    });
+                    
+                    card.addEventListener('dragend', function() {
+                        setTimeout(() => this.style.display = 'block', 0);
+                        draggedItem = null;
+                    });
+                });
+                
+                // Add drop functionality to day containers
+                dayContainers.forEach(container => {
+                    container.addEventListener('dragover', function(e) {
+                        e.preventDefault();
+                        this.style.background = '#33333330';
+                    });
+                    
+                    container.addEventListener('dragleave', function() {
+                        this.style.background = 'transparent';
+                    });
+                    
+                    container.addEventListener('drop', function(e) {
+                        e.preventDefault();
+                        this.style.background = 'transparent';
+                        if(draggedItem) {
+                            this.appendChild(draggedItem);
+                            
+                            // Call API to update segment position
+                            const segmentId = draggedItem.dataset.segmentId;
+                            const newDayOffset = this.dataset.day;
+                            
+                            if (segmentId && segmentId !== 'undefined') {
+                                fetch(`/api/tours/segment/${segmentId}/move`, {
+                                    method: 'PATCH',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        new_offset: parseInt(newDayOffset)
+                                    })
+                                })
+                                .then(response => {
+                                    if(response.ok) {
+                                        refreshCosts();
+                                    } else {
+                                        alert('Failed to update segment position');
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error updating segment position:', error);
+                                });
+                            } else {
+                                console.log("Sample segment moved (not saved to database)");
+                            }
+                        }
+                    });
+                });
+            }
             
             // Refresh costs
             const refreshButton = document.getElementById('refresh-costs');
