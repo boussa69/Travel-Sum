@@ -1,71 +1,77 @@
 import { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 
+// Components
+import Layout from './components/Layout';
+
+// Pages
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Tours from './pages/Tours';
+import Quotes from './pages/Quotes';
+
+// Protected Route Component
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem('token');
+  
+  if (!token) {
+    // Redirect to login if not authenticated
+    return <Navigate to="/login" replace />;
+  }
+  
+  return children;
+};
+
 export default function App() {
-  const [token, setTok] = useState("");
-  const [tours, setTours] = useState([]);
-
-  const login = async () => {
-    const res = await fetch("/login", {
-      method: "POST",
-      headers: {"Content-Type":"application/x-www-form-urlencoded"},
-      body: new URLSearchParams({username:"admin@example.com", password:"secret"})
-    });
-    const js = await res.json();
-    setTok(js.access_token);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  
+  useEffect(() => {
+    // Check for token on app load
+    const token = localStorage.getItem('token');
+    setIsAuthenticated(!!token);
+    
+    // Set up event listener for storage changes (logout in other tabs)
+    const handleStorageChange = () => {
+      const token = localStorage.getItem('token');
+      setIsAuthenticated(!!token);
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+  
+  // Function to handle logout
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setIsAuthenticated(false);
   };
-
-  const fetchTours = async () => {
-    const res = await fetch("/api/tours", {
-      headers: {Authorization:`Bearer ${token}`}
-    });
-    const js = await res.json();
-    setTours(js);
-  };
-
-  useEffect(() => { 
-    if(token) fetchTours(); 
-  }, [token]);
-
-  if(!token) return (
-    <div className="p-4">
-      <h1 className="text-xl mb-4">Travel Quote System</h1>
-      <button 
-        onClick={login}
-        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-      >
-        Login
-      </button>
-    </div>
-  );
 
   return (
-    <div className="p-4">
-      <h1 className="text-xl mb-4">Tours</h1>
-      <table className="border">
-        <thead>
-          <tr>
-            <th className="border px-4 py-2">ID</th>
-            <th className="border px-4 py-2">Title</th>
-            <th className="border px-4 py-2">Pax</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tours.length === 0 ? (
-            <tr>
-              <td colSpan="3" className="border px-4 py-2 text-center">No tours found</td>
-            </tr>
-          ) : (
-            tours.map(t => (
-              <tr key={t.id}>
-                <td className="border px-4 py-2">{t.id}</td>
-                <td className="border px-4 py-2">{t.title}</td>
-                <td className="border px-4 py-2">{t.pax_count}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="login" element={<Login />} />
+          
+          {/* Protected Routes */}
+          <Route path="tours" element={
+            <ProtectedRoute>
+              <Tours />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="quotes" element={
+            <ProtectedRoute>
+              <Quotes />
+            </ProtectedRoute>
+          } />
+          
+          {/* Catch-all route */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }

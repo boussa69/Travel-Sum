@@ -1,6 +1,31 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 function Layout() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Check authentication status on component mount and when localStorage changes
+    const checkAuth = () => {
+      const token = localStorage.getItem('token');
+      setIsLoggedIn(!!token);
+    };
+
+    checkAuth();
+    window.addEventListener('storage', checkAuth);
+    
+    return () => {
+      window.removeEventListener('storage', checkAuth);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setIsLoggedIn(false);
+    navigate('/');
+  };
+
   return (
     <div className="container-fluid">
       <nav className="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
@@ -15,14 +40,32 @@ function Layout() {
             <span className="navbar-toggler-icon"></span>
           </button>
           <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="navbar-nav">
-              <li className="nav-item">
-                <Link className="nav-link" to="/tours">Tours</Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" to="/quotes">Quotes</Link>
-              </li>
+            <ul className="navbar-nav me-auto">
+              {isLoggedIn && (
+                <>
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/tours">Tours</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/quotes">Quotes</Link>
+                  </li>
+                </>
+              )}
             </ul>
+            <div className="d-flex">
+              {isLoggedIn ? (
+                <button 
+                  className="btn btn-outline-light" 
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              ) : (
+                <Link className="btn btn-outline-light" to="/login">
+                  Login
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </nav>
