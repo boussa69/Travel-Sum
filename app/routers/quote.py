@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 from ..database import get_session
-from ..models import Tour, CityStay, DaySegment, CostItem, City
+from ..models import Tour, CityStay, DaySegment, CostItem, City, AppUser
 from ..utils import pick_vehicle_and_price, allocate_rooms
 from ..auth import get_current_user
 
@@ -46,6 +46,9 @@ class AutoHotel(BaseModel):
 class OverrideCost(BaseModel):
     item_id: int
     new_net: float
+    
+class MoveSegment(BaseModel):
+    new_offset: int
 
 
 # ── Endpoints ─────────────────────────────────────────────────────
@@ -201,6 +204,40 @@ def override_cost(data: OverrideCost,
     session.add(item)
     session.commit()
     return {"detail": "Cost updated"}
+
+
+@router.patch("/segment/{seg_id}/move")
+def move_segment(seg_id: int, data: MoveSegment,
+                 session: Session = Depends(get_session),
+                 _: AppUser = Depends(get_current_user)):
+    seg = session.get(DaySegment, seg_id)
+    if not seg:
+        raise HTTPException(404)
+    seg.date_offset = data.new_offset
+    session.add(seg)
+    session.commit()
+    return {"detail": "moved"}
+
+
+@router.get("/{tour_id}/planner")
+def get_planner(tour_id: int, session: Session = Depends(get_session),
+                _: AppUser = Depends(get_current_user)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404)
+
+    days = {}
+    for stay in tour.city_stays:
+        for seg in stay.day_segments:
+            d = seg.date_offset
+            days.setdefault(d, []).append({
+                "id": seg.id,
+                "type": seg.segment_type,
+                "name": seg.cost_items[0].name if seg.cost_items else "—",
+            })
+    # sort cards per day by id for consistency
+    for d in days: days[d] = sorted(days[d], key=lambda x: x["id"])
+    return {"days": days, "nights": sum(s.nights for s in tour.city_stays)}
 
 
 from fastapi.responses import FileResponse

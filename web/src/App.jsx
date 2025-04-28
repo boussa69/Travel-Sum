@@ -10,6 +10,7 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Tours from './pages/Tours';
+import TourDetail from './pages/TourDetail';
 import Quotes from './pages/Quotes';
 
 // Protected Route Component
@@ -59,6 +60,12 @@ export default function App() {
           <Route path="tours" element={
             <ProtectedRoute>
               <Tours />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="tour/:id" element={
+            <ProtectedRoute>
+              <TourDetail />
             </ProtectedRoute>
           } />
           

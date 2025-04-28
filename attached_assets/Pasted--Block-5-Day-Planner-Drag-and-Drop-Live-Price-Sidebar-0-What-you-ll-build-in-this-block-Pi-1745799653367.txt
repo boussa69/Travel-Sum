@@ -1,0 +1,211 @@
+🚀 Block #5 — Day-Planner Drag-and-Drop & Live-Price Sidebar
+
+0 · What you’ll build in this block
+Piece
+Purpose
+DayPlanner API tweaks
+PATCH /segment/{id}/move to update date_offset & order.
+React components
+<DayPlanner> grid, <SegmentCard> colour-coded, <SidebarCost> live calculations.
+Drag-and-drop
+Use @dnd-kit/core (light, modern) for re-ordering cards within / across days.
+Live price
+Every time the DayPlanner mutates, front-end hits /tours/{id}/draft and shows updated net_pp / sell_pp.
+
+
+1 · Backend updates (≈ 25 min)
+1-a  Allow PATCH move
+Add to routers/quote.py
+class MoveSegment(BaseModel):
+    new_offset: int
+
+@router.patch("/segment/{seg_id}/move")
+def move_segment(seg_id: int, data: MoveSegment,
+                 session: Session = Depends(get_session),
+                 _: AppUser = Depends(get_current_user)):
+    seg = session.get(DaySegment, seg_id)
+    if not seg:
+        raise HTTPException(404)
+    seg.date_offset = data.new_offset
+    session.add(seg)
+    session.commit()
+    return {"detail": "moved"}
+
+(We’re ignoring cross-CityStay moves for now; day-offset within same stay is enough to prototype.)
+1-b  Expose planner payload
+Still in quote.py, add:
+@router.get("/{tour_id}/planner")
+def get_planner(tour_id: int, session: Session = Depends(get_session),
+                _: AppUser = Depends(get_current_user)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404)
+
+    days = {}
+    for stay in tour.city_stays:
+        for seg in stay.day_segments:
+            d = seg.date_offset
+            days.setdefault(d, []).append({
+                "id": seg.id,
+                "type": seg.segment_type,
+                "name": seg.cost_items[0].name if seg.cost_items else "—",
+            })
+    # sort cards per day by id for consistency
+    for d in days: days[d] = sorted(days[d], key=lambda x: x["id"])
+    return {"days": days, "nights": sum(s.nights for s in tour.city_stays)}
+
+Now you can fetch a dict like:
+{
+  "days": {
+    "0": [ { "id": 12, "type":"transport", "name":"Sedan transfer" } ],
+    "1": [ { … } ]
+  },
+  "nights": 7
+}
+
+
+2 · Front-end: install dnd-kit (≈ 2 min)
+cd web
+npm i @dnd-kit/core @dnd-kit/sortable @dnd-kit/modifiers
+
+
+3 · Front-end components (≈ 45 min)
+Below is condensed code; feel free to split into files later.
+3-a  web/src/DayPlanner.jsx
+import { useEffect, useState } from 'react';
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable';
+import {CSS} from '@dnd-kit/utilities';
+
+function SegmentCard({id, name, type}) {
+  const {attributes, listeners, setNodeRef, transform, transition} =
+    useSortable({id});
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    border:'1px solid #999', padding:6, marginBottom:4,
+    background: type==="transport" ? '#e7f3ff' :
+               type==="sight"     ? '#eafff3' :
+               type==="meal"      ? '#fff7e6' : '#eee'
+  };
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      {name}
+    </div>
+  );
+}
+
+export default function DayPlanner({tourId, token, onChanged}) {
+  const [cols,setCols]=useState({});  // {day0:[cards], day1:[cards]}
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  const fetchCols=()=>fetch(`/tours/${tourId}/planner`,{
+    headers:{Authorization:`Bearer ${token}`}
+  }).then(r=>r.json()).then(setCols);
+
+  useEffect(()=>{fetchCols()},[]);
+
+  const dayKeys = Object.keys(cols.days||{}).sort((a,b)=>a-b);
+
+  const handleDragEnd = async(e)=>{
+    const {active,over} = e;
+    if(!over) return;
+    if(active.id===over.id) return;
+
+    // find over day
+    const dstDay = dayKeys.find(d=>cols.days[d].some(card=>card.id===over.id));
+    const srcDay = dayKeys.find(d=>cols.days[d].some(card=>card.id===active.id));
+
+    // optimistic reorder
+    setCols(c=>{
+      const newCols = {...c.days};
+      const srcArr = [...newCols[srcDay]];
+      const oldIndex = srcArr.findIndex(c=>c.id===active.id);
+      const newIndex = srcArr.findIndex(c=>c.id===over.id);
+      newCols[srcDay] = arrayMove(srcArr, oldIndex, newIndex);
+      return {...c, days:newCols};
+    });
+
+    // notify backend only if dayoffset changed
+    if(srcDay!==dstDay){
+      await fetch(`/tours/segment/${active.id}/move`,{
+        method:'PATCH',
+        headers:{
+          'Content-Type':'application/json',
+          Authorization:`Bearer ${token}`
+        },
+        body: JSON.stringify({new_offset:Number(dstDay)})
+      });
+    }
+    onChanged();
+  };
+
+  return (
+    <div style={{display:'flex',gap:20}}>
+      {dayKeys.map(day=>(
+        <div key={day} style={{minWidth:200}}>
+          <h3>Day {Number(day)+1}</h3>
+          <DndContext sensors={sensors} collisionDetection={closestCenter}
+                      onDragEnd={handleDragEnd}>
+            <SortableContext items={cols.days[day]}
+                             strategy={verticalListSortingStrategy}>
+              {cols.days[day].map(card=>
+                <SegmentCard key={card.id} {...card}/>
+              )}
+            </SortableContext>
+          </DndContext>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+3-b  Sidebar cost widget
+web/src/SidebarCost.jsx
+import {useEffect,useState} from 'react';
+
+export default function SidebarCost({tourId, token}) {
+  const [fig,setFig]=useState({net_pp:0,sell_pp:0});
+  const fetchCost=()=>fetch(`/tours/${tourId}/draft`,
+    {headers:{Authorization:`Bearer ${token}`}})
+      .then(r=>r.json()).then(setFig);
+  useEffect(()=>{fetchCost()},[]);
+  return (
+    <div style={{border:'1px solid #999',padding:10,minWidth:180}}>
+      <h4>Cost</h4>
+      <p>Net € pp: {fig.net_pp}</p>
+      <p><strong>Sell € pp: {fig.sell_pp}</strong></p>
+      <button onClick={fetchCost}>Refresh</button>
+    </div>
+  );
+}
+
+3-c  Hook into App.jsx
+Replace table section with the planner panel:
+import DayPlanner from './DayPlanner';
+import SidebarCost from './SidebarCost';
+
+…
+
+if(!selected) return <div>
+  {tours.map(t=><button key={t.id} onClick={()=>setSel(t.id)}
+            className="block">{t.title}</button>)}
+</div>;
+
+return (
+  <div style={{display:'flex',gap:30}}>
+     <DayPlanner tourId={selected} token={token} onChanged={()=>{}}/>
+     <SidebarCost tourId={selected} token={token}/>
+  </div>
+);
