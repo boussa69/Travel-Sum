@@ -440,12 +440,26 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
 
     # gather every cost item for table
     rows = []
+    
+    # Add regular segment cost items
     for stay in tour.city_stays:
         for seg in stay.day_segments:
             for item in seg.cost_items:
                 rows.append({"name": item.name,
                             "basis": item.basis,
                             "net": item.net_cost})
+    
+    # Add fee items if they exist
+    if "fees" in quote and quote["fees"]:
+        # Add a separator
+        if rows:
+            rows.append({"name": "--- ADDITIONAL FEES ---", "basis": "", "net": 0})
+        
+        # Add each fee
+        for fee in quote["fees"]:
+            rows.append({"name": fee["name"],
+                        "basis": fee["basis"],
+                        "net": fee["net_cost"]})
 
     # Include current date for the quote
     current_date = datetime.now()
@@ -456,7 +470,8 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
         rows=rows if include_breakdown else [],
         sell=quote["sell_pp"],
         now=current_date,
-        include_logo=include_logo
+        include_logo=include_logo,
+        has_fees=bool(quote.get("fees"))
     )
 
     # Create PDF options with proper styling and support for SVG images
