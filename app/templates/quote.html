@@ -1,26 +1,171 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8">
+<head>
+  <meta charset="utf-8">
   <style>
-    body{font-family:Arial, sans-serif;font-size:12px;margin:20px;}
-    h1{font-size:20px;}
-    table{width:100%;border-collapse:collapse;margin-top:16px;}
-    th,td{border:1px solid #999;padding:6px;text-align:left;}
+    @page {
+      margin: 1.5cm;
+    }
+    
+    body {
+      font-family: 'Helvetica', 'Arial', sans-serif;
+      font-size: 13px;
+      margin: 0;
+      padding: 0;
+      color: #333333;
+      line-height: 1.4;
+    }
+    
+    .header {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #e1e1e1;
+      margin-bottom: 25px;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .logo {
+      max-width: 200px;
+      height: auto;
+    }
+    
+    .company-info {
+      text-align: right;
+      font-size: 11px;
+      color: #777;
+    }
+    
+    .quote-title {
+      margin-top: 30px;
+      margin-bottom: 5px;
+      color: #0D6EFD;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    
+    .quote-details {
+      margin-bottom: 25px;
+      font-size: 14px;
+      color: #555;
+    }
+    
+    .quote-ref {
+      font-weight: bold;
+      color: #333;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 25px 0;
+    }
+    
+    th {
+      background-color: #0D6EFD;
+      color: white;
+      font-weight: normal;
+      padding: 12px 8px;
+      text-align: left;
+      font-size: 13px;
+    }
+    
+    td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid #e1e1e1;
+    }
+    
+    tr:nth-child(even) {
+      background-color: #f7f9fc;
+    }
+    
+    .total-section {
+      margin-top: 30px;
+      text-align: right;
+      padding: 15px;
+      background-color: #f7f9fc;
+      border-radius: 6px;
+    }
+    
+    .total-price {
+      font-size: 18px;
+      font-weight: bold;
+      color: #0D6EFD;
+    }
+    
+    .footer {
+      margin-top: 30px;
+      padding-top: 15px;
+      border-top: 1px solid #e1e1e1;
+      font-size: 11px;
+      color: #777;
+      text-align: center;
+    }
+    
+    .note {
+      font-style: italic;
+      margin-top: 20px;
+      font-size: 12px;
+      color: #666;
+    }
   </style>
 </head>
 <body>
-  <h1>{{ tour.title }} — Quotation</h1>
-  <p>Pax: {{ tour.pax_count }} &nbsp;|&nbsp; Margin: {{ pct }}%</p>
+  <div class="header">
+    {% if include_logo %}
+    <div>
+      <img class="logo" src="{{ '/app/static/images/logo.svg' | url }}" alt="Travel Quotes Logo">
+    </div>
+    {% endif %}
+    <div class="company-info">
+      <p>Travel Quotes Ltd.<br>
+      123 Booking Street<br>
+      Tourism City, TC 12345<br>
+      +1 (234) 567-8901<br>
+      info@travelquotes.example</p>
+    </div>
+  </div>
+
+  <h1 class="quote-title">{{ tour.title }}</h1>
+  <div class="quote-details">
+    <p><span class="quote-ref">Quote ID:</span> TQ-{{ tour.id }}-{{ '%04d' % tour.pax_count }}</p>
+    <p><span class="quote-ref">Date:</span> {{ now.strftime('%B %d, %Y') }}</p>
+    <p><span class="quote-ref">Number of Passengers:</span> {{ tour.pax_count }}</p>
+    <p><span class="quote-ref">Quote Validity:</span> 30 days from issue</p>
+  </div>
 
   <table>
-    <thead><tr><th>Service</th><th>Basis</th><th>Net €</th></tr></thead>
+    <thead>
+      <tr>
+        <th style="width: 60%;">Service Description</th>
+        <th style="width: 20%;">Basis</th>
+        <th style="width: 20%;">Net Price (€)</th>
+      </tr>
+    </thead>
     <tbody>
     {% for row in rows %}
-      <tr><td>{{ row.name }}</td><td>{{ row.basis }}</td><td>{{ "%.2f"|format(row.net) }}</td></tr>
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>{% if row.basis == "per_person" %}Per Person{% else %}Per Group{% endif %}</td>
+        <td>{{ "%.2f"|format(row.net) }}</td>
+      </tr>
     {% endfor %}
     </tbody>
   </table>
 
-  <h2>Sell price per person: € {{ sell }}</h2>
+  <div class="total-section">
+    <p>Margin: {{ pct }}%</p>
+    <p class="total-price">Sell price per person: € {{ "%.2f"|format(sell) }}</p>
+  </div>
+
+  <div class="note">
+    <p>This quote includes all transportation, accommodations, and activities as listed above. Prices are subject to change based on availability at the time of booking. A 25% deposit is required to confirm the reservation.</p>
+  </div>
+
+  <div class="footer">
+    <p>Thank you for choosing Travel Quotes for your journey. We look forward to creating unforgettable experiences for you!</p>
+  </div>
 </body>
 </html>

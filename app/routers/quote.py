@@ -257,11 +257,12 @@ def get_planner(tour_id: int, session: Session = Depends(get_session),
 from fastapi.responses import FileResponse
 from jinja2 import Environment, FileSystemLoader
 import pdfkit, uuid, os, tempfile, pathlib
+from datetime import datetime
 
 templates = Environment(loader=FileSystemLoader("app/templates"))
 
 @router.get("/{tour_id}/pdf")
-def export_pdf(tour_id: int, session: Session = Depends(get_session)):
+def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool = True, session: Session = Depends(get_session)):
     quote = get_draft_quote(tour_id, session)   # reuse calc above
     tour = session.get(Tour, tour_id)
     if not tour:
@@ -276,14 +277,35 @@ def export_pdf(tour_id: int, session: Session = Depends(get_session)):
                             "basis": item.basis,
                             "net": item.net_cost})
 
+    # Include current date for the quote
+    current_date = datetime.now()
+
     html = templates.get_template("quote.html").render(
-        tour=tour, pct=int(tour.margin_pct*100),
-        rows=rows, sell=quote["sell_pp"]
+        tour=tour, 
+        pct=int(tour.margin_pct*100),
+        rows=rows if include_breakdown else [],
+        sell=quote["sell_pp"],
+        now=current_date,
+        include_logo=include_logo
     )
+
+    # Create PDF options with proper styling and support for SVG images
+    options = {
+        'page-size': 'A4',
+        'margin-top': '0.75in',
+        'margin-right': '0.75in',
+        'margin-bottom': '0.75in',
+        'margin-left': '0.75in',
+        'encoding': 'UTF-8',
+        'enable-local-file-access': True
+    }
 
     # write temp PDF
     tmp_dir = tempfile.gettempdir()
     file_path = pathlib.Path(tmp_dir) / f"{uuid.uuid4()}.pdf"
-    pdfkit.from_string(html, str(file_path))
+    pdfkit.from_string(html, str(file_path), options=options)
 
-    return FileResponse(str(file_path), filename="quotation.pdf")
+    # Generate a meaningful filename for the PDF
+    filename = f"{tour.title.replace(' ', '_')}_Quote_{current_date.strftime('%Y-%m-%d')}.pdf"
+
+    return FileResponse(str(file_path), filename=filename)
