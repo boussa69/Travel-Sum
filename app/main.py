@@ -98,3 +98,7 @@ app.include_router(quote.router, prefix="/api")
 # Include admin routes
 from .routers import admin
 app.include_router(admin.router, prefix="/api")
+
+# Include catalog routes
+from .routers import catalog
+app.include_router(catalog.router, prefix="/api/catalog")

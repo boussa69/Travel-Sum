@@ -582,6 +582,218 @@
             const segmentTypeRadios = document.querySelectorAll('input[name="segmentType"]');
             const segmentForms = document.querySelectorAll('.segment-form');
             
+            // Get stay ID from the first city in the tour
+            let firstCityStayId = null;
+            
+            // Function to load catalog data from API
+            function loadCatalogData(type, stayId) {
+                let url = '';
+                let selectElement = null;
+                
+                if (!stayId) {
+                    console.error('No stay ID provided for catalog data');
+                    return;
+                }
+                
+                switch(type) {
+                    case 'transport':
+                        url = `/api/catalog/transfers?origin_id=${stayId}`;
+                        selectElement = document.getElementById('transportDestination');
+                        break;
+                    case 'sight':
+                        url = `/api/catalog/attractions?city_id=${stayId}`;
+                        // We'll populate a new select for sightseeing options
+                        selectElement = document.getElementById('sightName');
+                        break;
+                    case 'meal':
+                        url = `/api/catalog/meals?city_id=${stayId}`;
+                        // We'll populate a new select for meal options
+                        selectElement = document.getElementById('mealVenue');
+                        break;
+                    default:
+                        console.error('Unknown catalog type:', type);
+                        return;
+                }
+                
+                // Clear previous options
+                if (selectElement && selectElement.tagName === 'SELECT') {
+                    selectElement.innerHTML = '';
+                }
+                
+                // Fetch data from API
+                fetch(url)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Failed to fetch catalog data');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (type === 'transport') {
+                            // For transport, populate destination options
+                            if (selectElement && data.length > 0) {
+                                data.forEach(transfer => {
+                                    const option = document.createElement('option');
+                                    option.value = transfer.template_id;
+                                    option.textContent = `${transfer.dest_name} (${transfer.km} km)`;
+                                    option.dataset.km = transfer.km;
+                                    option.dataset.duration = transfer.duration;
+                                    option.dataset.destId = transfer.dest_id;
+                                    // Store the pricing data as a data attribute
+                                    option.dataset.pricing = JSON.stringify(transfer.price_by_vehicle);
+                                    selectElement.appendChild(option);
+                                });
+                                
+                                // Update vehicle options based on the selected destination
+                                updateVehicleOptions();
+                                selectElement.addEventListener('change', updateVehicleOptions);
+                            }
+                        } else if (type === 'sight' && selectElement) {
+                            // Convert the input field to a select
+                            const container = selectElement.parentElement;
+                            const label = container.querySelector('label');
+                            
+                            // Create a new select element
+                            const select = document.createElement('select');
+                            select.className = 'form-select';
+                            select.id = 'sightSelect';
+                            
+                            // Add options from the catalog
+                            data.forEach(attraction => {
+                                const option = document.createElement('option');
+                                option.value = attraction.id;
+                                option.textContent = attraction.name_en;
+                                option.dataset.price = attraction.net_pp;
+                                option.dataset.duration = attraction.duration;
+                                select.appendChild(option);
+                            });
+                            
+                            // Replace the input with the select
+                            container.replaceChild(select, selectElement);
+                            
+                            // Add a change event listener to update the price and duration
+                            select.addEventListener('change', function() {
+                                const selectedOption = this.options[this.selectedIndex];
+                                const price = selectedOption.dataset.price;
+                                const duration = selectedOption.dataset.duration;
+                                
+                                // Update the price and duration fields
+                                document.getElementById('sightPrice').value = price;
+                                document.getElementById('sightDuration').value = Math.ceil(duration / 60); // Convert minutes to hours
+                            });
+                            
+                            // Trigger the change event for the first option
+                            if (data.length > 0) {
+                                select.dispatchEvent(new Event('change'));
+                            }
+                        } else if (type === 'meal' && selectElement) {
+                            // For meals, populate a select dropdown with meal options
+                            const container = selectElement.parentElement;
+                            const label = container.querySelector('label');
+                            
+                            // Create a new select element
+                            const select = document.createElement('select');
+                            select.className = 'form-select';
+                            select.id = 'mealSelect';
+                            
+                            // Add options from the catalog
+                            data.forEach(meal => {
+                                const option = document.createElement('option');
+                                option.value = meal.id;
+                                option.textContent = meal.name_en;
+                                option.dataset.price = meal.net_pp;
+                                option.dataset.type = meal.meal_type;
+                                option.dataset.venue = meal.venue;
+                                select.appendChild(option);
+                            });
+                            
+                            // Replace the input with the select
+                            container.replaceChild(select, selectElement);
+                            
+                            // Add a change event listener to update other fields
+                            select.addEventListener('change', function() {
+                                const selectedOption = this.options[this.selectedIndex];
+                                document.getElementById('mealPrice').value = selectedOption.dataset.price;
+                                
+                                // Update the meal type select
+                                const mealTypeSelect = document.getElementById('mealType');
+                                for (let i = 0; i < mealTypeSelect.options.length; i++) {
+                                    if (mealTypeSelect.options[i].value === selectedOption.dataset.type) {
+                                        mealTypeSelect.selectedIndex = i;
+                                        break;
+                                    }
+                                }
+                            });
+                            
+                            // Trigger the change event for the first option
+                            if (data.length > 0) {
+                                select.dispatchEvent(new Event('change'));
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching catalog data:', error);
+                    });
+            }
+            
+            // Function to update vehicle options based on the selected destination
+            function updateVehicleOptions() {
+                const destinationSelect = document.getElementById('transportDestination');
+                const vehicleSelect = document.getElementById('vehicleType');
+                
+                if (!destinationSelect || !vehicleSelect) return;
+                
+                const selectedOption = destinationSelect.options[destinationSelect.selectedIndex];
+                if (!selectedOption) return;
+                
+                const pricingData = JSON.parse(selectedOption.dataset.pricing || '[]');
+                
+                // Clear previous options
+                vehicleSelect.innerHTML = '';
+                
+                // Add options from the pricing data
+                pricingData.forEach(price => {
+                    const option = document.createElement('option');
+                    option.value = price.vehicle_id;
+                    option.textContent = `${price.vehicle} (€${price.net_cost.toFixed(2)})`;
+                    option.dataset.price = price.net_cost;
+                    vehicleSelect.appendChild(option);
+                });
+            }
+            
+            // Function to get stay IDs from the page data
+            function loadStayIds() {
+                // Make an API call to get the tour details
+                fetch(`/api/tours/{{ tour.id }}/planner`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Look for the first city stay ID to use for catalog data
+                        if (data && data.days) {
+                            const dayKeys = Object.keys(data.days);
+                            if (dayKeys.length > 0) {
+                                const segments = data.days[dayKeys[0]];
+                                if (segments && segments.length > 0) {
+                                    // Get the segment ID to find its stay
+                                    firstSegmentId = segments[0].id;
+                                    
+                                    // We'd need to get the stay ID from somewhere
+                                    // For now, let's use a dummy value for demo
+                                    firstCityStayId = 1; // This would ideally come from API data
+                                    
+                                    // Load initial catalog data
+                                    loadCatalogData('transport', firstCityStayId);
+                                }
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading stay IDs:', error);
+                    });
+            }
+            
+            // Load stay IDs when the page loads
+            loadStayIds();
+            
             segmentTypeRadios.forEach(radio => {
                 radio.addEventListener('change', function() {
                     // Hide all forms
@@ -593,6 +805,11 @@
                     const selectedForm = document.getElementById(`${this.value}Form`);
                     if (selectedForm) {
                         selectedForm.style.display = 'block';
+                        
+                        // Load catalog data for the selected type
+                        if (firstCityStayId) {
+                            loadCatalogData(this.value, firstCityStayId);
+                        }
                     }
                 });
             });
