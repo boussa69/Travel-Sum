@@ -1,6 +1,6 @@
 # app/seed.py
 from .database import engine, Session
-from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice
+from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser
 
 def run():
     with Session(engine) as s:
@@ -74,5 +74,14 @@ def run():
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coaster.id, net_cost=520),
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coach.id,  net_cost=750),
         ])
+
+        # Add admin user
+        admin = AppUser(
+            email="admin@example.com",
+            full_name="Admin",
+            hashed_pw=AppUser.hash_pw("secret"),
+            role="admin"
+        )
+        s.add(admin)
 
         s.commit()

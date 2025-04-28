@@ -1,0 +1,210 @@
+Block #4 — User Auth + Role-based Access + Tiny React Front-end Stub
+(Hands-on ≈ 60–70 min; after this you’ll have log-in, JWT-protected API, and a React table that hits your FastAPI backend.)
+
+0 · Add dependencies
+requirements.txt (FastAPI side)
+txt
+Copy
+Edit
+# existing lines …
+passlib[bcrypt]
+python-jose[cryptography]
+Replit auto-installs when you save.
+
+Front-end
+We’ll use Vite + React (very light). No extra libs yet—just fetch().
+
+1 · Auth models & hashing
+1-a models.py
+Add user table above Tour:
+
+python
+Copy
+Edit
+from passlib.context import CryptContext
+pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+class AppUser(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(unique=True, index=True)
+    full_name: str
+    hashed_pw: str
+    role: str = "agent"   # agent | manager | admin
+
+    def verify(self, password: str) -> bool:
+        return pwd_ctx.verify(password, self.hashed_pw)
+
+    @staticmethod
+    def hash_pw(password: str) -> str:
+        return pwd_ctx.hash(password)
+1-b seed.py
+Add a test user:
+
+python
+Copy
+Edit
+from .models import AppUser
+admin = AppUser(
+    email="admin@example.com",
+    full_name="Admin",
+    hashed_pw=AppUser.hash_pw("secret"),
+    role="admin"
+)
+s.add(admin)
+(run the seeder once more—or DELETE travel_quote.db and restart to reseed.)
+
+2 · JWT helpers
+Create app/auth.py
+
+python
+Copy
+Edit
+from datetime import datetime, timedelta
+from jose import JWTError, jwt
+from fastapi import HTTPException, Depends, status
+from sqlmodel import Session, select
+from .database import get_session
+from .models import AppUser
+
+SECRET = "change_me"      # use env var in prod
+ALGO   = "HS256"
+TTL    = 60 * 24          # minutes (24h)
+
+def create_token(user_id: int):
+    exp = datetime.utcnow() + timedelta(minutes=TTL)
+    return jwt.encode({"sub": str(user_id), "exp": exp}, SECRET, algorithm=ALGO)
+
+def get_current_user(session: Session = Depends(get_session),
+                     token: str = Depends(lambda hdr=Depends(...): hdr)):
+    from fastapi.security import OAuth2PasswordBearer
+    oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
+    token = oauth2_scheme()
+    try:
+        payload = jwt.decode(token, SECRET, algorithms=[ALGO])
+        uid = int(payload.get("sub"))
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    user = session.get(AppUser, uid)
+    if not user:
+        raise HTTPException(status_code=401)
+    return user
+3 · Login & protect tour routes
+3-a main.py
+python
+Copy
+Edit
+from fastapi.security import OAuth2PasswordRequestForm
+from .auth import create_token
+from .models import AppUser
+
+@app.post("/login")
+def login(data: OAuth2PasswordRequestForm = Depends(),
+          session: Session = Depends(get_session)):
+    user = session.exec(select(AppUser).where(AppUser.email == data.username)).first()
+    if not user or not user.verify(data.password):
+        raise HTTPException(status_code=401, detail="Bad credentials")
+    return {"access_token": create_token(user.id), "token_type": "bearer"}
+3-b Protect routers
+In routers/quote.py, import:
+
+python
+Copy
+Edit
+from ..auth import get_current_user
+Then add dependencies=[Depends(get_current_user)] in router declaration:
+
+python
+Copy
+Edit
+router = APIRouter(
+    prefix="/tours",
+    tags=["tours"],
+    dependencies=[Depends(get_current_user)]
+)
+Now every /tours/* call requires a JWT in Authorization: Bearer ….
+
+4 · Front-end stub (Vite + React)
+4-a Create React workspace
+In Replit sidebar: Add folder web → open shell:
+
+bash
+Copy
+Edit
+npx --yes create-vite@latest web --template react
+cd web
+npm i
+(Replit detects and offers a “Run” script for the React app—accept.)
+
+4-b Simple login & tours table
+Open web/src/App.jsx
+
+jsx
+Copy
+Edit
+import { useState, useEffect } from 'react';
+
+export default function App() {
+  const [token, setTok] = useState("");
+  const [tours, setTours] = useState([]);
+
+  const login = async () => {
+    const res = await fetch("/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/x-www-form-urlencoded"},
+      body: new URLSearchParams({username:"admin@example.com", password:"secret"})
+    });
+    const js = await res.json();
+    setTok(js.access_token);
+  };
+
+  const fetchTours = async () => {
+    const res = await fetch("/tours", {
+      headers: {Authorization:`Bearer ${token}`}
+    });
+    const js = await res.json();
+    setTours(js);
+  };
+
+  useEffect(() => { if(token) fetchTours(); }, [token]);
+
+  if(!token) return <button onClick={login}>Login</button>;
+
+  return (
+    <div className="p-4">
+      <h1 className="text-xl mb-4">Tours</h1>
+      <table className="border">
+        <thead><tr><th>ID</th><th>Title</th><th>Pax</th></tr></thead>
+        <tbody>
+          {tours.map(t=>(
+            <tr key={t.id}><td>{t.id}</td><td>{t.title}</td><td>{t.pax_count}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+4-c Proxy React → FastAPI
+In web/vite.config.js
+
+js
+Copy
+Edit
+export default defineConfig({
+  // …
+  server: {
+    proxy: {
+      '/login': 'http://localhost:8000',
+      '/tours': 'http://localhost:8000'
+    }
+  }
+});
+(Adjust host if Replit uses a different internal port—likely 8000.)
+
+5 · Run both servers
+Tab 1: start FastAPI (python app/main.py via Run button).
+
+Tab 2: cd web && npm run dev.
+
+Visit the React URL → click Login → tours table should populate (empty list unless you already created tours—use Swagger to add one).
+

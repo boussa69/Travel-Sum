@@ -2,6 +2,9 @@
 from typing import Optional, List
 from sqlmodel import SQLModel, Field, Relationship
 from datetime import datetime
+from passlib.context import CryptContext
+
+pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class City(SQLModel, table=True):
@@ -130,6 +133,22 @@ class QuoteUpdate(SQLModel):
     travel_date: Optional[datetime] = None
     notes: Optional[str] = None
     status: Optional[str] = None
+
+
+# User Authentication Model
+class AppUser(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    email: str = Field(unique=True, index=True)
+    full_name: str
+    hashed_pw: str
+    role: str = "agent"   # agent | manager | admin
+
+    def verify(self, password: str) -> bool:
+        return pwd_ctx.verify(password, self.hashed_pw)
+
+    @staticmethod
+    def hash_pw(password: str) -> str:
+        return pwd_ctx.hash(password)
 
 
 # ── Quotation tables ───────────────────────────────────────────────

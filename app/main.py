@@ -1,15 +1,18 @@
 # app/main.py
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
-from fastapi import Request
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlmodel import Session, select
 import os
 import logging
 
-from .database import init_db
+from .database import init_db, get_session
 from .seed import run as seed_run
 from .routes import router
+from .models import AppUser
+from .auth import create_token
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -37,6 +40,15 @@ async def root(request: Request):
 
 # Include API routes
 app.include_router(router, prefix="/api")
+
+# Add login endpoint
+@app.post("/login")
+def login(data: OAuth2PasswordRequestForm = Depends(),
+          session: Session = Depends(get_session)):
+    user = session.exec(select(AppUser).where(AppUser.email == data.username)).first()
+    if not user or not user.verify(data.password):
+        raise HTTPException(status_code=401, detail="Bad credentials")
+    return {"access_token": create_token(user.id), "token_type": "bearer"}
 
 # Include tour/quote routes
 from .routers import quote
