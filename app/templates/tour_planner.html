@@ -830,6 +830,47 @@
                         if (sellPPElement) {
                             sellPPElement.textContent = `${data.sell_pp.toFixed(2)} €`;
                         }
+                        
+                        // Handle fees list
+                        const feesListDiv = document.getElementById('feesList');
+                        const feesContainer = document.querySelector('.fees-container');
+                        
+                        if (data.fees && data.fees.length > 0) {
+                            // Show the fees section
+                            feesListDiv.style.display = 'block';
+                            
+                            // Clear current fees
+                            feesContainer.innerHTML = '';
+                            
+                            // Add each fee to the list
+                            data.fees.forEach(fee => {
+                                const feeItem = document.createElement('li');
+                                feeItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                
+                                const nameSpan = document.createElement('span');
+                                nameSpan.textContent = fee.name;
+                                
+                                const detailsDiv = document.createElement('div');
+                                const amountBadge = document.createElement('span');
+                                amountBadge.className = 'badge bg-primary rounded-pill me-2';
+                                amountBadge.textContent = `${fee.net_cost.toFixed(2)} €`;
+                                
+                                const basisBadge = document.createElement('span');
+                                basisBadge.className = 'badge bg-secondary rounded-pill';
+                                basisBadge.textContent = fee.basis === 'per_person' ? 'per person' : 'per group';
+                                
+                                detailsDiv.appendChild(amountBadge);
+                                detailsDiv.appendChild(basisBadge);
+                                
+                                feeItem.appendChild(nameSpan);
+                                feeItem.appendChild(detailsDiv);
+                                
+                                feesContainer.appendChild(feeItem);
+                            });
+                        } else {
+                            // Hide the fees section if no fees
+                            feesListDiv.style.display = 'none';
+                        }
                     })
                     .catch(error => {
                         console.error('Error refreshing cost data:', error);
