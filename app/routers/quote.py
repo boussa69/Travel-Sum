@@ -38,6 +38,20 @@ class TransportAdd(BaseModel):
     stay_id: int
     template_id: int
     date_offset: int
+    
+class SightseeingAdd(BaseModel):
+    stay_id: int
+    name: str
+    date_offset: int
+    duration: int  # in minutes
+    price_pp: float  # net cost per person
+    
+class MealAdd(BaseModel):
+    stay_id: int
+    meal_type: str  # Breakfast, Lunch, Dinner, etc.
+    venue: str
+    date_offset: int
+    price_pp: float  # net cost per person
 
 class AutoHotel(BaseModel):
     stay_id: int
@@ -50,6 +64,7 @@ class OverrideCost(BaseModel):
     
 class MoveSegment(BaseModel):
     new_offset: int
+    new_stay_id: int | None = None
 
 
 # ── Endpoints ─────────────────────────────────────────────────────
@@ -134,6 +149,62 @@ def add_transport_seg(data: TransportAdd, session: Session = Depends(get_session
     return seg
 
 
+@router.post("/segment/sight", response_model=DaySegment)
+def add_sightseeing(data: SightseeingAdd, session: Session = Depends(get_session)):
+    stay = session.get(CityStay, data.stay_id)
+    if not stay:
+        raise HTTPException(404, "Stay not found")
+
+    # Create the segment
+    seg = DaySegment(
+        stay_id=data.stay_id,
+        segment_type="sight",
+        date_offset=data.date_offset
+    )
+    session.add(seg)
+    session.flush()  # ensures seg.id exists
+
+    # Create the cost item (per person)
+    cost = CostItem(
+        segment_id=seg.id,
+        name=f"{data.name} ({data.duration} min)",
+        basis="per_person",
+        net_cost=data.price_pp
+    )
+    session.add(cost)
+    session.commit()
+    session.refresh(seg)
+    return seg
+
+
+@router.post("/segment/meal", response_model=DaySegment)
+def add_meal(data: MealAdd, session: Session = Depends(get_session)):
+    stay = session.get(CityStay, data.stay_id)
+    if not stay:
+        raise HTTPException(404, "Stay not found")
+
+    # Create the segment
+    seg = DaySegment(
+        stay_id=data.stay_id,
+        segment_type="meal",
+        date_offset=data.date_offset
+    )
+    session.add(seg)
+    session.flush()  # ensures seg.id exists
+
+    # Create the cost item (per person)
+    cost = CostItem(
+        segment_id=seg.id,
+        name=f"{data.meal_type} at {data.venue}",
+        basis="per_person",
+        net_cost=data.price_pp
+    )
+    session.add(cost)
+    session.commit()
+    session.refresh(seg)
+    return seg
+
+
 @router.get("/{tour_id}/draft")
 def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
     tour = session.get(Tour, tour_id)
@@ -209,10 +280,16 @@ def add_auto_accommodation(data: AutoHotel,
 
 @router.patch("/cost/override")
 def override_cost(data: OverrideCost,
-                  session: Session = Depends(get_session)):
+                  session: Session = Depends(get_session),
+                  user: AppUser = Depends(get_current_user)):
+    # Check if user has permission to override costs (manager or admin only)
+    if user.role not in ["manager", "admin"]:
+        raise HTTPException(403, "Permission denied: Only managers and admins can override costs")
+    
     item = session.get(CostItem, data.item_id)
     if not item:
         raise HTTPException(404, "Cost item not found")
+    
     item.net_cost = data.new_net
     item.override_flag = True
     session.add(item)
@@ -223,14 +300,32 @@ def override_cost(data: OverrideCost,
 @router.patch("/segment/{seg_id}/move")
 def move_segment(seg_id: int, data: MoveSegment,
                  session: Session = Depends(get_session),
-                 _: AppUser = Depends(get_current_user)):
+                 user: AppUser = Depends(get_current_user)):
     seg = session.get(DaySegment, seg_id)
     if not seg:
-        raise HTTPException(404)
+        raise HTTPException(404, "Segment not found")
+    
+    # Update the day offset
     seg.date_offset = data.new_offset
+    
+    # If a new stay ID is provided, update the segment's city stay
+    if data.new_stay_id is not None:
+        # Check if the new stay exists and belongs to the same tour
+        new_stay = session.get(CityStay, data.new_stay_id)
+        if not new_stay:
+            raise HTTPException(404, "Target city stay not found")
+        
+        # Get the current stay and make sure both stays belong to the same tour
+        current_stay = seg.stay
+        if current_stay.tour_id != new_stay.tour_id:
+            raise HTTPException(400, "Cannot move segment between different tours")
+        
+        # Update the stay ID
+        seg.stay_id = data.new_stay_id
+    
     session.add(seg)
     session.commit()
-    return {"detail": "moved"}
+    return {"detail": "Segment moved successfully"}
 
 
 @router.get("/{tour_id}/planner")

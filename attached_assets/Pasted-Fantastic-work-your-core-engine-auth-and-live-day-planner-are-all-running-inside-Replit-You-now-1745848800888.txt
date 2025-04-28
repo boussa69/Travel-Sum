@@ -1,0 +1,78 @@
+Fantastic work — your core engine, auth, and live day-planner are all running inside Replit. You now have an end-to-end quotation MVP that:
+
+logs in with JWT
+
+lets you create tours, auto-prices transport & hotels
+
+drags segments around the day grid
+
+recalculates sell € pp in real time
+
+exports a branded PDF
+
+Below is Block #6: finishing touches, polish, and a one-click Replit-to-production deployment plan.
+
+Block #6 — Final polish & deployment
+(estimate 90 min, but you can tackle sections independently)
+
+1 · Cross-day drag & drop
+Front-end – update handleDragEnd to read over?.data.current?.day (use dnd-kit droppable <SortableContext id="day-X">).
+
+Back-end – extend PATCH /segment/{id}/move to accept optional stay_id and reassign the FK if the card is dropped into a different CityStay.
+
+Re-fetch planner + cost sidebar after move.
+
+2 · “+ Add Segment” modal
+Button at bottom of each day column: ➕ Add.
+
+Modal fetches:
+
+GET /segment-templates for transport choices
+
+GET /cities/{id}/attractions (you’ll add this table later)
+
+POST to existing endpoints (/segment/transport, plus new /segment/sight, /segment/meal you’ll create by copying the transport route pattern).
+
+3 · Styling sweep (Tailwind)
+In web run npm i -D tailwindcss postcss autoprefixer && npx tailwindcss init -p.
+
+Add Tailwind CDN directive to index.css, then refactor:
+
+Cards → rounded-xl shadow-sm p-2 text-sm.
+
+Day columns → min-w-[220px] bg-white rounded-lg border.
+
+SidebarCost → fixed right-4 top-4 w-56.
+
+4 · PDF branding
+Drop your logo into app/static/logo.png.
+
+Update quote.html header:
+
+html
+Copy
+Edit
+<img src="logo.png" width="120" style="float:right">
+<h1>{{ tour.title }} – Quote</h1>
+Add CSS for signature block / terms.
+
+5 · Role permissions
+Add role check inside endpoints that change margin or override a net cost: only manager/admin may patch.
+
+Front-end: hide override pencil if user.role === "agent".
+
+6 · Automated nightly DB backup (Replit Secrets)
+bash
+Copy
+Edit
+echo "0 0 * * * sqlite3 travel_quote.db .dump | gzip > backup-$(date +\%F).sql.gz" \
+  | cron
+7 · One-click deployment
+In Replit → Deploy → Autoscale: point the HTTP server to app/main.py.
+
+Enable Install Nix packages → add wkhtmltopdf.
+
+Under Environment variables keep SECRET, PDFKIT_CONFIGURATION.
+
+Add web as a static site on port 5173; set “Run on deploy” to npm run build && npx serve -s dist -l 5173.
+
