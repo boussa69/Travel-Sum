@@ -1,0 +1,90 @@
+No problem—deleting a tour is quick to wire in.  
+Below are the **backend + frontend steps** (≈ 20 min total) and a note on permissions / data-integrity.
+
+---
+
+## 1 · Backend ­– add a DELETE route  
+*(file: **app/routers/quote.py**)*
+
+```python
+@router.delete("/{tour_id}", status_code=204)
+def delete_tour(tour_id: int,
+                session: Session = Depends(get_session),
+                user: AppUser = Depends(get_current_user)):
+    # optional: restrict to manager/admin
+    if user.role == "agent":
+        raise HTTPException(status_code=403, detail="Not authorised")
+
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    session.delete(tour)      # cascades to stays, segments, cost_items
+    session.commit()
+```
+
+*Because we defined `ON DELETE CASCADE` on `city_stay` and `day_segment`, removing the parent `Tour` automatically wipes children—no orphan records.*
+
+---
+
+## 2 · Front-end ­– add a Delete button to the Tours table  
+*(file: **web/src/pages/Tours.jsx** or wherever the table lives)*
+
+```jsx
+const remove = async(id)=>{
+  if(!window.confirm("Delete this tour permanently?")) return;
+  await fetch(`/tours/${id}`,{
+    method:'DELETE',
+    headers:{Authorization:`Bearer ${token}`}
+  });
+  setTours(tours.filter(t=>t.id!==id));
+};
+```
+
+```jsx
+<td className="whitespace-nowrap">
+  <button
+     className="btn-secondary mr-2"
+     onClick={()=>navigate(`/planner/${t.id}`)}>
+    📅 Day Planner
+  </button>
+  <button
+     className="btn-danger"
+     onClick={()=>remove(t.id)}>
+    🗑 Delete
+  </button>
+</td>
+```
+
+*Use your existing button classes; colour the delete button red so it’s clearly destructive.*
+
+---
+
+## 3 · Optional safety nets  
+
+| Idea | How |
+|------|-----|
+| **Soft-delete** | Add `is_archived BOOL DEFAULT FALSE` on `Tour`; change route to set flag instead of delete. Hide archived tours by default; manager view can restore. |
+| **Dependency check** | Before delete, ensure status isn’t “Sent” or “Confirmed”—only “Draft” tours are erasable. |
+| **Audit trail** | Insert a row into `audit_log` (tour_id, user_id, action='delete', timestamp) so you can trace who nuked what. |
+
+---
+
+## 4 · Permissions recap  
+
+| Role | Can delete? |
+|------|-------------|
+| **Admin / Manager** | Yes (default in code above) |
+| **Agent** | No – returns **403** |
+
+Adjust the `if user.role == "agent":` line if you want agents to delete their own drafts.
+
+---
+
+### That’s it  
+
+1. **Add the route**,  
+2. **Import it** in `main.py` (router already included),  
+3. **Patch the React table** → refresh.  
+
+Delete a tour, confirm prompt, it disappears from the list and is gone from the DB/PDF list. Let me know once it’s in or if you’d prefer the soft-delete approach!

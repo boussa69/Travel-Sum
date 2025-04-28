@@ -69,10 +69,14 @@
                         <td>{{ tour.pax_count }}</td>
                         <td>{{ (tour.margin_pct * 100)|int }}%</td>
                         <td>
-                            <a href="/tour/{{ tour.id }}" class="btn btn-sm btn-outline-primary">
+                            <a href="/tour/{{ tour.id }}" class="btn btn-sm btn-outline-primary me-2">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar me-1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                                 Day Planner
                             </a>
+                            <button onclick="deleteTour({{ tour.id }})" class="btn btn-sm btn-outline-danger">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-trash-2 me-1"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                Delete
+                            </button>
                         </td>
                     </tr>
                     {% endfor %}
@@ -128,6 +132,47 @@
     </script>
     
     <script>
+        // Function to delete a tour
+        function deleteTour(tourId) {
+            if (!window.confirm("Delete this tour permanently?")) {
+                return;
+            }
+            
+            fetch(`/api/tours/${tourId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    // For status 204 No Content, response.text() will resolve with an empty string,
+                    // so we need to handle this special case
+                    if (response.status === 204) {
+                        return '';
+                    }
+                    return response.text().then(text => {
+                        throw new Error(`Server error: ${text || response.statusText}`);
+                    });
+                }
+                return response.text();
+            })
+            .then(() => {
+                console.log('Tour deleted successfully');
+                // Reload the page to refresh the tours list
+                window.location.reload();
+            })
+            .catch(error => {
+                console.error('Error deleting tour:', error);
+                // Check for unauthorized error (403)
+                if (error.message.includes('403')) {
+                    alert('You are not authorized to delete tours. Only managers and admins can perform this action.');
+                } else {
+                    alert('Failed to delete tour: ' + error.message);
+                }
+            });
+        }
+    
         document.addEventListener('DOMContentLoaded', function() {
             const createTourForm = document.getElementById('createTourForm');
             

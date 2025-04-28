@@ -511,6 +511,27 @@ def delete_fee(item_id: int,
     return {"detail": "Fee deleted"}
 
 
+@router.delete("/{tour_id}", status_code=204)
+def delete_tour(tour_id: int,
+                session: Session = Depends(get_session),
+                user: AppUser = Depends(get_current_user)):
+    """
+    Delete a tour and all its related data.
+    Only managers and admins are allowed to delete tours.
+    """
+    # Restrict to manager/admin
+    if user.role == "agent":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    # Delete the tour (cascades to stays, segments, cost_items)
+    session.delete(tour)
+    session.commit()
+
+
 @router.get("/{tour_id}/pdf")
 def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool = True, session: Session = Depends(get_session)):
     quote = get_draft_quote(tour_id, session)   # reuse calc above
