@@ -214,8 +214,15 @@
                                         <option value="ASW">Aswan, Egypt</option>
                                         <option value="HRG">Hurghada, Egypt</option>
                                     </select>
+                                    <input type="number" class="form-control" id="daysInput" placeholder="Days" min="1" value="2">
                                     <input type="number" class="form-control" id="nightsInput" placeholder="Nights" min="0" value="1">
                                     <button class="btn btn-primary" id="addCityButton">Add City</button>
+                                </div>
+                                <div class="form-check mt-2 mb-3">
+                                    <input class="form-check-input" type="checkbox" id="clientHotelCheck">
+                                    <label class="form-check-label" for="clientHotelCheck">
+                                        Client books own hotel
+                                    </label>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -539,21 +546,51 @@
             // Simple drag and drop functionality using HTML5 Drag and Drop API
             initializeDragAndDrop();
             
-            // City Add button
+            // City Add button and client hotel checkbox integration
             const addCityButton = document.getElementById('addCityButton');
+            const clientHotelCheck = document.getElementById('clientHotelCheck');
+            const nightsInput = document.getElementById('nightsInput');
+            
+            // Add event listener to handle nights disabling when client books hotel
+            if (clientHotelCheck) {
+                clientHotelCheck.addEventListener('change', function() {
+                    if (this.checked) {
+                        // If client books hotel, disable nights input and set to 0
+                        nightsInput.value = 0;
+                        nightsInput.disabled = true;
+                    } else {
+                        // If client doesn't book hotel, enable nights input with default value 1
+                        nightsInput.value = 1;
+                        nightsInput.disabled = false;
+                    }
+                });
+            }
+            
             if (addCityButton) {
                 addCityButton.addEventListener('click', function() {
                     const cityCode = document.getElementById('cityCodeSelect').value;
-                    const nights = parseInt(document.getElementById('nightsInput').value);
+                    const days = parseInt(document.getElementById('daysInput').value);
+                    let nights = parseInt(document.getElementById('nightsInput').value);
+                    const clientHotel = document.getElementById('clientHotelCheck').checked;
                     
                     if (!cityCode) {
                         alert('Please select a city');
                         return;
                     }
                     
-                    if (isNaN(nights) || nights < 1) {
-                        alert('Please enter a valid number of nights');
+                    if (isNaN(days) || days < 1) {
+                        alert('Please enter at least 1 day');
                         return;
+                    }
+                    
+                    if (isNaN(nights) || nights < 0) {
+                        alert('Nights cannot be negative');
+                        return;
+                    }
+                    
+                    // If client books hotel, force nights to 0
+                    if (clientHotel) {
+                        nights = 0;
                     }
                     
                     // Find the next sequence number
@@ -568,6 +605,8 @@
                         body: JSON.stringify({
                             city_code: cityCode,
                             nights: nights,
+                            days: days,
+                            client_hotel: clientHotel,
                             seq_no: seqNo
                         })
                     })
@@ -581,14 +620,15 @@
                         // Success message
                         const successToast = document.createElement('div');
                         successToast.className = 'alert alert-success alert-dismissible fade show';
+                        const hotelMsg = clientHotel ? 'client-booked hotel' : `${nights} nights`;
                         successToast.innerHTML = `
-                            <strong>Success!</strong> Added ${cityCode} for ${nights} nights.
+                            <strong>Success!</strong> Added ${cityCode} for ${days} days (${hotelMsg}).
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         `;
                         document.querySelector('.container').prepend(successToast);
                         
                         // Dynamically add new day columns without full page reload
-                        updateDayColumns(nights);
+                        updateDayColumns(days);
                         
                         // Refresh cost data
                         refreshCostData();
@@ -783,8 +823,8 @@
                 });
             }
             
-            // Function to update day columns based on added nights
-            function updateDayColumns(newNights) {
+            // Function to update day columns based on added days
+            function updateDayColumns(newDays) {
                 // Get the current day columns container
                 const dayColumnsContainer = document.querySelector('.d-flex.overflow-auto');
                 if (!dayColumnsContainer) return;
@@ -793,8 +833,9 @@
                 const currentDayColumns = dayColumnsContainer.querySelectorAll('.day-column');
                 const currentDaysCount = currentDayColumns.length;
                 
-                // Calculate new total days (current days + new nights)
-                const newDaysCount = currentDaysCount + newNights;
+                // The days parameter is now expected to be the total days for the city stay
+                // not just the nights, so we should use it directly
+                const newDaysCount = currentDaysCount + newDays;
                 
                 // Add new day columns for each new night
                 for (let day = currentDaysCount; day < newDaysCount; day++) {
