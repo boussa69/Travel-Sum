@@ -135,13 +135,26 @@
                 createTourForm.addEventListener('submit', function(e) {
                     e.preventDefault();
                     
+                    // Make sure the title field is not empty
+                    const title = document.getElementById('tourTitle').value.trim();
+                    if (!title) {
+                        alert('Please enter a tour title');
+                        return;
+                    }
+                    
                     const formData = {
-                        title: document.getElementById('tourTitle').value,
+                        title: title,
                         pax_count: parseInt(document.getElementById('paxCount').value),
                         margin_pct: parseFloat(document.getElementById('marginPct').value)
                     };
                     
-                    fetch('/api/tours', {
+                    // Log the data being sent for debugging
+                    console.log('Sending tour data:', formData);
+                    
+                    // Add error handling and logging
+                    console.log('Trying to create tour with data:', formData);
+                    
+                    fetch('/api/tours/', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json'
@@ -149,18 +162,21 @@
                         body: JSON.stringify(formData)
                     })
                     .then(response => {
-                        if (response.ok) {
-                            return response.json();
+                        if (!response.ok) {
+                            return response.text().then(text => {
+                                throw new Error(`Server error: ${text}`);
+                            });
                         }
-                        throw new Error('Failed to create tour');
+                        return response.json();
                     })
                     .then(data => {
+                        console.log('Tour created successfully:', data);
                         // Redirect to the new tour's page
                         window.location.href = `/tour/${data.id}`;
                     })
                     .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to create tour. Please try again.');
+                        console.error('Error creating tour:', error);
+                        alert('Failed to create tour: ' + error.message);
                     });
                 });
             }
