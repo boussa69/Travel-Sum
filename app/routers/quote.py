@@ -402,6 +402,26 @@ def add_fee(tour_id: int, data: FeeAdd,
     if not tour:
         raise HTTPException(404)
 
+    # Check for duplicate per_group fees with the same name
+    if data.basis == "per_group":
+        # Find miscellaneous segments first
+        misc_segments = session.exec(
+            select(DaySegment)
+            .where(DaySegment.stay_id == None,
+                  DaySegment.segment_type == "misc",
+                  DaySegment.tour_id == tour_id)
+        ).all()
+        
+        # Check all cost items in these segments
+        for seg in misc_segments:
+            for item in seg.cost_items:
+                if item.basis == "per_group" and item.name == data.name:
+                    # Duplicate detected
+                    raise HTTPException(
+                        status_code=409, 
+                        detail=f"A per-group fee named '{data.name}' already exists for this tour."
+                    )
+
     # create / reuse a hidden "misc" segment on Day-0
     misc = session.exec(
         select(DaySegment)
@@ -429,6 +449,66 @@ def add_fee(tour_id: int, data: FeeAdd,
     session.add(item)
     session.commit()
     return {"detail": "Fee added", "item_id": item.id}
+
+
+@router.patch("/fee/{item_id}")
+def update_fee(item_id: int, 
+               data: FeeAdd,
+               session: Session = Depends(get_session),
+               user: AppUser = Depends(get_current_user)):
+    """
+    Update an existing fee (cost item).
+    Only managers and admins can update net_cost if override_flag is True.
+    """
+    item = session.get(CostItem, item_id)
+    
+    if not item:
+        raise HTTPException(404, "Fee not found")
+    
+    # Get segment to ensure it's a misc segment (fee)
+    segment = session.get(DaySegment, item.segment_id)
+    if not segment or segment.segment_type != "misc":
+        raise HTTPException(400, "This endpoint can only update fee items")
+    
+    # Role-based permission check for cost updates
+    if item.override_flag and data.net_cost != item.net_cost and user.role not in ["manager", "admin"]:
+        raise HTTPException(403, "Only managers and admins can change costs after an override")
+    
+    # Update the item
+    item.name = data.name
+    item.basis = data.basis
+    item.net_cost = data.net_cost
+    item.override_flag = True  # Mark as overridden since it was manually edited
+    
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+    
+    return {"detail": "Fee updated", "item_id": item.id}
+
+
+@router.delete("/fee/{item_id}")
+def delete_fee(item_id: int,
+               session: Session = Depends(get_session),
+               user: AppUser = Depends(get_current_user)):
+    """
+    Delete a fee (cost item).
+    """
+    item = session.get(CostItem, item_id)
+    
+    if not item:
+        raise HTTPException(404, "Fee not found")
+    
+    # Get segment to ensure it's a misc segment (fee)
+    segment = session.get(DaySegment, item.segment_id)
+    if not segment or segment.segment_type != "misc":
+        raise HTTPException(400, "This endpoint can only delete fee items")
+    
+    # Delete the item
+    session.delete(item)
+    session.commit()
+    
+    return {"detail": "Fee deleted"}
 
 
 @router.get("/{tour_id}/pdf")
@@ -464,6 +544,22 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
     # Include current date for the quote
     current_date = datetime.now()
 
+    # Calculate fee totals for the PDF
+    group_fee_total = 0
+    person_fee_total = 0
+    
+    if "fees" in quote and quote["fees"]:
+        for fee in quote["fees"]:
+            if fee["basis"] == "per_group":
+                group_fee_total += fee["net_cost"]
+            else:
+                person_fee_total += fee["net_cost"]
+    
+    # Calculate per person impact
+    per_person_fee_impact = person_fee_total
+    if tour.pax_count > 0:
+        per_person_fee_impact += (group_fee_total / tour.pax_count)
+    
     html = templates.get_template("quote.html").render(
         tour=tour, 
         pct=int(tour.margin_pct*100),
@@ -471,7 +567,8 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
         sell=quote["sell_pp"],
         now=current_date,
         include_logo=include_logo,
-        has_fees=bool(quote.get("fees"))
+        has_fees=bool(quote.get("fees")),
+        fee_pp_total=per_person_fee_impact
     )
 
     # Create PDF options with proper styling and support for SVG images

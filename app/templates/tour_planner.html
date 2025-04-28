@@ -842,12 +842,40 @@
                             // Clear current fees
                             feesContainer.innerHTML = '';
                             
+                            // Track totals for display
+                            let totalPerPerson = 0;
+                            let totalPerGroup = 0;
+                            const paxCount = {{ tour.pax_count }};
+                            
                             // Add each fee to the list
                             data.fees.forEach(fee => {
+                                // Track totals
+                                if (fee.basis === 'per_person') {
+                                    totalPerPerson += fee.net_cost;
+                                } else {
+                                    totalPerGroup += fee.net_cost;
+                                }
+                                
                                 const feeItem = document.createElement('li');
                                 feeItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                feeItem.style.position = 'relative';
+                                
+                                // Add per-group style if applicable
+                                if (fee.basis === 'per_group') {
+                                    feeItem.style.opacity = '0.85';
+                                }
+                                
+                                // Add hover effect for controls
+                                feeItem.addEventListener('mouseenter', function() {
+                                    this.querySelector('.fee-controls').style.display = 'flex';
+                                });
+                                
+                                feeItem.addEventListener('mouseleave', function() {
+                                    this.querySelector('.fee-controls').style.display = 'none';
+                                });
                                 
                                 const nameSpan = document.createElement('span');
+                                nameSpan.className = 'fee-item-name';
                                 nameSpan.textContent = fee.name;
                                 
                                 const detailsDiv = document.createElement('div');
@@ -857,16 +885,77 @@
                                 
                                 const basisBadge = document.createElement('span');
                                 basisBadge.className = 'badge bg-secondary rounded-pill';
-                                basisBadge.textContent = fee.basis === 'per_person' ? 'per person' : 'per group';
+                                basisBadge.innerHTML = fee.basis === 'per_person' ? '👤 per person' : '👥 per group';
+                                
+                                // Edit/Delete controls (initially hidden)
+                                const controlsDiv = document.createElement('div');
+                                controlsDiv.className = 'fee-controls';
+                                controlsDiv.style.display = 'none';
+                                controlsDiv.style.position = 'absolute';
+                                controlsDiv.style.right = '10px';
+                                controlsDiv.style.top = '5px';
+                                
+                                const editButton = document.createElement('button');
+                                editButton.className = 'btn btn-sm btn-link text-primary me-1 p-0';
+                                editButton.innerHTML = '<span class="small">✏️</span>';
+                                editButton.title = 'Edit fee';
+                                editButton.onclick = (e) => {
+                                    e.stopPropagation();
+                                    editFee(fee.id, fee.name, fee.net_cost, fee.basis);
+                                };
+                                
+                                const deleteButton = document.createElement('button');
+                                deleteButton.className = 'btn btn-sm btn-link text-danger p-0';
+                                deleteButton.innerHTML = '<span class="small">🗑️</span>';
+                                deleteButton.title = 'Delete fee';
+                                deleteButton.onclick = (e) => {
+                                    e.stopPropagation();
+                                    deleteFee(fee.id);
+                                };
+                                
+                                controlsDiv.appendChild(editButton);
+                                controlsDiv.appendChild(deleteButton);
                                 
                                 detailsDiv.appendChild(amountBadge);
                                 detailsDiv.appendChild(basisBadge);
                                 
                                 feeItem.appendChild(nameSpan);
                                 feeItem.appendChild(detailsDiv);
+                                feeItem.appendChild(controlsDiv);
                                 
                                 feesContainer.appendChild(feeItem);
                             });
+                            
+                            // Add totals summary
+                            if (totalPerPerson > 0 || totalPerGroup > 0) {
+                                // Add a separator
+                                const separator = document.createElement('li');
+                                separator.className = 'list-group-item d-flex justify-content-between align-items-center bg-light';
+                                separator.innerHTML = '<small class="text-muted">Fee Totals</small>';
+                                feesContainer.appendChild(separator);
+                                
+                                // Add totals
+                                if (totalPerPerson > 0) {
+                                    const personTotal = document.createElement('li');
+                                    personTotal.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                    personTotal.innerHTML = `
+                                        <span class="text-muted">Per Person Total:</span>
+                                        <strong>${totalPerPerson.toFixed(2)} € pp</strong>
+                                    `;
+                                    feesContainer.appendChild(personTotal);
+                                }
+                                
+                                if (totalPerGroup > 0) {
+                                    const groupTotal = document.createElement('li');
+                                    groupTotal.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                    const splitAmount = paxCount > 0 ? (totalPerGroup / paxCount) : 0;
+                                    groupTotal.innerHTML = `
+                                        <span class="text-muted">Group Total (split):</span>
+                                        <strong>${totalPerGroup.toFixed(2)} € (${splitAmount.toFixed(2)} € pp)</strong>
+                                    `;
+                                    feesContainer.appendChild(groupTotal);
+                                }
+                            }
                         } else {
                             // Hide the fees section if no fees
                             feesListDiv.style.display = 'none';
@@ -1182,36 +1271,147 @@
                 refreshButton.addEventListener('click', refreshCostData);
             }
             
-            // Handle Add Fee Button
+            // Handle fee presets dropdown
+            const feePresets = document.getElementById('feePresets');
+            if(feePresets) {
+                feePresets.addEventListener('change', function() {
+                    if (this.value) {
+                        // Define preset values
+                        const presetValues = {
+                            'guide': { name: 'Guide Fee (per day)', amount: 150, basis: 'per_group' },
+                            'assistant': { name: 'Assistant Fee (per day)', amount: 75, basis: 'per_group' },
+                            'meetngreet': { name: 'Meet & Greet Service', amount: 50, basis: 'per_group' },
+                            'govfee': { name: 'Government Fee', amount: 25, basis: 'per_person' },
+                            'tax': { name: 'Tourism Tax', amount: 15, basis: 'per_person' },
+                            'tips': { name: 'Recommended Tips', amount: 30, basis: 'per_person' }
+                        };
+                        
+                        // Apply the preset values
+                        const preset = presetValues[this.value];
+                        if (preset) {
+                            document.getElementById('feeName').value = preset.name;
+                            document.getElementById('feeAmount').value = preset.amount;
+                            
+                            // Set radio button
+                            const radioButton = document.getElementById(preset.basis === 'per_person' ? 'perPerson' : 'perGroup');
+                            if (radioButton) {
+                                radioButton.checked = true;
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Function to delete a fee
+            async function deleteFee(itemId) {
+                if (!confirm('Are you sure you want to delete this fee?')) {
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`/tours/fee/${itemId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (response.ok) {
+                        refreshCostData();
+                    } else {
+                        const errorData = await response.json();
+                        alert(`Error: ${errorData.detail || 'Failed to delete fee'}`);
+                    }
+                } catch (error) {
+                    console.error('Error deleting fee:', error);
+                    alert('Failed to delete fee. Please try again.');
+                }
+            }
+            
+            // Function to edit a fee
+            function editFee(itemId, name, amount, basis) {
+                // Fill the form with existing data
+                document.getElementById('feeName').value = name;
+                document.getElementById('feeAmount').value = amount;
+                
+                // Set the basis radio button
+                const radioButton = document.getElementById(basis === 'per_person' ? 'perPerson' : 'perGroup');
+                if (radioButton) {
+                    radioButton.checked = true;
+                }
+                
+                // Store the item ID for updating
+                document.getElementById('addFeeButton').dataset.editItemId = itemId;
+                
+                // Change button text
+                document.getElementById('addFeeButton').textContent = 'Update Fee';
+                
+                // Show the modal
+                const modal = new bootstrap.Modal(document.getElementById('addFeesModal'));
+                modal.show();
+            }
+            
+            // Handle Add/Update Fee Button
             const addFeeButton = document.getElementById('addFeeButton');
             if(addFeeButton) {
                 addFeeButton.addEventListener('click', async () => {
                     const feeName = document.getElementById('feeName').value;
                     const feeAmount = parseFloat(document.getElementById('feeAmount').value);
                     const feeBasis = document.querySelector('input[name="feeBasis"]:checked').value;
+                    const editItemId = addFeeButton.dataset.editItemId;
                     
                     if (!feeName || isNaN(feeAmount) || feeAmount <= 0) {
                         alert('Please enter a valid fee name and amount.');
                         return;
                     }
                     
+                    // Check for duplicate fee names in per_group basis
+                    if (feeBasis === 'per_group' && !editItemId) {
+                        const existingFees = Array.from(document.querySelectorAll('.fees-container .fee-item-name'))
+                            .map(el => el.textContent.trim());
+                        
+                        if (existingFees.includes(feeName)) {
+                            if (!confirm(`A group fee with the name "${feeName}" already exists. Add another one anyway?`)) {
+                                return;
+                            }
+                        }
+                    }
+                    
                     try {
-                        const response = await fetch(`/tours/${tourId}/fee`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                name: feeName,
-                                basis: feeBasis,
-                                net_cost: feeAmount
-                            })
-                        });
+                        let response;
+                        
+                        if (editItemId) {
+                            // Update existing fee
+                            response = await fetch(`/tours/fee/${editItemId}`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    name: feeName,
+                                    basis: feeBasis,
+                                    net_cost: feeAmount
+                                })
+                            });
+                        } else {
+                            // Add new fee
+                            response = await fetch(`/tours/${tourId}/fee`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    name: feeName,
+                                    basis: feeBasis,
+                                    net_cost: feeAmount
+                                })
+                            });
+                        }
                         
                         if (response.ok) {
                             // Reset form
                             document.getElementById('feeName').value = '';
                             document.getElementById('feeAmount').value = '';
+                            document.getElementById('feePresets').selectedIndex = 0;
+                            addFeeButton.dataset.editItemId = '';
+                            addFeeButton.textContent = 'Add Fee';
                             
                             // Close modal
                             const modal = bootstrap.Modal.getInstance(document.getElementById('addFeesModal'));
@@ -1221,11 +1421,11 @@
                             refreshCostData();
                         } else {
                             const errorData = await response.json();
-                            alert(`Error: ${errorData.detail || 'Failed to add fee'}`);
+                            alert(`Error: ${errorData.detail || 'Failed to process fee'}`);
                         }
                     } catch (error) {
-                        console.error('Error adding fee:', error);
-                        alert('Failed to add fee. Please try again.');
+                        console.error('Error processing fee:', error);
+                        alert('Failed to process fee. Please try again.');
                     }
                 });
             }
@@ -1242,6 +1442,18 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
+                        <label for="feePresets" class="form-label">Common Fees</label>
+                        <select class="form-select mb-2" id="feePresets">
+                            <option value="" selected>-- Select a common fee --</option>
+                            <option value="guide">Guide Fee (per day)</option>
+                            <option value="assistant">Assistant Fee (per day)</option>
+                            <option value="meetngreet">Meet & Greet</option>
+                            <option value="govfee">Government Fee</option>
+                            <option value="tax">Tourism Tax</option>
+                            <option value="tips">Recommended Tips</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label for="feeName" class="form-label">Fee Name</label>
                         <input type="text" class="form-control" id="feeName" placeholder="e.g., Guide Fee, Taxes, etc.">
                     </div>
@@ -1254,13 +1466,13 @@
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="feeBasis" id="perPerson" value="per_person" checked>
                             <label class="form-check-label" for="perPerson">
-                                Per Person
+                                <span title="Charged individually to each passenger">👤 Per Person</span>
                             </label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="feeBasis" id="perGroup" value="per_group">
                             <label class="form-check-label" for="perGroup">
-                                Per Group
+                                <span title="Total amount split across all passengers">👥 Per Group</span>
                             </label>
                         </div>
                     </div>

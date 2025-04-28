@@ -156,6 +156,11 @@
   </table>
 
   <div class="total-section">
+    {% if has_fees %}
+    <p style="border-top: 1px dashed #ccc; padding-top: 10px; margin-top: 10px;">
+      <strong>Misc. services:</strong> €{{ "%.2f"|format(fee_pp_total) }} per person {% if tour.pax_count > 1 %}(split across {{ tour.pax_count }} pax){% endif %}
+    </p>
+    {% endif %}
     <p>Margin: {{ pct }}%</p>
     <p class="total-price">Sell price per person: € {{ "%.2f"|format(sell) }}</p>
   </div>
