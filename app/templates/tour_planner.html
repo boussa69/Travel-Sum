@@ -1136,30 +1136,146 @@
                 addSegmentModalButton.addEventListener('click', function() {
                     // Get selected segment type
                     const selectedType = document.querySelector('input[name="segmentType"]:checked').value;
+                    let requestData = {};
                     
-                    // Based on the type, get the day
-                    let dayOffset, segmentName;
+                    // Get stay ID from the selected city
+                    const staySelector = document.getElementById('citySelect');
+                    const stayId = parseInt(staySelector ? staySelector.value : 1);
                     
                     if (selectedType === 'transport') {
-                        dayOffset = document.getElementById('transportDay').value;
-                        const origin = document.getElementById('transportOrigin').options[document.getElementById('transportOrigin').selectedIndex].text;
-                        const destination = document.getElementById('transportDestination').options[document.getElementById('transportDestination').selectedIndex].text;
-                        segmentName = `${origin} to ${destination} Transfer`;
+                        // Transport segment
+                        const dayOffset = parseInt(document.getElementById('transportDay').value);
+                        const templateId = parseInt(document.getElementById('transportDestination').value);
+                        const vehicleId = parseInt(document.getElementById('vehicleType').value);
+                        
+                        // Create API request to add transport segment
+                        fetch('/api/segment/transport', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                stay_id: stayId,
+                                template_id: templateId,
+                                date_offset: dayOffset
+                            })
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('Failed to add transport segment');
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Added transport segment:', data);
+                            // Reload the page to show the new segment
+                            window.location.reload();
+                        })
+                        .catch(error => {
+                            console.error('Error adding transport segment:', error);
+                            alert('Error adding transport segment: ' + error.message);
+                        });
+                        
                     } else if (selectedType === 'sight') {
-                        dayOffset = document.getElementById('sightDay').value;
-                        segmentName = document.getElementById('sightName').value;
+                        // Sightseeing segment
+                        const dayOffset = parseInt(document.getElementById('sightDay').value);
+                        const sightName = document.getElementById('sightName').value;
+                        const duration = parseInt(document.getElementById('sightDuration').value) * 60; // Convert to minutes
+                        const price = parseFloat(document.getElementById('sightPrice').value);
+                        
+                        // Create API request to add sightseeing segment
+                        fetch('/api/segment/sight', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                stay_id: defaultStayId,
+                                name: sightName,
+                                date_offset: dayOffset,
+                                duration: duration,
+                                price_pp: price
+                            })
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('Failed to add sightseeing segment');
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Added sightseeing segment:', data);
+                            // Reload the page to show the new segment
+                            window.location.reload();
+                        })
+                        .catch(error => {
+                            console.error('Error adding sightseeing segment:', error);
+                            alert('Error adding sightseeing segment: ' + error.message);
+                        });
+                        
                     } else if (selectedType === 'meal') {
-                        dayOffset = document.getElementById('mealDay').value;
+                        // Meal segment
+                        const dayOffset = parseInt(document.getElementById('mealDay').value);
                         const mealType = document.getElementById('mealType').value;
                         const venue = document.getElementById('mealVenue').value;
-                        segmentName = `${mealType} at ${venue}`;
+                        const price = parseFloat(document.getElementById('mealPrice').value);
+                        
+                        // Create API request to add meal segment
+                        fetch('/api/segment/meal', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                stay_id: defaultStayId,
+                                meal_type: mealType,
+                                venue: venue,
+                                date_offset: dayOffset,
+                                price_pp: price
+                            })
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('Failed to add meal segment');
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Added meal segment:', data);
+                            // Reload the page to show the new segment
+                            window.location.reload();
+                        })
+                        .catch(error => {
+                            console.error('Error adding meal segment:', error);
+                            alert('Error adding meal segment: ' + error.message);
+                        });
+                        
                     } else if (selectedType === 'accommodation') {
-                        dayOffset = document.getElementById('accommodationDay').value;
-                        segmentName = `Stay at ${document.getElementById('hotelName').value}`;
+                        // Accommodation segment
+                        const dayOffset = parseInt(document.getElementById('accommodationDay').value);
+                        const twinRate = parseFloat(document.getElementById('twinRatePerPerson').value);
+                        const singleRate = parseFloat(document.getElementById('singleRatePerPerson').value);
+                        
+                        // Create API request to add auto accommodation
+                        fetch('/api/auto-hotel', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                stay_id: defaultStayId,
+                                twin_rate_pp: twinRate,
+                                single_rate_pp: singleRate
+                            })
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('Failed to add accommodation');
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Added accommodation:', data);
+                            // Reload the page to show the new segment
+                            window.location.reload();
+                        })
+                        .catch(error => {
+                            console.error('Error adding accommodation:', error);
+                            alert('Error adding accommodation: ' + error.message);
+                        });
                     }
-                    
-                    // Create the sample segment
-                    createSampleSegment(selectedType, dayOffset, segmentName);
                     
                     // Close the modal
                     const modal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
