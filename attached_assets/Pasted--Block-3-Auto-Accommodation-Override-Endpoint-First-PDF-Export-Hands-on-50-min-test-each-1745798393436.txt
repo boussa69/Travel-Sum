@@ -1,0 +1,189 @@
+🚀 Block #3 — Auto-Accommodation, Override Endpoint & First PDF Export
+(Hands-on ≈ 50 min; test each step before moving on.)
+
+0 · Prep
+Stop the repl.
+
+
+requirements.txt – add jinja2 and pdfkit (plus wkhtmltopdf runtime that Replit already provides).
+
+
+fastapi
+uvicorn[standard]
+sqlmodel
+python-multipart
+jinja2
+pdfkit
+
+Re-run once to install.
+
+1 · Utility: room allocator
+Append to app/utils.py
+def allocate_rooms(pax: int):
+    """
+    Returns `twin_rooms`, `single_rooms`
+    Rule: 1 twin / 2 pax; if pax is odd ⇒ +1 single.
+    """
+    twin_rooms = pax // 2
+    single_rooms = pax % 2
+    return twin_rooms, single_rooms
+
+
+2 · Endpoint → auto-insert accommodation rows
+2-a DTO
+Add to quote.py above the endpoints:
+class AutoHotel(BaseModel):
+    stay_id: int
+    twin_rate_pp: float      # net € per person in a twin room per night
+    single_rate_pp: float    # net € per person in a single room per night
+
+2-b Route
+Below existing routes in quote.py:
+@router.post("/stay/accommodation")
+def add_auto_accommodation(data: AutoHotel,
+                           session: Session = Depends(get_session)):
+    stay = session.get(CityStay, data.stay_id)
+    if not stay:
+        raise HTTPException(404, "Stay not found")
+    if stay.nights == 0:
+        raise HTTPException(400, "Stay has 0 nights")
+
+    tour = stay.tour
+    twin_r, single_r = allocate_rooms(tour.pax_count)
+
+    # One DaySegment to group the nights
+    seg = DaySegment(
+        stay_id=stay.id,
+        segment_type="accommodation",
+        date_offset=0      # you may refine later
+    )
+    session.add(seg)
+    session.flush()
+
+    # Create cost rows — one per night *per person*
+    for n in range(stay.nights):
+        # twin occupants
+        if twin_r:
+            cost = CostItem(
+                segment_id=seg.id,
+                name=f"Twin room night {n+1}",
+                basis="per_person",
+                net_cost=data.twin_rate_pp,
+            )
+            session.add(cost)
+        # single occupant
+        if single_r:
+            cost = CostItem(
+                segment_id=seg.id,
+                name=f"Single room night {n+1}",
+                basis="per_person",
+                net_cost=data.single_rate_pp,
+            )
+            session.add(cost)
+
+    session.commit()
+    return {"detail": "Accommodation rows added"}
+
+
+3 · Endpoint → override any cost item
+Add this DTO in quote.py:
+class OverrideCost(BaseModel):
+    item_id: int
+    new_net: float
+
+And the route:
+@router.patch("/cost/override")
+def override_cost(data: OverrideCost,
+                  session: Session = Depends(get_session)):
+    item = session.get(CostItem, data.item_id)
+    if not item:
+        raise HTTPException(404, "Cost item not found")
+    item.net_cost = data.new_net
+    item.override_flag = True
+    session.add(item)
+    session.commit()
+    return {"detail": "Cost updated"}
+
+
+4 · Very first PDF export (HTML → PDF)
+4-a Template file
+Create app/templates/quote.html
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8">
+  <style>
+    body{font-family:Arial, sans-serif;font-size:12px;margin:20px;}
+    h1{font-size:20px;}
+    table{width:100%;border-collapse:collapse;margin-top:16px;}
+    th,td{border:1px solid #999;padding:6px;text-align:left;}
+  </style>
+</head>
+<body>
+  <h1>{{ tour.title }} — Quotation</h1>
+  <p>Pax: {{ tour.pax_count }} &nbsp;|&nbsp; Margin: {{ pct }}%</p>
+
+  <table>
+    <thead><tr><th>Service</th><th>Basis</th><th>Net €</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr><td>{{ row.name }}</td><td>{{ row.basis }}</td><td>{{ "%.2f"|format(row.net) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Sell price per person: € {{ sell }}</h2>
+</body>
+</html>
+
+4-b Export route
+At bottom of quote.py:
+from fastapi.responses import FileResponse
+from jinja2 import Environment, FileSystemLoader
+import pdfkit, uuid, os, tempfile, pathlib
+
+templates = Environment(loader=FileSystemLoader("app/templates"))
+
+@router.get("/{tour_id}/pdf")
+def export_pdf(tour_id: int, session: Session = Depends(get_session)):
+    quote = get_draft_quote(tour_id, session)   # reuse calc above
+    tour = session.get(Tour, tour_id)
+
+    # gather every cost item for table
+    rows = []
+    for stay in tour.city_stays:
+        for seg in stay.day_segments:
+            for item in seg.cost_items:
+                rows.append({"name": item.name,
+                             "basis": item.basis,
+                             "net": item.net_cost})
+
+    html = templates.get_template("quote.html").render(
+        tour=tour, pct=int(tour.margin_pct*100),
+        rows=rows, sell=quote["sell_pp"]
+    )
+
+    # write temp PDF
+    tmp_dir = tempfile.gettempdir()
+    file_path = pathlib.Path(tmp_dir) / f"{uuid.uuid4()}.pdf"
+    pdfkit.from_string(html, str(file_path))
+
+    return FileResponse(str(file_path), filename="quotation.pdf")
+
+
+5 · Test drive in Swagger
+POST /tours → create tour.
+
+
+POST /tours/{id}/cities with nights = 2.
+
+
+POST /stay/accommodation supplying twin_rate_pp & single_rate_pp.
+
+
+GET /tours/{id}/draft → check sell pp reflects hotel lines.
+
+
+PATCH /cost/override → change one cost; draft endpoint should update.
+
+
+GET /tours/{id}/pdf → browser downloads quotation.pdf.

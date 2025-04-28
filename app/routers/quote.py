@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 
 from ..database import get_session
 from ..models import Tour, CityStay, DaySegment, CostItem, City
-from ..utils import pick_vehicle_and_price
+from ..utils import pick_vehicle_and_price, allocate_rooms
 
 router = APIRouter(prefix="/tours", tags=["tours"])
 
@@ -25,6 +25,15 @@ class TransportAdd(BaseModel):
     stay_id: int
     template_id: int
     date_offset: int
+
+class AutoHotel(BaseModel):
+    stay_id: int
+    twin_rate_pp: float      # net € per person in a twin room per night
+    single_rate_pp: float    # net € per person in a single room per night
+
+class OverrideCost(BaseModel):
+    item_id: int
+    new_net: float
 
 
 # ── Endpoints ─────────────────────────────────────────────────────
@@ -116,3 +125,97 @@ def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
         "net_pp": round(net_pp, 2),
         "sell_pp": round(sell_pp, 2)
     }
+
+
+@router.post("/stay/accommodation")
+def add_auto_accommodation(data: AutoHotel,
+                           session: Session = Depends(get_session)):
+    stay = session.get(CityStay, data.stay_id)
+    if not stay:
+        raise HTTPException(404, "Stay not found")
+    if stay.nights == 0:
+        raise HTTPException(400, "Stay has 0 nights")
+
+    tour = stay.tour
+    twin_r, single_r = allocate_rooms(tour.pax_count)
+
+    # One DaySegment to group the nights
+    seg = DaySegment(
+        stay_id=stay.id,
+        segment_type="accommodation",
+        date_offset=0      # you may refine later
+    )
+    session.add(seg)
+    session.flush()
+
+    # Create cost rows — one per night *per person*
+    for n in range(stay.nights):
+        # twin occupants
+        if twin_r:
+            cost = CostItem(
+                segment_id=seg.id,
+                name=f"Twin room night {n+1}",
+                basis="per_person",
+                net_cost=data.twin_rate_pp,
+            )
+            session.add(cost)
+        # single occupant
+        if single_r:
+            cost = CostItem(
+                segment_id=seg.id,
+                name=f"Single room night {n+1}",
+                basis="per_person",
+                net_cost=data.single_rate_pp,
+            )
+            session.add(cost)
+
+    session.commit()
+    return {"detail": "Accommodation rows added"}
+
+
+@router.patch("/cost/override")
+def override_cost(data: OverrideCost,
+                  session: Session = Depends(get_session)):
+    item = session.get(CostItem, data.item_id)
+    if not item:
+        raise HTTPException(404, "Cost item not found")
+    item.net_cost = data.new_net
+    item.override_flag = True
+    session.add(item)
+    session.commit()
+    return {"detail": "Cost updated"}
+
+
+from fastapi.responses import FileResponse
+from jinja2 import Environment, FileSystemLoader
+import pdfkit, uuid, os, tempfile, pathlib
+
+templates = Environment(loader=FileSystemLoader("app/templates"))
+
+@router.get("/{tour_id}/pdf")
+def export_pdf(tour_id: int, session: Session = Depends(get_session)):
+    quote = get_draft_quote(tour_id, session)   # reuse calc above
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    # gather every cost item for table
+    rows = []
+    for stay in tour.city_stays:
+        for seg in stay.day_segments:
+            for item in seg.cost_items:
+                rows.append({"name": item.name,
+                            "basis": item.basis,
+                            "net": item.net_cost})
+
+    html = templates.get_template("quote.html").render(
+        tour=tour, pct=int(tour.margin_pct*100),
+        rows=rows, sell=quote["sell_pp"]
+    )
+
+    # write temp PDF
+    tmp_dir = tempfile.gettempdir()
+    file_path = pathlib.Path(tmp_dir) / f"{uuid.uuid4()}.pdf"
+    pdfkit.from_string(html, str(file_path))
+
+    return FileResponse(str(file_path), filename="quotation.pdf")

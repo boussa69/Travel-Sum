@@ -25,3 +25,13 @@ def pick_vehicle_and_price(session: Session, template_id: int, pax: int):
         raise ValueError("Price missing for this vehicle/template")
 
     return vehicle, price
+
+
+def allocate_rooms(pax: int):
+    """
+    Returns `twin_rooms`, `single_rooms`
+    Rule: 1 twin / 2 pax; if pax is odd ⇒ +1 single.
+    """
+    twin_rooms = pax // 2
+    single_rooms = pax % 2
+    return twin_rooms, single_rooms
