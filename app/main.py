@@ -30,8 +30,8 @@ templates = Jinja2Templates(directory="app/templates")
 def startup():
     logger.info("Initializing database...")
     init_db()
-    # logger.info("Running seed data...")
-    # seed_run()  # Comment out after first seed
+    logger.info("Running seed data...")
+    seed_run()  # Comment out after first seed
     logger.info("Application startup complete")
 
 @app.get("/", response_class=HTMLResponse)

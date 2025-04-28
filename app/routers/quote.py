@@ -15,11 +15,18 @@ router = APIRouter(
 
 # ── DTO Pydantic models (FastAPI handles) ─────────────────────────
 from pydantic import BaseModel
+from typing import List as PydanticList
 
 class TourCreate(BaseModel):
     title: str
     pax_count: int
     margin_pct: float | None = 0.18
+    
+class TourResponse(BaseModel):
+    id: int
+    title: str
+    pax_count: int
+    margin_pct: float
 
 class CityAdd(BaseModel):
     city_code: str
@@ -42,6 +49,11 @@ class OverrideCost(BaseModel):
 
 
 # ── Endpoints ─────────────────────────────────────────────────────
+@router.get("/", response_model=PydanticList[TourResponse])
+def get_all_tours(session: Session = Depends(get_session)):
+    tours = session.exec(select(Tour)).all()
+    return tours
+
 @router.post("/", response_model=Tour)
 def create_tour(data: TourCreate, session: Session = Depends(get_session)):
     tour = Tour(**data.dict())
