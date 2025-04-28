@@ -160,6 +160,7 @@ class Tour(SQLModel, table=True):
     owner_id: Optional[int] = Field(default=None)       # FK later
 
     city_stays: List["CityStay"] = Relationship(back_populates="tour")
+    day_segments: List["DaySegment"] = Relationship(back_populates="tour")
 
 
 class CityStay(SQLModel, table=True):
@@ -175,12 +176,14 @@ class CityStay(SQLModel, table=True):
 
 class DaySegment(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    stay_id: int = Field(foreign_key="citystay.id")
-    segment_type: str                              # transport | sight | meal
+    stay_id: Optional[int] = Field(default=None, foreign_key="citystay.id")
+    tour_id: Optional[int] = Field(default=None, foreign_key="tour.id")
+    segment_type: str                              # transport | sight | meal | misc
     template_id: Optional[int] = Field(default=None, foreign_key="segmenttemplate.id")
     date_offset: int                               # 0 = first day
 
-    stay: CityStay = Relationship(back_populates="day_segments")
+    stay: Optional[CityStay] = Relationship(back_populates="day_segments")
+    tour: Optional[Tour] = Relationship(back_populates="day_segments")
     cost_items: List["CostItem"] = Relationship(back_populates="segment")
 
 

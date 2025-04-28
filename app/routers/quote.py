@@ -65,6 +65,11 @@ class OverrideCost(BaseModel):
 class MoveSegment(BaseModel):
     new_offset: int
     new_stay_id: int | None = None
+    
+class FeeAdd(BaseModel):
+    name: str
+    basis: str  # per_person | per_group
+    net_cost: float
 
 
 # ── Endpoints ─────────────────────────────────────────────────────
@@ -213,7 +218,9 @@ def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
 
     group_total = 0.0
     person_total = 0.0
+    fees = []
 
+    # Process all regular segments from city stays
     for stay in tour.city_stays:
         for seg in stay.day_segments:
             for item in seg.cost_items:
@@ -221,6 +228,36 @@ def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
                     group_total += item.net_cost
                 else:
                     person_total += item.net_cost
+    
+    # Add tour-level fees from misc segments
+    misc_segments = session.exec(
+        select(DaySegment)
+        .where(DaySegment.tour_id == tour_id,
+               DaySegment.segment_type == "misc")
+    ).all()
+    
+    misc_group_total = 0.0
+    misc_person_total = 0.0
+    
+    for seg in misc_segments:
+        for item in seg.cost_items:
+            # Add fee to the fee list for display
+            fees.append({
+                "id": item.id,
+                "name": item.name,
+                "basis": item.basis,
+                "net_cost": item.net_cost
+            })
+            
+            # Include in total calculation
+            if item.basis == "per_group":
+                misc_group_total += item.net_cost
+            else:
+                misc_person_total += item.net_cost
+
+    # Add misc totals to regular totals
+    group_total += misc_group_total
+    person_total += misc_person_total
 
     net_pp = person_total + (group_total / tour.pax_count if tour.pax_count else 0)
     sell_pp = net_pp * (1 + tour.margin_pct)
@@ -228,7 +265,8 @@ def get_draft_quote(tour_id: int, session: Session = Depends(get_session)):
     return {
         "tour_id": tour.id,
         "net_pp": round(net_pp, 2),
-        "sell_pp": round(sell_pp, 2)
+        "sell_pp": round(sell_pp, 2),
+        "fees": fees
     }
 
 
@@ -355,6 +393,43 @@ import pdfkit, uuid, os, tempfile, pathlib
 from datetime import datetime
 
 templates = Environment(loader=FileSystemLoader("app/templates"))
+
+@router.post("/{tour_id}/fee")
+def add_fee(tour_id: int, data: FeeAdd,
+            session: Session = Depends(get_session),
+            user: AppUser = Depends(get_current_user)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404)
+
+    # create / reuse a hidden "misc" segment on Day-0
+    misc = session.exec(
+        select(DaySegment)
+        .where(DaySegment.stay_id == None,   # tour-level segment
+               DaySegment.segment_type == "misc",
+               DaySegment.date_offset == 0,
+               DaySegment.tour_id == tour_id)
+    ).first()
+    
+    if not misc:
+        misc = DaySegment(
+            tour_id=tour_id, 
+            segment_type="misc",
+            date_offset=0
+        )
+        session.add(misc)
+        session.flush()
+
+    item = CostItem(
+        segment_id=misc.id,
+        name=data.name,
+        basis=data.basis,
+        net_cost=data.net_cost
+    )
+    session.add(item)
+    session.commit()
+    return {"detail": "Fee added", "item_id": item.id}
+
 
 @router.get("/{tour_id}/pdf")
 def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool = True, session: Session = Depends(get_session)):

@@ -1,0 +1,139 @@
+### “Fees” Sidebar ­— the cleanest way to drop in guide-fees, assistants, taxes, etc.
+
+Below is the **mini-spec & code blueprint** to bolt a fee-picker onto the Cost Summary panel you already have.
+
+---
+
+## 1 · Backend: one simple endpoint
+
+### Route
+```
+POST /tours/{tour_id}/fee
+```
+
+### Payload
+```json
+{
+  "name": "Full-day guide (Cairo)",
+  "basis": "per_group",          // or "per_person"
+  "net_cost": 80.0
+}
+```
+
+### Logic (add to `routers/quote.py`)
+```python
+class FeeAdd(BaseModel):
+    name: str
+    basis: str
+    net_cost: float
+
+@router.post("/{tour_id}/fee")
+def add_fee(tour_id: int, data: FeeAdd,
+            session: Session = Depends(get_session),
+            user: AppUser = Depends(get_current_user)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404)
+
+    # create / reuse a hidden “misc” segment on Day-0
+    misc = session.exec(
+        select(DaySegment)
+        .where(DaySegment.stay_id == None,   # tour-level segment
+               DaySegment.segment_type == "misc",
+               DaySegment.date_offset == 0,
+               DaySegment.tour_id == tour_id)  # needs FK on DaySegment
+    ).first()
+    if not misc:
+        misc = DaySegment(
+            tour_id=tour_id, segment_type="misc",
+            date_offset=0
+        )
+        session.add(misc)
+        session.flush()
+
+    item = CostItem(
+        segment_id=misc.id,
+        name=data.name,
+        basis=data.basis,
+        net_cost=data.net_cost
+    )
+    session.add(item)
+    session.commit()
+    return {"detail": "Fee added", "item_id": item.id}
+```
+
+*(Add a nullable `tour_id` FK to `DaySegment`; existing records stay valid.)*
+
+---
+
+## 2 · Front-end: Cost Summary panel upgrade
+
+### 2-a.  UI tweaks
+```jsx
+// SidebarCost.jsx  (add below totals)
+<ul className="mt-4 space-y-1">
+  {fees.map(f=><li key={f.id} className="text-xs">{f.name}: €{f.net_cost}</li>)}
+</ul>
+
+<button className="mt-3 w-full btn-primary" onClick={()=>setFeeOpen(true)}>
+  + Add Fee
+</button>
+```
+
+*`fees` comes from `/tours/{id}/draft` once you extend that endpoint to return the list; or hit a tiny `/fees` endpoint.*
+
+### 2-b.  FeeModal (quick headless-UI dialog)
+```jsx
+function FeeModal({open,setOpen,tourId,token,onAdded}){
+  const [form,setForm]=useState({name:"Guide - full day", basis:"per_group", net_cost:80});
+  const submit=async()=>{
+    await fetch(`/tours/${tourId}/fee`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+      body:JSON.stringify(form)
+    });
+    setOpen(false);
+    onAdded();    // refetch costs
+  };
+  …
+}
+```
+
+*Minimal fields: Name (text), Basis (dropdown), Net € (number).  Default rows can live in a static array so agents pick instead of typing.*
+
+---
+
+## 3 · How it looks in practise
+
+```
+┌─────────────── Cost Summary ────────────────┐
+│ Net € pp:  145.50                          │
+│ Sell € pp: 171.69                          │
+│--------------------------------------------│
+│  Guide – full day (Cairo)     € 80         │
+│  Airport meet & assist        € 25         │
+│--------------------------------------------│
+│ [+] Add Fee                                 │
+└─────────────────────────────────────────────┘
+```
+
+*The grid stays focused on visual, time-anchored items; money-only services live in the right-hand accounting column.*
+
+---
+
+## 4 · Why this matches the architecture we built
+
+* **No extra drag-drop complexity** — fees rarely need re-ordering.  
+* **Keeps maths identical** — they’re just more rows in `CostItem`.  
+* **Tour-level misc segment** stops orphan rows but never clutters UI.  
+* **Role-based guard** — in the `add_fee` route you can restrict by `user.role != 'agent'` if only managers should add fees.
+
+---
+
+### Next steps
+
+1. **Add the `tour_id` FK** to `DaySegment` and create the route.  
+2. Copy the JSX snippets above (two small files).  
+3. Refresh → “+ Add Fee” pops; add a guide fee → sidebar & totals refresh.
+
+Give it a spin, and let me know if anything feels off or if you’d like preset fee libraries, inline editing, or margin overrides per fee.
