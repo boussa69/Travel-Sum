@@ -61,8 +61,15 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
     for day_offset, segments in planner_data.get("days", {}).items():
         day_segments[int(day_offset)] = segments
     
-    # Calculate the maximum day
-    days_count = max([int(d) for d in planner_data.get("days", {}).keys()], default=0) + 1
+    # Calculate days based on both the existing segments and the total nights in the tour
+    days_from_segments = max([int(d) for d in planner_data.get("days", {}).keys()], default=0) + 1
+    
+    # Calculate total nights in all cities plus the arrival day
+    total_nights = sum(stay.nights for stay in tour.city_stays)
+    days_from_stays = total_nights + 1 if total_nights > 0 else 1
+    
+    # Use the larger of the two values to ensure we have enough columns
+    days_count = max(days_from_segments, days_from_stays)
     
     # For empty tours, ensure we have at least day 1
     if days_count == 0:
