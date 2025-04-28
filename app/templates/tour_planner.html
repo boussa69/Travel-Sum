@@ -8,53 +8,184 @@
     <!-- Bootstrap CSS -->
     <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    
     <!-- Custom CSS -->
     <style>
+        :root {
+            --transport-color: #0d6efd;
+            --sight-color: #198754;
+            --meal-color: #fd7e14;
+            --accommodation-color: #6610f2;
+        }
+        
+        body {
+            background-color: #121212;
+        }
+        
+        .navbar {
+            background-color: #1a1a1a !important;
+            border-bottom: 1px solid #333;
+        }
+        
         .day-column {
-            min-width: 250px;
+            min-width: 280px;
             margin-right: 20px;
-            border: 1px solid #444;
-            border-radius: 6px;
-            padding: 12px;
+            background: #1c1c1c;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .day-column h3 {
+            color: #e0e0e0;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #333;
         }
         
         .segment-card {
-            border: 1px solid #666;
-            border-radius: 4px;
-            padding: 10px;
-            margin-bottom: 10px;
+            border: none;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
             cursor: move;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .segment-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .segment-card.dragging {
+            opacity: 0.5;
         }
         
         .transport-card {
-            background-color: #0d6efd20;
+            background-color: rgba(13, 110, 253, 0.15);
+            border-left: 4px solid var(--transport-color);
         }
         
         .sight-card {
-            background-color: #19875420;
+            background-color: rgba(25, 135, 84, 0.15);
+            border-left: 4px solid var(--sight-color);
         }
         
         .meal-card {
-            background-color: #fd7e1420;
+            background-color: rgba(253, 126, 20, 0.15);
+            border-left: 4px solid var(--meal-color);
         }
         
         .accommodation-card {
-            background-color: #6610f220;
+            background-color: rgba(102, 16, 242, 0.15);
+            border-left: 4px solid var(--accommodation-color);
         }
         
         .day-container {
-            min-height: 100px;
-            padding: 8px;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px dashed #444;
+            border-radius: 6px;
+            margin-top: 12px;
+            transition: background-color 0.2s;
+        }
+        
+        .day-container.drag-over {
+            background-color: rgba(255, 255, 255, 0.05);
             border: 1px dashed #666;
-            border-radius: 4px;
-            margin-top: 10px;
         }
         
         .cost-sidebar {
-            border: 1px solid #666;
-            border-radius: 6px;
-            padding: 15px;
-            min-width: 200px;
+            background-color: #1c1c1c;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            min-width: 240px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .cost-sidebar h4 {
+            color: #e0e0e0;
+            margin-bottom: 16px;
+        }
+        
+        .badge {
+            font-size: 0.8rem;
+            padding: 0.35em 0.65em;
+        }
+        
+        .segment-type-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .transport-indicator {
+            background-color: var(--transport-color);
+        }
+        
+        .sight-indicator {
+            background-color: var(--sight-color);
+        }
+        
+        .meal-indicator {
+            background-color: var(--meal-color);
+        }
+        
+        .accommodation-indicator {
+            background-color: var(--accommodation-color);
+        }
+        
+        .segment-legend {
+            display: flex;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-right: 15px;
+            margin-bottom: 5px;
+        }
+        
+        /* Enhance the add segment section */
+        .segment-controls {
+            background-color: #1c1c1c;
+            border-radius: 8px;
+            border: 1px solid #333;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .segment-controls .card-header {
+            border-bottom: 1px solid #333;
+            padding: 12px 16px;
+        }
+        
+        .segment-controls .card-body {
+            padding: 16px;
+        }
+        
+        /* Custom styling for modals */
+        .modal-content {
+            background-color: #1c1c1c;
+            border: 1px solid #333;
+        }
+        
+        .modal-header {
+            border-bottom: 1px solid #333;
+        }
+        
+        .modal-footer {
+            border-top: 1px solid #333;
         }
     </style>
 </head>
@@ -88,10 +219,28 @@
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <h6>Transport Segment</h6>
-                                <button class="btn btn-outline-primary me-2" id="addTransportButton">Add Transport</button>
-                                <button class="btn btn-outline-success me-2" id="addSightButton">Add Sightseeing</button>
-                                <button class="btn btn-outline-warning" id="addMealButton">Add Meal</button>
+                                <h6>Add Segments</h6>
+                                <button class="btn btn-primary" id="addSegmentButton" data-bs-toggle="modal" data-bs-target="#addSegmentModal">
+                                    <i data-feather="plus"></i> Add Segment
+                                </button>
+                                <div class="segment-legend mt-3">
+                                    <div class="legend-item">
+                                        <span class="segment-type-indicator transport-indicator"></span>
+                                        <small>Transport</small>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="segment-type-indicator sight-indicator"></span>
+                                        <small>Sightseeing</small>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="segment-type-indicator meal-indicator"></span>
+                                        <small>Meal</small>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="segment-type-indicator accommodation-indicator"></span>
+                                        <small>Accommodation</small>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="small text-muted mt-2">
@@ -139,14 +288,229 @@
                         <p class="mb-1">Net € per person:</p>
                         <h5>{{ "%.2f"|format(draft_quote.net_pp) }} €</h5>
                     </div>
-                    <div>
+                    <div class="mb-4">
                         <p class="mb-1">Sell € per person:</p>
                         <h4 class="text-primary">{{ "%.2f"|format(draft_quote.sell_pp) }} €</h4>
                     </div>
                     <hr>
-                    <button id="refresh-costs" class="btn btn-outline-secondary btn-sm">
-                        Refresh
-                    </button>
+                    <div class="d-grid gap-2">
+                        <button id="refresh-costs" class="btn btn-outline-secondary btn-sm mb-2">
+                            <i data-feather="refresh-cw"></i> Refresh Costs
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#exportPdfModal">
+                            <i data-feather="file-text"></i> Export PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Segment Modal -->
+    <div class="modal fade" id="addSegmentModal" tabindex="-1" aria-labelledby="addSegmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addSegmentModalLabel">Add New Segment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-4">
+                        <h6>Select Segment Type</h6>
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <input type="radio" class="btn-check" name="segmentType" id="typeTransport" value="transport" checked autocomplete="off">
+                            <label class="btn btn-outline-primary" for="typeTransport">
+                                <span class="segment-type-indicator transport-indicator"></span> Transport
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="segmentType" id="typeSight" value="sight" autocomplete="off">
+                            <label class="btn btn-outline-success" for="typeSight">
+                                <span class="segment-type-indicator sight-indicator"></span> Sightseeing
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="segmentType" id="typeMeal" value="meal" autocomplete="off">
+                            <label class="btn btn-outline-warning" for="typeMeal">
+                                <span class="segment-type-indicator meal-indicator"></span> Meal
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="segmentType" id="typeAccommodation" value="accommodation" autocomplete="off">
+                            <label class="btn btn-outline-purple" for="typeAccommodation">
+                                <span class="segment-type-indicator accommodation-indicator"></span> Accommodation
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Transport Form -->
+                    <div id="transportForm" class="segment-form">
+                        <div class="row mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label">From</label>
+                                <select class="form-select" id="transportOrigin">
+                                    <option value="CAI">Cairo</option>
+                                    <option value="LXR">Luxor</option>
+                                    <option value="ASW">Aswan</option>
+                                    <option value="HRG">Hurghada</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center justify-content-center">
+                                <i data-feather="arrow-right"></i>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">To</label>
+                                <select class="form-select" id="transportDestination">
+                                    <option value="CAI">Cairo</option>
+                                    <option value="LXR" selected>Luxor</option>
+                                    <option value="ASW">Aswan</option>
+                                    <option value="HRG">Hurghada</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Vehicle Type</label>
+                                <select class="form-select" id="vehicleType">
+                                    <option value="1">Sedan (1-3 pax)</option>
+                                    <option value="2">Minivan (4-7 pax)</option>
+                                    <option value="3">Van (8-15 pax)</option>
+                                    <option value="4">Bus (16+ pax)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Day</label>
+                                <select class="form-select" id="transportDay">
+                                    {% for day_num in range(days_count) %}
+                                    <option value="{{ day_num }}">Day {{ day_num + 1 }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sightseeing Form -->
+                    <div id="sightForm" class="segment-form" style="display: none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Sightseeing Name</label>
+                                <input type="text" class="form-control" id="sightName" value="Pyramids of Giza Tour">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Day</label>
+                                <select class="form-select" id="sightDay">
+                                    {% for day_num in range(days_count) %}
+                                    <option value="{{ day_num }}">Day {{ day_num + 1 }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Duration (hours)</label>
+                                <input type="number" class="form-control" id="sightDuration" min="1" max="12" value="3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Price per person (€)</label>
+                                <input type="number" class="form-control" id="sightPrice" min="0" step="0.1" value="45.00">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Meal Form -->
+                    <div id="mealForm" class="segment-form" style="display: none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Meal Type</label>
+                                <select class="form-select" id="mealType">
+                                    <option value="Breakfast">Breakfast</option>
+                                    <option value="Lunch" selected>Lunch</option>
+                                    <option value="Dinner">Dinner</option>
+                                    <option value="Snack">Snack/Coffee Break</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Day</label>
+                                <select class="form-select" id="mealDay">
+                                    {% for day_num in range(days_count) %}
+                                    <option value="{{ day_num }}">Day {{ day_num + 1 }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Restaurant</label>
+                                <input type="text" class="form-control" id="mealVenue" value="Local Restaurant">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Price per person (€)</label>
+                                <input type="number" class="form-control" id="mealPrice" min="0" step="0.1" value="20.00">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Accommodation Form -->
+                    <div id="accommodationForm" class="segment-form" style="display: none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Hotel</label>
+                                <input type="text" class="form-control" id="hotelName" value="Standard Hotel">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Day</label>
+                                <select class="form-select" id="accommodationDay">
+                                    {% for day_num in range(days_count) %}
+                                    <option value="{{ day_num }}">Day {{ day_num + 1 }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Twin room rate per person (€)</label>
+                                <input type="number" class="form-control" id="twinRatePerPerson" min="0" step="0.1" value="60.00">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Single room rate per person (€)</label>
+                                <input type="number" class="form-control" id="singleRatePerPerson" min="0" step="0.1" value="90.00">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="addSegmentModalButton">Add Segment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Export PDF Modal -->
+    <div class="modal fade" id="exportPdfModal" tabindex="-1" aria-labelledby="exportPdfModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exportPdfModalLabel">Export to PDF</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Generate a professional PDF quote for this tour.</p>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" value="" id="includeLogo" checked>
+                        <label class="form-check-label" for="includeLogo">
+                            Include company logo
+                        </label>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" value="" id="includeDetailedBreakdown" checked>
+                        <label class="form-check-label" for="includeDetailedBreakdown">
+                            Include detailed cost breakdown
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <a href="/api/tours/{{ tour.id }}/pdf" target="_blank" class="btn btn-primary">Generate PDF</a>
                 </div>
             </div>
         </div>
@@ -158,6 +522,9 @@
     <!-- Day Planner JavaScript -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Feather Icons
+            feather.replace();
+            
             // Simple drag and drop functionality using HTML5 Drag and Drop API
             initializeDragAndDrop();
             
@@ -211,86 +578,129 @@
                 });
             }
             
-            // Transport button
-            const addTransportButton = document.getElementById('addTransportButton');
-            if (addTransportButton) {
-                addTransportButton.addEventListener('click', function() {
-                    // Show modal to select origin, destination, and vehicle
-                    // For simplicity, we'll just create a sample transport segment
-                    createSampleSegment('transport');
-                });
-            }
+            // Set up segment type selection on modals
+            const segmentTypeRadios = document.querySelectorAll('input[name="segmentType"]');
+            const segmentForms = document.querySelectorAll('.segment-form');
             
-            // Sightseeing button
-            const addSightButton = document.getElementById('addSightButton');
-            if (addSightButton) {
-                addSightButton.addEventListener('click', function() {
-                    createSampleSegment('sight');
-                });
-            }
-            
-            // Meal button
-            const addMealButton = document.getElementById('addMealButton');
-            if (addMealButton) {
-                addMealButton.addEventListener('click', function() {
-                    createSampleSegment('meal');
-                });
-            }
-            
-            function createSampleSegment(type) {
-                // First find a stay
-                fetch(`/api/tours/{{ tour.id }}/planner`)
-                    .then(response => response.json())
-                    .then(data => {
-                        // Since we need to create a sample segment for demonstration,
-                        // let's simulate adding a transport segment to day 0
-                        
-                        // Generate a simple segment card and add it to day 0
-                        const day0Container = document.getElementById('day-0');
-                        if (day0Container) {
-                            const segmentCard = document.createElement('div');
-                            segmentCard.className = `segment-card ${type}-card`;
-                            segmentCard.id = `sample-segment-${Date.now()}`;
-                            segmentCard.setAttribute('draggable', true);
-                            
-                            let segmentName = "";
-                            if (type === 'transport') {
-                                segmentName = "Cairo to Luxor Transfer";
-                            } else if (type === 'sight') {
-                                segmentName = "Pyramid Tour";
-                            } else if (type === 'meal') {
-                                segmentName = "Lunch at Local Restaurant";
-                            }
-                            
-                            segmentCard.innerHTML = `
-                                <div class="d-flex justify-content-between">
-                                    <strong>${segmentName}</strong>
-                                    <span class="badge bg-dark">${type}</span>
-                                </div>
-                            `;
-                            
-                            day0Container.appendChild(segmentCard);
-                            
-                            // Add event listeners for drag-and-drop
-                            segmentCard.addEventListener('dragstart', function(e) {
-                                setTimeout(() => this.style.display = 'none', 0);
-                                e.dataTransfer.setData('text/plain', this.id);
-                            });
-                            
-                            segmentCard.addEventListener('dragend', function() {
-                                setTimeout(() => this.style.display = 'block', 0);
-                            });
-                            
-                            // Notify the user
-                            alert(`Added a sample ${type} segment. You can now drag it between days.`);
-                        } else {
-                            alert('No days found in the planner. Please add a city first.');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to add segment: ' + error.message);
+            segmentTypeRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    // Hide all forms
+                    segmentForms.forEach(form => {
+                        form.style.display = 'none';
                     });
+                    
+                    // Show the selected form
+                    const selectedForm = document.getElementById(`${this.value}Form`);
+                    if (selectedForm) {
+                        selectedForm.style.display = 'block';
+                    }
+                });
+            });
+            
+            // Handle Add Segment button in modal
+            const addSegmentModalButton = document.getElementById('addSegmentModalButton');
+            if (addSegmentModalButton) {
+                addSegmentModalButton.addEventListener('click', function() {
+                    // Get selected segment type
+                    const selectedType = document.querySelector('input[name="segmentType"]:checked').value;
+                    
+                    // Based on the type, get the day
+                    let dayOffset, segmentName;
+                    
+                    if (selectedType === 'transport') {
+                        dayOffset = document.getElementById('transportDay').value;
+                        const origin = document.getElementById('transportOrigin').options[document.getElementById('transportOrigin').selectedIndex].text;
+                        const destination = document.getElementById('transportDestination').options[document.getElementById('transportDestination').selectedIndex].text;
+                        segmentName = `${origin} to ${destination} Transfer`;
+                    } else if (selectedType === 'sight') {
+                        dayOffset = document.getElementById('sightDay').value;
+                        segmentName = document.getElementById('sightName').value;
+                    } else if (selectedType === 'meal') {
+                        dayOffset = document.getElementById('mealDay').value;
+                        const mealType = document.getElementById('mealType').value;
+                        const venue = document.getElementById('mealVenue').value;
+                        segmentName = `${mealType} at ${venue}`;
+                    } else if (selectedType === 'accommodation') {
+                        dayOffset = document.getElementById('accommodationDay').value;
+                        segmentName = `Stay at ${document.getElementById('hotelName').value}`;
+                    }
+                    
+                    // Create the sample segment
+                    createSampleSegment(selectedType, dayOffset, segmentName);
+                    
+                    // Close the modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
+                    modal.hide();
+                });
+            }
+            
+            function createSampleSegment(type, dayOffset = 0, customName = null) {
+                // Create a sample segment card and add it to the specified day
+                const dayContainer = document.getElementById(`day-${dayOffset}`);
+                if (dayContainer) {
+                    const segmentCard = document.createElement('div');
+                    segmentCard.className = `segment-card ${type}-card`;
+                    segmentCard.id = `sample-segment-${Date.now()}`;
+                    segmentCard.setAttribute('draggable', true);
+                    
+                    let segmentName = customName;
+                    if (!segmentName) {
+                        if (type === 'transport') {
+                            segmentName = "Cairo to Luxor Transfer";
+                        } else if (type === 'sight') {
+                            segmentName = "Pyramid Tour";
+                        } else if (type === 'meal') {
+                            segmentName = "Lunch at Local Restaurant";
+                        } else if (type === 'accommodation') {
+                            segmentName = "Hotel Stay";
+                        }
+                    }
+                    
+                    segmentCard.innerHTML = `
+                        <div class="d-flex justify-content-between">
+                            <strong>${segmentName}</strong>
+                            <span class="badge bg-dark">${type}</span>
+                        </div>
+                    `;
+                    
+                    dayContainer.appendChild(segmentCard);
+                    
+                    // Add event listeners for drag-and-drop
+                    segmentCard.addEventListener('dragstart', function(e) {
+                        this.classList.add('dragging');
+                        setTimeout(() => this.style.display = 'none', 0);
+                        e.dataTransfer.setData('text/plain', this.id);
+                    });
+                    
+                    segmentCard.addEventListener('dragend', function() {
+                        this.classList.remove('dragging');
+                        setTimeout(() => this.style.display = 'block', 0);
+                    });
+                    
+                    // Initialize all drag events on the new segment
+                    initializeSegmentDrag(segmentCard);
+                    
+                    // Refresh costs
+                    refreshCosts();
+                } else {
+                    alert('No days found in the planner. Please add a city first.');
+                }
+            }
+            
+            function initializeSegmentDrag(card) {
+                card.setAttribute('draggable', true);
+                
+                card.addEventListener('dragstart', function() {
+                    this.classList.add('dragging');
+                    draggedItem = this;
+                    setTimeout(() => this.style.display = 'none', 0);
+                });
+                
+                card.addEventListener('dragend', function() {
+                    this.classList.remove('dragging');
+                    setTimeout(() => this.style.display = 'block', 0);
+                    draggedItem = null;
+                });
             }
             
             function initializeDragAndDrop() {
@@ -300,33 +710,23 @@
                 
                 // Add drag functionality to segment cards
                 segmentCards.forEach(card => {
-                    card.setAttribute('draggable', true);
-                    
-                    card.addEventListener('dragstart', function() {
-                        draggedItem = this;
-                        setTimeout(() => this.style.display = 'none', 0);
-                    });
-                    
-                    card.addEventListener('dragend', function() {
-                        setTimeout(() => this.style.display = 'block', 0);
-                        draggedItem = null;
-                    });
+                    initializeSegmentDrag(card);
                 });
                 
                 // Add drop functionality to day containers
                 dayContainers.forEach(container => {
                     container.addEventListener('dragover', function(e) {
                         e.preventDefault();
-                        this.style.background = '#33333330';
+                        this.classList.add('drag-over');
                     });
                     
                     container.addEventListener('dragleave', function() {
-                        this.style.background = 'transparent';
+                        this.classList.remove('drag-over');
                     });
                     
                     container.addEventListener('drop', function(e) {
                         e.preventDefault();
-                        this.style.background = 'transparent';
+                        this.classList.remove('drag-over');
                         if(draggedItem) {
                             this.appendChild(draggedItem);
                             
@@ -355,7 +755,8 @@
                                     console.error('Error updating segment position:', error);
                                 });
                             } else {
-                                console.log("Sample segment moved (not saved to database)");
+                                console.log(`Sample segment moved to day ${parseInt(newDayOffset) + 1}`);
+                                refreshCosts();
                             }
                         }
                     });
