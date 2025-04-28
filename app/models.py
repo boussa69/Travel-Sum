@@ -159,8 +159,8 @@ class Tour(SQLModel, table=True):
     margin_pct: float = 0.18
     owner_id: Optional[int] = Field(default=None)       # FK later
 
-    city_stays: List["CityStay"] = Relationship(back_populates="tour")
-    day_segments: List["DaySegment"] = Relationship(back_populates="tour")
+    city_stays: List["CityStay"] = Relationship(back_populates="tour", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    day_segments: List["DaySegment"] = Relationship(back_populates="tour", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
 
 
 class CityStay(SQLModel, table=True):
@@ -171,7 +171,7 @@ class CityStay(SQLModel, table=True):
     seq_no: int                                    # order in itinerary
 
     tour: Tour = Relationship(back_populates="city_stays")
-    day_segments: List["DaySegment"] = Relationship(back_populates="stay")
+    day_segments: List["DaySegment"] = Relationship(back_populates="stay", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
 
 
 class DaySegment(SQLModel, table=True):
@@ -184,7 +184,7 @@ class DaySegment(SQLModel, table=True):
 
     stay: Optional[CityStay] = Relationship(back_populates="day_segments")
     tour: Optional[Tour] = Relationship(back_populates="day_segments")
-    cost_items: List["CostItem"] = Relationship(back_populates="segment")
+    cost_items: List["CostItem"] = Relationship(back_populates="segment", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
 
 
 class CostItem(SQLModel, table=True):
