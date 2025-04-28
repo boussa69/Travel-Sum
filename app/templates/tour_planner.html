@@ -860,21 +860,25 @@
                 const dayColumnsContainer = document.querySelector('.d-flex.overflow-auto');
                 if (!dayColumnsContainer) return;
                 
+                // Parse the number of days to ensure it's a number
+                const daysToAdd = parseInt(newDays);
+                if (isNaN(daysToAdd) || daysToAdd < 1) {
+                    console.error('Invalid days value:', newDays);
+                    return;
+                }
+                
                 // Get current number of days
                 const currentDayColumns = dayColumnsContainer.querySelectorAll('.day-column');
                 const currentDaysCount = currentDayColumns.length;
                 
-                // The days parameter is now expected to be the total days for the city stay
-                // not just the nights, so we should use it directly
-                const newDaysCount = currentDaysCount + newDays;
-                
-                // Add new day columns for each new night
-                for (let day = currentDaysCount; day < newDaysCount; day++) {
+                // Add exactly the specified number of day columns
+                for (let i = 0; i < daysToAdd; i++) {
+                    const dayNum = currentDaysCount + i;
                     const dayColumn = document.createElement('div');
                     dayColumn.className = 'day-column';
                     dayColumn.innerHTML = `
-                        <h3>Day ${day + 1}</h3>
-                        <div class="day-container" id="day-${day}" data-day="${day}"></div>
+                        <h3>Day ${dayNum + 1}</h3>
+                        <div class="day-container" id="day-${dayNum}" data-day="${dayNum}"></div>
                     `;
                     dayColumnsContainer.appendChild(dayColumn);
                     
