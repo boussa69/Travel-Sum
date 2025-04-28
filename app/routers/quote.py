@@ -4,8 +4,13 @@ from sqlmodel import Session, select
 from ..database import get_session
 from ..models import Tour, CityStay, DaySegment, CostItem, City
 from ..utils import pick_vehicle_and_price, allocate_rooms
+from ..auth import get_current_user
 
-router = APIRouter(prefix="/tours", tags=["tours"])
+router = APIRouter(
+    prefix="/tours", 
+    tags=["tours"],
+    dependencies=[Depends(get_current_user)]
+)
 
 
 # ── DTO Pydantic models (FastAPI handles) ─────────────────────────
