@@ -1188,7 +1188,7 @@
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
-                                stay_id: defaultStayId,
+                                stay_id: stayId,
                                 name: sightName,
                                 date_offset: dayOffset,
                                 duration: duration,
@@ -1223,7 +1223,7 @@
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
-                                stay_id: defaultStayId,
+                                stay_id: stayId,
                                 meal_type: mealType,
                                 venue: venue,
                                 date_offset: dayOffset,
@@ -1257,7 +1257,7 @@
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
-                                stay_id: defaultStayId,
+                                stay_id: stayId,
                                 twin_rate_pp: twinRate,
                                 single_rate_pp: singleRate
                             })
@@ -1283,58 +1283,7 @@
                 });
             }
             
-            function createSampleSegment(type, dayOffset = 0, customName = null) {
-                // Create a sample segment card and add it to the specified day
-                const dayContainer = document.getElementById(`day-${dayOffset}`);
-                if (dayContainer) {
-                    const segmentCard = document.createElement('div');
-                    segmentCard.className = `segment-card ${type}-card`;
-                    segmentCard.id = `sample-segment-${Date.now()}`;
-                    segmentCard.setAttribute('draggable', true);
-                    
-                    let segmentName = customName;
-                    if (!segmentName) {
-                        if (type === 'transport') {
-                            segmentName = "Cairo to Luxor Transfer";
-                        } else if (type === 'sight') {
-                            segmentName = "Pyramid Tour";
-                        } else if (type === 'meal') {
-                            segmentName = "Lunch at Local Restaurant";
-                        } else if (type === 'accommodation') {
-                            segmentName = "Hotel Stay";
-                        }
-                    }
-                    
-                    segmentCard.innerHTML = `
-                        <div class="d-flex justify-content-between">
-                            <strong>${segmentName}</strong>
-                            <span class="badge bg-dark">${type}</span>
-                        </div>
-                    `;
-                    
-                    dayContainer.appendChild(segmentCard);
-                    
-                    // Add event listeners for drag-and-drop
-                    segmentCard.addEventListener('dragstart', function(e) {
-                        this.classList.add('dragging');
-                        setTimeout(() => this.style.display = 'none', 0);
-                        e.dataTransfer.setData('text/plain', this.id);
-                    });
-                    
-                    segmentCard.addEventListener('dragend', function() {
-                        this.classList.remove('dragging');
-                        setTimeout(() => this.style.display = 'block', 0);
-                    });
-                    
-                    // Initialize all drag events on the new segment
-                    initializeSegmentDrag(segmentCard);
-                    
-                    // Refresh costs
-                    refreshCostData();
-                } else {
-                    alert('No days found in the planner. Please add a city first.');
-                }
-            }
+            // This function has been replaced with direct API calls in the modal button event handler
             
             // Function to update segment day on the server
             function updateSegmentDay(segmentId, newDay, newStayId = null) {
