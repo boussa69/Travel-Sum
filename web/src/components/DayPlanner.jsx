@@ -49,22 +49,40 @@ export default function DayPlanner({tourId, token, onChanged}) {
     if(!over) return;
     if(active.id===over.id) return;
 
-    // find over day
-    const dstDay = dayKeys.find(d=>cols.days[d].some(card=>card.id===over.id));
+    // find source and destination days
     const srcDay = dayKeys.find(d=>cols.days[d].some(card=>card.id===active.id));
+    const dstDay = dayKeys.find(d=>cols.days[d].some(card=>card.id===over.id));
+    
+    if (srcDay === dstDay) {
+      // Moving within the same day - just reorder locally
+      setCols(c=>{
+        const newCols = {...c.days};
+        const srcArr = [...newCols[srcDay]];
+        const oldIndex = srcArr.findIndex(c=>c.id===active.id);
+        const newIndex = srcArr.findIndex(c=>c.id===over.id);
+        newCols[srcDay] = arrayMove(srcArr, oldIndex, newIndex);
+        return {...c, days:newCols};
+      });
+    } else {
+      // Moving to a different day
+      setCols(c=>{
+        const newCols = {...c.days};
+        // Remove from source day
+        const srcArr = [...newCols[srcDay]];
+        const oldIndex = srcArr.findIndex(c=>c.id===active.id);
+        const [removedItem] = srcArr.splice(oldIndex, 1);
+        
+        // Add to destination day
+        const dstArr = [...newCols[dstDay]];
+        const newIndex = dstArr.findIndex(c=>c.id===over.id);
+        dstArr.splice(newIndex, 0, removedItem);
+        
+        newCols[srcDay] = srcArr;
+        newCols[dstDay] = dstArr;
+        return {...c, days:newCols};
+      });
 
-    // optimistic reorder
-    setCols(c=>{
-      const newCols = {...c.days};
-      const srcArr = [...newCols[srcDay]];
-      const oldIndex = srcArr.findIndex(c=>c.id===active.id);
-      const newIndex = srcArr.findIndex(c=>c.id===over.id);
-      newCols[srcDay] = arrayMove(srcArr, oldIndex, newIndex);
-      return {...c, days:newCols};
-    });
-
-    // notify backend only if dayoffset changed
-    if(srcDay!==dstDay){
+      // Update the backend with the new day offset
       await fetch(`/api/tours/segment/${active.id}/move`,{
         method:'PATCH',
         headers:{
@@ -74,25 +92,27 @@ export default function DayPlanner({tourId, token, onChanged}) {
         body: JSON.stringify({new_offset:Number(dstDay)})
       });
     }
+    
     onChanged();
   };
 
   return (
-    <div style={{display:'flex',gap:20}}>
-      {dayKeys.map(day=>(
-        <div key={day} style={{minWidth:200}}>
-          <h3>Day {Number(day)+1}</h3>
-          <DndContext sensors={sensors} collisionDetection={closestCenter}
-                      onDragEnd={handleDragEnd}>
-            <SortableContext items={cols.days[day]}
-                             strategy={verticalListSortingStrategy}>
-              {cols.days[day].map(card=>
-                <SegmentCard key={card.id} {...card}/>
-              )}
-            </SortableContext>
-          </DndContext>
-        </div>
-      ))}
-    </div>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div style={{display:'flex',gap:20}}>
+        {dayKeys.map(day=>(
+          <div key={day} style={{minWidth:200}}>
+            <h3>Day {Number(day)+1}</h3>
+            <div style={{minHeight: '100px', padding: '8px', border: '1px dashed #ccc', borderRadius: '4px'}}>
+              <SortableContext items={cols.days[day]}
+                              strategy={verticalListSortingStrategy}>
+                {cols.days[day].map(card=>
+                  <SegmentCard key={card.id} {...card}/>
+                )}
+              </SortableContext>
+            </div>
+          </div>
+        ))}
+      </div>
+    </DndContext>
   );
 }
