@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day Planner - Travel Quote MVP</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        .day-column {
+            min-width: 250px;
+            margin-right: 20px;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 12px;
+        }
+        
+        .segment-card {
+            border: 1px solid #666;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: move;
+        }
+        
+        .transport-card {
+            background-color: #0d6efd20;
+        }
+        
+        .sight-card {
+            background-color: #19875420;
+        }
+        
+        .meal-card {
+            background-color: #fd7e1420;
+        }
+        
+        .accommodation-card {
+            background-color: #6610f220;
+        }
+        
+        .day-container {
+            min-height: 100px;
+            padding: 8px;
+            border: 1px dashed #666;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        
+        .cost-sidebar {
+            border: 1px solid #666;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Day Planner: {{ tour.title }}</h1>
+            <a href="/tours" class="btn btn-outline-secondary">Back to Tours</a>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-9">
+                <div class="mb-3">
+                    <span class="badge bg-info me-2">{{ tour.pax_count }} Passengers</span>
+                    <span class="badge bg-secondary">{{ (tour.margin_pct * 100)|int }}% Margin</span>
+                </div>
+                
+                <div class="d-flex overflow-auto">
+                    {% for day_num in range(days_count) %}
+                    <div class="day-column">
+                        <h3>Day {{ day_num + 1 }}</h3>
+                        <div class="day-container" id="day-{{ day_num }}" data-day="{{ day_num }}">
+                            {% for segment in day_segments.get(day_num, []) %}
+                            <div class="segment-card {{ segment.type }}-card" 
+                                 id="segment-{{ segment.id }}" 
+                                 data-segment-id="{{ segment.id }}" 
+                                 data-type="{{ segment.type }}">
+                                <div class="d-flex justify-content-between">
+                                    <strong>{{ segment.name }}</strong>
+                                    <span class="badge bg-dark">{{ segment.type }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="cost-sidebar">
+                    <h4>Cost Summary</h4>
+                    <hr>
+                    <div class="mb-3">
+                        <p class="mb-1">Net € per person:</p>
+                        <h5>{{ "%.2f"|format(draft_quote.net_pp) }} €</h5>
+                    </div>
+                    <div>
+                        <p class="mb-1">Sell € per person:</p>
+                        <h4 class="text-primary">{{ "%.2f"|format(draft_quote.sell_pp) }} €</h4>
+                    </div>
+                    <hr>
+                    <button id="refresh-costs" class="btn btn-outline-secondary btn-sm">
+                        Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Day Planner JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Simple drag and drop functionality using HTML5 Drag and Drop API
+            const segmentCards = document.querySelectorAll('.segment-card');
+            const dayContainers = document.querySelectorAll('.day-container');
+            let draggedItem = null;
+            
+            // Add drag functionality to segment cards
+            segmentCards.forEach(card => {
+                card.setAttribute('draggable', true);
+                
+                card.addEventListener('dragstart', function() {
+                    draggedItem = this;
+                    setTimeout(() => this.style.display = 'none', 0);
+                });
+                
+                card.addEventListener('dragend', function() {
+                    setTimeout(() => this.style.display = 'block', 0);
+                    draggedItem = null;
+                });
+            });
+            
+            // Add drop functionality to day containers
+            dayContainers.forEach(container => {
+                container.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.style.background = '#33333330';
+                });
+                
+                container.addEventListener('dragleave', function() {
+                    this.style.background = 'transparent';
+                });
+                
+                container.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.style.background = 'transparent';
+                    if(draggedItem) {
+                        this.appendChild(draggedItem);
+                        
+                        // Call API to update segment position
+                        const segmentId = draggedItem.dataset.segmentId;
+                        const newDayOffset = this.dataset.day;
+                        
+                        fetch(`/api/tours/segment/${segmentId}/move`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                new_offset: parseInt(newDayOffset)
+                            })
+                        })
+                        .then(response => {
+                            if(response.ok) {
+                                refreshCosts();
+                            } else {
+                                alert('Failed to update segment position');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error updating segment position:', error);
+                        });
+                    }
+                });
+            });
+            
+            // Refresh costs
+            const refreshButton = document.getElementById('refresh-costs');
+            
+            function refreshCosts() {
+                fetch(`/api/tours/{{ tour.id }}/draft`)
+                    .then(response => response.json())
+                    .then(data => {
+                        document.querySelector('.cost-sidebar h5').textContent = `${data.net_pp.toFixed(2)} €`;
+                        document.querySelector('.cost-sidebar h4').textContent = `${data.sell_pp.toFixed(2)} €`;
+                    })
+                    .catch(error => {
+                        console.error('Error refreshing costs:', error);
+                    });
+            }
+            
+            if(refreshButton) {
+                refreshButton.addEventListener('click', refreshCosts);
+            }
+        });
+    </script>
+</body>
+</html>

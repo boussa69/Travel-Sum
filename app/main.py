@@ -11,8 +11,8 @@ import logging
 from .database import init_db, get_session
 from .seed import run as seed_run
 from .routes import router
-from .models import AppUser
-from .auth import create_token
+from .models import AppUser, Tour
+from .auth import create_token, get_current_user
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -37,6 +37,47 @@ def startup():
 @app.get("/", response_class=HTMLResponse)
 async def root(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
+
+@app.get("/tours", response_class=HTMLResponse)
+async def tours_page(request: Request, session: Session = Depends(get_session)):
+    tours = session.exec(select(Tour)).all()
+    return templates.TemplateResponse("tours.html", {"request": request, "tours": tours})
+
+@app.get("/tour/{tour_id}", response_class=HTMLResponse)
+async def tour_planner(request: Request, tour_id: int, session: Session = Depends(get_session)):
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        return HTMLResponse("<h1>Tour not found</h1><a href='/tours'>Back to Tours</a>")
+    
+    # Get draft quote for cost calculation
+    draft_quote = quote.get_draft_quote(tour_id, session)
+    
+    # Get planner data
+    user = session.exec(select(AppUser).where(AppUser.role == "admin")).first()
+    planner_data = quote.get_planner(tour_id, session, user)
+    
+    # Convert days structure to template-friendly format
+    day_segments = {}
+    for day_offset, segments in planner_data.get("days", {}).items():
+        day_segments[int(day_offset)] = segments
+    
+    # Calculate the maximum day
+    days_count = max([int(d) for d in planner_data.get("days", {}).keys()], default=0) + 1
+    
+    # For empty tours, ensure we have at least day 1
+    if days_count == 0:
+        days_count = 1
+    
+    return templates.TemplateResponse(
+        "tour_planner.html", 
+        {
+            "request": request, 
+            "tour": tour, 
+            "draft_quote": draft_quote,
+            "day_segments": day_segments,
+            "days_count": days_count
+        }
+    )
 
 # Include API routes
 app.include_router(router, prefix="/api")
