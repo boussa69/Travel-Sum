@@ -206,23 +206,34 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <h6>City Stays</h6>
-                                <div class="input-group mb-2">
-                                    <select class="form-select" id="cityCodeSelect">
+                                <div class="mb-2">
+                                    <select class="form-select mb-2" id="cityCodeSelect">
                                         <option value="" selected disabled>Select a city</option>
                                         <option value="CAI">Cairo, Egypt</option>
                                         <option value="LXR">Luxor, Egypt</option>
                                         <option value="ASW">Aswan, Egypt</option>
                                         <option value="HRG">Hurghada, Egypt</option>
                                     </select>
-                                    <input type="number" class="form-control" id="daysInput" placeholder="Days" min="1" value="2">
-                                    <input type="number" class="form-control" id="nightsInput" placeholder="Nights" min="0" value="1">
-                                    <button class="btn btn-primary" id="addCityButton">Add City</button>
-                                </div>
-                                <div class="form-check mt-2 mb-3">
-                                    <input class="form-check-input" type="checkbox" id="clientHotelCheck">
-                                    <label class="form-check-label" for="clientHotelCheck">
-                                        Client books own hotel
-                                    </label>
+
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6">
+                                            <label for="daysInput" class="form-label small">Days</label>
+                                            <input type="number" class="form-control" id="daysInput" min="1" value="2">
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="nightsInput" class="form-label small">Nights</label>
+                                            <input type="number" class="form-control" id="nightsInput" min="0" value="1">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="clientHotelCheck">
+                                        <label class="form-check-label" for="clientHotelCheck">
+                                            Client books own hotel (0 nights)
+                                        </label>
+                                    </div>
+                                    
+                                    <button class="btn btn-primary w-100" id="addCityButton">Add City</button>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -550,18 +561,38 @@
             const addCityButton = document.getElementById('addCityButton');
             const clientHotelCheck = document.getElementById('clientHotelCheck');
             const nightsInput = document.getElementById('nightsInput');
+            const daysInput = document.getElementById('daysInput');
             
-            // Add event listener to handle nights disabling when client books hotel
-            if (clientHotelCheck) {
+            // Add event listeners for days/nights relationship and client hotel checkbox
+            if (clientHotelCheck && nightsInput && daysInput) {
+                // When client books hotel is checked
                 clientHotelCheck.addEventListener('change', function() {
                     if (this.checked) {
                         // If client books hotel, disable nights input and set to 0
                         nightsInput.value = 0;
                         nightsInput.disabled = true;
+                        // Keep days input enabled - client still spends days in the location
                     } else {
-                        // If client doesn't book hotel, enable nights input with default value 1
-                        nightsInput.value = 1;
+                        // If client doesn't book hotel, enable nights input
                         nightsInput.disabled = false;
+                        // Default nights = days - 1 (standard formula)
+                        nightsInput.value = Math.max(0, parseInt(daysInput.value) - 1);
+                    }
+                });
+                
+                // When days changes, update nights (if not client hotel)
+                daysInput.addEventListener('change', function() {
+                    if (!clientHotelCheck.checked) {
+                        // Standard formula: nights = days - 1
+                        nightsInput.value = Math.max(0, parseInt(this.value) - 1);
+                    }
+                });
+                
+                // When nights changes, update days
+                nightsInput.addEventListener('change', function() {
+                    if (!clientHotelCheck.checked) {
+                        // Standard formula: days = nights + 1
+                        daysInput.value = parseInt(this.value) + 1;
                     }
                 });
             }
