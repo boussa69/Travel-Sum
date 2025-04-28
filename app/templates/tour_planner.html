@@ -651,9 +651,9 @@
                         // Success message
                         const successToast = document.createElement('div');
                         successToast.className = 'alert alert-success alert-dismissible fade show';
-                        const hotelMsg = clientHotel ? 'client-booked hotel' : `${nights} nights`;
+                        const hotelMsg = clientHotel ? '(client-booked hotel)' : `(${nights} nights)`;
                         successToast.innerHTML = `
-                            <strong>Success!</strong> Added ${cityCode} for ${days} days (${hotelMsg}).
+                            <strong>Success!</strong> Added ${cityCode} for ${days} days ${hotelMsg}.
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         `;
                         document.querySelector('.container').prepend(successToast);
@@ -854,40 +854,12 @@
                 });
             }
             
-            // Function to update day columns based on added days
+            // Function to reload the page with the updated day columns
+            // This refreshes the entire planner to avoid counting issues
             function updateDayColumns(newDays) {
-                // Get the current day columns container
-                const dayColumnsContainer = document.querySelector('.d-flex.overflow-auto');
-                if (!dayColumnsContainer) return;
-                
-                // Parse the number of days to ensure it's a number
-                const daysToAdd = parseInt(newDays);
-                if (isNaN(daysToAdd) || daysToAdd < 1) {
-                    console.error('Invalid days value:', newDays);
-                    return;
-                }
-                
-                // Get current number of days
-                const currentDayColumns = dayColumnsContainer.querySelectorAll('.day-column');
-                const currentDaysCount = currentDayColumns.length;
-                
-                // Add exactly the specified number of day columns
-                for (let i = 0; i < daysToAdd; i++) {
-                    const dayNum = currentDaysCount + i;
-                    const dayColumn = document.createElement('div');
-                    dayColumn.className = 'day-column';
-                    dayColumn.innerHTML = `
-                        <h3>Day ${dayNum + 1}</h3>
-                        <div class="day-container" id="day-${dayNum}" data-day="${dayNum}"></div>
-                    `;
-                    dayColumnsContainer.appendChild(dayColumn);
-                    
-                    // Set up drag and drop for the new column
-                    setupDayColumnDragDrop(dayColumn.querySelector('.day-container'));
-                }
-                
-                // Re-initialize drag and drop for all columns
-                initializeDragAndDrop();
+                // After adding a city, just reload the page to get fresh data
+                // This is more reliable than trying to dynamically update the columns
+                window.location.reload();
             }
             
             // Function to refresh cost data
