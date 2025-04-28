@@ -168,6 +168,8 @@ class CityStay(SQLModel, table=True):
     tour_id: int = Field(foreign_key="tour.id")
     city_id: int = Field(foreign_key="city.id")
     nights: int = 0
+    days: int = 1                                  # Number of days including arrival
+    client_hotel: bool = False                     # Whether client books their own hotel
     seq_no: int                                    # order in itinerary
 
     tour: Tour = Relationship(back_populates="city_stays")

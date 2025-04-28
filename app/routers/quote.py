@@ -32,6 +32,8 @@ class TourResponse(BaseModel):
 class CityAdd(BaseModel):
     city_code: str
     nights: int
+    days: int | None = None  # If None, will be set to nights + 1
+    client_hotel: bool = False
     seq_no: int
 
 class TransportAdd(BaseModel):
@@ -109,11 +111,19 @@ def add_city(tour_id: int, data: CityAdd, session: Session = Depends(get_session
     city = session.exec(select(City).where(City.code == data.city_code)).first()
     if not city:
         raise HTTPException(400, "City code invalid")
+    
+    # Calculate days if not provided
+    days = data.days if data.days is not None else (data.nights + 1)
+    
+    # If client_hotel is True, force nights to 0
+    nights = 0 if data.client_hotel else data.nights
 
     stay = CityStay(
         tour_id=tour_id,
         city_id=city.id,
-        nights=data.nights,
+        nights=nights,
+        days=days,
+        client_hotel=data.client_hotel,
         seq_no=data.seq_no
     )
     session.add(stay)

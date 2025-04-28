@@ -1,0 +1,49 @@
+The reality we have to cover
+Some trips have hotels you book → our existing City Stay + nights > 0 flow is perfect.
+
+Some trips have NO hotels at all (clients arrange their own) → you still need day-by-day transport, guides, tickets, meals, etc.
+
+Sometimes it’s a mix (e.g. they handle Cairo hotel, you handle Luxor cruise).
+
+So the planner must let you build a multi-day skeleton without ever forcing accommodation rows—but still know which city you’re operating in so the right catalog pops up.
+
+Minimal change that keeps everything tidy
+
+What we do	How it works in UI	What changes under the hood
+Allow a City Stay to have “0 nights but N days”	In the Add City block replace the single “nights” field with “Days (including arrival)”. Operators type “3” for a 3-day Cairo ground-only stretch.	Add a days column (default = nights + 1). Offsets 0…days-1 are reserved for that stay; no accommodation auto-prompt fires because nights = 0.
+Skip auto-hotel when nights = 0 (already true)	Planner shows Day 1, Day 2, … for that city but never suggests rooms.	No code change.
+Optional: quick toggle “Client books own hotel”	Checkbox inside the City Stay card. If ticked, nights field is disabled (set to 0) and the UI labels the stay “Ground services only”.	Store a boolean client_hotel = true. Could appear on the PDF as a note.
+This keeps a single clean data model: every service item still belongs to a City Stay, you still get city-filtered pick-lists, but nights and hotel logic remain zero.
+
+How it feels for the operator
+Add City → choose Cairo → set Days = 5 → tick “Client books hotel”.
+
+Planner instantly shows Day 1–Day 5 columns for Cairo.
+
+Drag transport, guides, entrance fees, meals into those days.
+
+Move on to next stay.
+
+No accommodation prompts, no empty hotel rows, but every day is still ordered and city-aware.
+
+Implementation sketch (tiny)
+1 · DB tweak
+sql
+Copy
+Edit
+ALTER TABLE city_stay ADD COLUMN days INT DEFAULT 1;
+-- existing rows: days = nights + 1 (so nothing breaks)
+2 · API / UI
+Replace “nights” input with Days (and keep Nights for hotel stays).
+
+When “Client books own hotel” is ticked ⇒ set nights = 0, keep days as entered.
+
+Offset allocation uses range(days) instead of range(nights).
+
+3 · PDF
+If client_hotel = true show a line under the city heading:
+“Accommodation booked independently by client.”
+
+4 · Auto-hotel logic
+Unchanged: it only fires when nights > 0.
+
