@@ -388,11 +388,19 @@
                             <div class="col-md-5">
                                 <label class="form-label">To</label>
                                 <select class="form-select" id="transportDestination">
-                                    {% for template in segment_templates if segment_templates %}
-                                    <option value="{{ template.id }}">{{ template.dest_name }}</option>
+                                    {% if segment_templates %}
+                                        {% for template in segment_templates %}
+                                        <option value="{{ template.id }}" 
+                                                data-km="{{ template.km_distance }}" 
+                                                data-duration="{{ template.default_duration }}" 
+                                                data-dest-id="{{ template.dest_id }}"
+                                                data-pricing='{{ template.price_by_vehicle | tojson }}'>
+                                            {{ template.dest_name }} ({{ template.km_distance }} km)
+                                        </option>
+                                        {% endfor %}
                                     {% else %}
                                     <option value="">No templates available</option>
-                                    {% endfor %}
+                                    {% endif %}
                                 </select>
                             </div>
                         </div>
@@ -650,12 +658,16 @@
                         return response.json();
                     })
                     .then(data => {
+                        // Get city name from the select element
+                        const citySelect = document.getElementById('cityCodeSelect');
+                        const cityName = citySelect.options[citySelect.selectedIndex].text;
+                        
                         // Success message
                         const successToast = document.createElement('div');
                         successToast.className = 'alert alert-success alert-dismissible fade show';
                         const hotelMsg = clientHotel ? '(client-booked hotel)' : `(${nights} nights)`;
                         successToast.innerHTML = `
-                            <strong>Success!</strong> Added ${cityCode} for ${days} days ${hotelMsg}.
+                            <strong>Success!</strong> Added ${cityName} for ${days} days ${hotelMsg}.
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         `;
                         document.querySelector('.container').prepend(successToast);
@@ -841,19 +853,44 @@
                 const selectedOption = destinationSelect.options[destinationSelect.selectedIndex];
                 if (!selectedOption) return;
                 
-                const pricingData = JSON.parse(selectedOption.dataset.pricing || '[]');
-                
-                // Clear previous options
-                vehicleSelect.innerHTML = '';
-                
-                // Add options from the pricing data
-                pricingData.forEach(price => {
-                    const option = document.createElement('option');
-                    option.value = price.vehicle_id;
-                    option.textContent = `${price.vehicle} (€${price.net_cost.toFixed(2)})`;
-                    option.dataset.price = price.net_cost;
-                    vehicleSelect.appendChild(option);
-                });
+                try {
+                    const pricingData = JSON.parse(selectedOption.dataset.pricing || '[]');
+                    
+                    // Clear previous options
+                    vehicleSelect.innerHTML = '';
+                    
+                    // Add options from the pricing data
+                    pricingData.forEach(price => {
+                        const option = document.createElement('option');
+                        option.value = price.vehicle_id;
+                        option.textContent = `${price.vehicle} (€${price.net_cost.toFixed(2)})`;
+                        option.dataset.price = price.net_cost;
+                        vehicleSelect.appendChild(option);
+                    });
+                    
+                    // If no options were added (empty pricing data), add default options
+                    if (vehicleSelect.options.length === 0) {
+                        // Fallback to existing vehicle types
+                        [{value: 1, text: 'Sedan (1-3 pax)'}, 
+                         {value: 2, text: 'Minivan (4-7 pax)'}, 
+                         {value: 3, text: 'Van (8-15 pax)'}, 
+                         {value: 4, text: 'Bus (16+ pax)'}].forEach(v => {
+                            const option = document.createElement('option');
+                            option.value = v.value;
+                            option.textContent = v.text;
+                            vehicleSelect.appendChild(option);
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error parsing pricing data:', e);
+                    // Fallback to existing vehicle types in case of error
+                    vehicleSelect.innerHTML = `
+                        <option value="1">Sedan (1-3 pax)</option>
+                        <option value="2">Minivan (4-7 pax)</option>
+                        <option value="3">Van (8-15 pax)</option>
+                        <option value="4">Bus (16+ pax)</option>
+                    `;
+                }
             }
             
             // Function to reload the page with the updated day columns
