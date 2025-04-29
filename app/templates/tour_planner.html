@@ -1187,7 +1187,12 @@
                         })
                         .catch(error => {
                             console.error('Error adding transport segment:', error);
-                            alert('Error adding transport segment: ' + error.message);
+                            // Make a more detailed error message
+                            alert('Error adding transport segment: ' + error.message + 
+                                  '\nUsing URL: /api/tours/segment/transport' +
+                                  '\nStay ID: ' + stayId +
+                                  '\nTemplate ID: ' + templateId +
+                                  '\nDay Offset: ' + dayOffset);
                         });
                         
                     } else if (selectedType === 'sight') {
