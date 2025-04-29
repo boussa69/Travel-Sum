@@ -173,6 +173,7 @@ class CityStay(SQLModel, table=True):
     seq_no: int                                    # order in itinerary
 
     tour: Tour = Relationship(back_populates="city_stays")
+    city: City = Relationship()  # Relationship to City
     day_segments: List["DaySegment"] = Relationship(back_populates="stay", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
 
 

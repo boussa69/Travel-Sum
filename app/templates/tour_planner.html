@@ -375,7 +375,7 @@
                             <div class="col-md-5">
                                 <label class="form-label">From</label>
                                 <select class="form-select" id="transportOrigin" disabled>
-                                    {% if city_stays and city_stays|length > 0 %}
+                                    {% if city_stays and city_stays|length > 0 and city_stays[0].city %}
                                     <option value="{{ city_stays[0].city_id }}">{{ city_stays[0].city.name_en }}</option>
                                     {% else %}
                                     <option value="">No cities added yet</option>
@@ -1152,7 +1152,11 @@
                     // Get stay ID for the current city stay
                     // For now we'll use the first available city stay ID
                     // This will be improved later with a proper dropdown
-                    const stayId = {{ city_stays[0].id if city_stays else 1 }}; // Use the first city stay by default
+                    {% if city_stays and city_stays|length > 0 %}
+                    const stayId = {{ city_stays[0].id }}; // Use the first city stay by default
+                    {% else %}
+                    const stayId = 0; // No city stays yet
+                    {% endif %}
                     
                     if (selectedType === 'transport') {
                         // Transport segment

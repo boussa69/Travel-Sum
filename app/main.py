@@ -75,10 +75,10 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
     
     # Get segment templates for the transport form
     segment_templates = []
-    if tour.city_stays:
+    if tour.city_stays and len(tour.city_stays) > 0:
         # Use the first city stay's city as the origin for templates
         first_stay = tour.city_stays[0]
-        if first_stay:
+        if first_stay and hasattr(first_stay, 'city_id'):
             # Import the catalog router to access its functions
             from .routers import catalog
             # Get transfer options from the first city
