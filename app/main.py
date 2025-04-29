@@ -73,6 +73,17 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
     # Use the larger of the two values to ensure we have enough columns
     days_count = max(days_from_segments, days_from_stays)
     
+    # Get segment templates for the transport form
+    segment_templates = []
+    if tour.city_stays:
+        # Use the first city stay's city as the origin for templates
+        first_stay = tour.city_stays[0]
+        if first_stay:
+            # Import the catalog router to access its functions
+            from .routers import catalog
+            # Get transfer options from the first city
+            segment_templates = catalog.get_transfers(first_stay.city_id, session)
+    
     return templates.TemplateResponse(
         "tour_planner.html", 
         {
@@ -80,7 +91,9 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
             "tour": tour, 
             "draft_quote": draft_quote,
             "day_segments": day_segments,
-            "days_count": days_count
+            "days_count": days_count,
+            "segment_templates": segment_templates,
+            "city_stays": tour.city_stays
         }
     )
 

@@ -374,11 +374,12 @@
                         <div class="row mb-3">
                             <div class="col-md-5">
                                 <label class="form-label">From</label>
-                                <select class="form-select" id="transportOrigin">
-                                    <option value="CAI">Cairo</option>
-                                    <option value="LXR">Luxor</option>
-                                    <option value="ASW">Aswan</option>
-                                    <option value="HRG">Hurghada</option>
+                                <select class="form-select" id="transportOrigin" disabled>
+                                    {% if city_stays and city_stays|length > 0 %}
+                                    <option value="{{ city_stays[0].city_id }}">{{ city_stays[0].city.name_en }}</option>
+                                    {% else %}
+                                    <option value="">No cities added yet</option>
+                                    {% endif %}
                                 </select>
                             </div>
                             <div class="col-md-2 d-flex align-items-center justify-content-center">
@@ -387,10 +388,11 @@
                             <div class="col-md-5">
                                 <label class="form-label">To</label>
                                 <select class="form-select" id="transportDestination">
-                                    <option value="CAI">Cairo</option>
-                                    <option value="LXR" selected>Luxor</option>
-                                    <option value="ASW">Aswan</option>
-                                    <option value="HRG">Hurghada</option>
+                                    {% for template in segment_templates if segment_templates %}
+                                    <option value="{{ template.id }}">{{ template.dest_name }}</option>
+                                    {% else %}
+                                    <option value="">No templates available</option>
+                                    {% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -1110,9 +1112,10 @@
                     const selectedType = document.querySelector('input[name="segmentType"]:checked').value;
                     let requestData = {};
                     
-                    // Get stay ID from the selected city
-                    const staySelector = document.getElementById('citySelect');
-                    const stayId = parseInt(staySelector ? staySelector.value : 1);
+                    // Get stay ID for the current city stay
+                    // For now we'll use the first available city stay ID
+                    // This will be improved later with a proper dropdown
+                    const stayId = {{ city_stays[0].id if city_stays else 1 }}; // Use the first city stay by default
                     
                     if (selectedType === 'transport') {
                         // Transport segment
