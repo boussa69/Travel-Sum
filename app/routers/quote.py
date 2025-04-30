@@ -134,9 +134,13 @@ def add_city(tour_id: int, data: CityAdd, session: Session = Depends(get_session
 
 @router.post("/segment/transport", response_model=DaySegment)
 def add_transport_seg(data: TransportAdd, session: Session = Depends(get_session)):
+    # Add debug prints to see what's happening
+    print(f"DEBUG: Received transport data: {data}")
+    
     stay = session.get(CityStay, data.stay_id)
     if not stay:
-        raise HTTPException(404, "Stay not found")
+        # Add more detail to the error
+        raise HTTPException(404, f"Stay with ID {data.stay_id} not found")
 
     tour = stay.tour
     vehicle, price = pick_vehicle_and_price(session, data.template_id, tour.pax_count)

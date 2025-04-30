@@ -1177,7 +1177,19 @@
                             })
                         })
                         .then(response => {
-                            if (!response.ok) throw new Error('Failed to add transport segment');
+                            if (!response.ok) {
+                                // First try to get error details from the response
+                                return response.text().then(text => {
+                                    try {
+                                        // Try to parse as JSON
+                                        const errorData = JSON.parse(text);
+                                        throw new Error(`Failed to add transport segment: ${errorData.detail || JSON.stringify(errorData)}`);
+                                    } catch (e) {
+                                        // If parsing fails, use the text directly
+                                        throw new Error(`Failed to add transport segment: ${text || response.statusText}`);
+                                    }
+                                });
+                            }
                             return response.json();
                         })
                         .then(data => {
