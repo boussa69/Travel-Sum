@@ -1161,8 +1161,27 @@
                     if (selectedType === 'transport') {
                         // Transport segment
                         const dayOffset = parseInt(document.getElementById('transportDay').value);
-                        const templateId = parseInt(document.getElementById('transportDestination').value);
-                        const vehicleId = parseInt(document.getElementById('vehicleType').value);
+                        const transportDestination = document.getElementById('transportDestination');
+                        
+                        // Get template ID from select value
+                        const templateId = parseInt(transportDestination.value);
+                        
+                        // Check if the form values are valid before submitting
+                        if (!templateId || isNaN(templateId)) {
+                            alert('Please select a valid destination');
+                            return;
+                        }
+                        
+                        if (stayId <= 0) {
+                            alert('No city stays added yet. Please add a city first.');
+                            return;
+                        }
+                        
+                        console.log('Submitting transport segment with:', {
+                            stay_id: stayId,
+                            template_id: templateId,
+                            date_offset: dayOffset
+                        });
                         
                         // Create API request to add transport segment
                         fetch('/api/tours/segment/transport', {
@@ -1214,6 +1233,25 @@
                         const duration = parseInt(document.getElementById('sightDuration').value) * 60; // Convert to minutes
                         const price = parseFloat(document.getElementById('sightPrice').value);
                         
+                        // Validate
+                        if (!sightName || sightName.trim() === '') {
+                            alert('Please enter a sightseeing name');
+                            return;
+                        }
+                        
+                        if (stayId <= 0) {
+                            alert('No city stays added yet. Please add a city first.');
+                            return;
+                        }
+                        
+                        console.log('Submitting sightseeing segment with:', {
+                            stay_id: stayId,
+                            name: sightName,
+                            date_offset: dayOffset,
+                            duration: duration,
+                            price_pp: price
+                        });
+                        
                         // Create API request to add sightseeing segment
                         fetch('/api/tours/segment/sight', {
                             method: 'POST',
@@ -1249,6 +1287,25 @@
                         const venue = document.getElementById('mealVenue').value;
                         const price = parseFloat(document.getElementById('mealPrice').value);
                         
+                        // Validate
+                        if (!venue || venue.trim() === '') {
+                            alert('Please enter a venue name');
+                            return;
+                        }
+                        
+                        if (stayId <= 0) {
+                            alert('No city stays added yet. Please add a city first.');
+                            return;
+                        }
+                        
+                        console.log('Submitting meal segment with:', {
+                            stay_id: stayId,
+                            meal_type: mealType,
+                            venue: venue,
+                            date_offset: dayOffset,
+                            price_pp: price
+                        });
+                        
                         // Create API request to add meal segment
                         fetch('/api/tours/segment/meal', {
                             method: 'POST',
@@ -1282,6 +1339,28 @@
                         const dayOffset = parseInt(document.getElementById('accommodationDay').value);
                         const twinRate = parseFloat(document.getElementById('twinRatePerPerson').value);
                         const singleRate = parseFloat(document.getElementById('singleRatePerPerson').value);
+                        
+                        // Validate
+                        if (stayId <= 0) {
+                            alert('No city stays added yet. Please add a city first.');
+                            return;
+                        }
+                        
+                        if (isNaN(twinRate) || twinRate <= 0) {
+                            alert('Please enter a valid twin rate');
+                            return;
+                        }
+                        
+                        if (isNaN(singleRate) || singleRate <= 0) {
+                            alert('Please enter a valid single rate');
+                            return;
+                        }
+                        
+                        console.log('Submitting accommodation with:', {
+                            stay_id: stayId,
+                            twin_rate_pp: twinRate,
+                            single_rate_pp: singleRate
+                        });
                         
                         // Create API request to add auto accommodation
                         fetch('/api/tours/stay/accommodation', {
