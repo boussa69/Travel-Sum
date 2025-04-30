@@ -388,14 +388,18 @@
                             <div class="col-md-5">
                                 <label class="form-label">To</label>
                                 <select class="form-select" id="transportDestination">
-                                    {% if segment_templates %}
+                                    {% if segment_templates and segment_templates|length > 0 %}
                                         {% for template in segment_templates %}
-                                        <option value="{{ template.id }}" 
-                                                data-km="{{ template.km_distance }}" 
-                                                data-duration="{{ template.default_duration }}" 
+                                        <option value="{{ template.template_id }}" 
+                                                data-km="{{ template.km }}" 
+                                                data-duration="{{ template.duration }}" 
                                                 data-dest-id="{{ template.dest_id }}"
                                                 data-pricing='{{ template.price_by_vehicle | tojson }}'>
-                                            {{ template.dest_name }} ({{ template.km_distance }} km)
+                                            {% if template.dest_name == "Cairo" %}
+                                                Cairo Local Transfer ({{ template.km }} km)
+                                            {% else %}
+                                                {{ template.dest_name }} ({{ template.km }} km)
+                                            {% endif %}
                                         </option>
                                         {% endfor %}
                                     {% else %}

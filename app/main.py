@@ -82,7 +82,9 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
             # Import the catalog router to access its functions
             from .routers import catalog
             # Get transfer options from the first city
+            logger.info(f"Getting transfers for city ID: {first_stay.city_id}")
             segment_templates = catalog.get_transfers(first_stay.city_id, session)
+            logger.info(f"Found {len(segment_templates)} transfer templates")
     
     return templates.TemplateResponse(
         "tour_planner.html", 

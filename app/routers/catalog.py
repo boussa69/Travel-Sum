@@ -32,7 +32,25 @@ def get_transfers(origin_id: int, session: Session = Depends(get_session)):
     ).all()
     
     if not templates:
-        return []
+        # If no templates found for this origin, check if this is a valid city
+        city = session.get(City, origin_id)
+        if not city:
+            return []
+            
+        # Create a fallback city transfer option for this city (local transfer)
+        return [{
+            "template_id": 0,  # Special flag value for fallback template
+            "dest_id": origin_id,
+            "dest_name": city.name_en,
+            "km": 30,  # Default local transfer distance
+            "duration": 60,  # Default duration in minutes
+            "price_by_vehicle": [
+                {"vehicle": "Sedan", "vehicle_id": 1, "net_cost": 45.00},
+                {"vehicle": "Minivan", "vehicle_id": 2, "net_cost": 60.00},
+                {"vehicle": "Van", "vehicle_id": 3, "net_cost": 85.00},
+                {"vehicle": "Bus", "vehicle_id": 4, "net_cost": 130.00},
+            ]
+        }]
     
     result = []
     for template in templates:
