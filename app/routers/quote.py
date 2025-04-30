@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 from ..database import get_session
-from ..models import Tour, CityStay, DaySegment, CostItem, City, AppUser
+from ..models import Tour, CityStay, DaySegment, CostItem, City, AppUser, SegmentTemplate
 from ..utils import pick_vehicle_and_price, allocate_rooms
 from ..auth import get_current_user
 
@@ -137,13 +137,25 @@ def add_transport_seg(data: TransportAdd, session: Session = Depends(get_session
     # Add debug prints to see what's happening
     print(f"DEBUG: Received transport data: {data}")
     
+    # Validate the stay ID
     stay = session.get(CityStay, data.stay_id)
     if not stay:
         # Add more detail to the error
         raise HTTPException(404, f"Stay with ID {data.stay_id} not found")
 
+    # Validate the template_id
+    if data.template_id is None or (data.template_id != 0 and 
+                                   not session.exec(select(SegmentTemplate).where(SegmentTemplate.id == data.template_id)).first()):
+        # If it's not our special fallback case (0) and not a valid template, error
+        if data.template_id != 0:
+            raise HTTPException(400, f"Template with ID {data.template_id} not found")
+    
+    # Get the tour and price information
     tour = stay.tour
-    vehicle, price = pick_vehicle_and_price(session, data.template_id, tour.pax_count)
+    try:
+        vehicle, price = pick_vehicle_and_price(session, data.template_id, tour.pax_count)
+    except ValueError as e:
+        raise HTTPException(400, f"Error selecting vehicle and price: {str(e)}")
 
     # 1) make segment
     seg = DaySegment(
