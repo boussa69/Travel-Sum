@@ -122,3 +122,7 @@ app.include_router(admin.router, prefix="/api")
 # Include catalog routes
 from .routers import catalog
 app.include_router(catalog.router, prefix="/api")
+
+# Include data upload routes
+from .routers import data_upload
+app.include_router(data_upload.router, prefix="/api")
