@@ -1933,9 +1933,37 @@
         feather.replace();
     </script>
     
-    <!-- Tour ID for JavaScript interactions -->
+    <!-- Tour data for JavaScript interactions -->
     <script>
         window.tourId = "{{ tour.id }}";
+        
+        // Make tour data available to map visualization
+        window.tourData = {
+            id: {{ tour.id }},
+            title: "{{ tour.title }}",
+            pax_count: {{ tour.pax_count }},
+            margin_pct: {{ tour.margin_pct }},
+            {% if city_stays and city_stays|length > 0 %}
+            city_stays: [
+                {% for stay in city_stays %}
+                {
+                    id: {{ stay.id }},
+                    city_id: {{ stay.city_id }},
+                    city: {
+                        id: {{ stay.city.id }},
+                        code: "{{ stay.city.code }}",
+                        name_en: "{{ stay.city.name_en }}"
+                    },
+                    nights: {{ stay.nights }},
+                    days: {{ stay.days }},
+                    seq_no: {{ stay.seq_no }}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ]
+            {% else %}
+            city_stays: []
+            {% endif %}
+        };
     </script>
     
     <!-- App Scripts -->
@@ -1945,6 +1973,9 @@
     
     <!-- Enhanced Drag-and-Drop Implementation -->
     <script src="/static/js/dnd-planner.js"></script>
+    
+    <!-- Tour Controls for Adding Cities/Segments -->
+    <script src="/static/js/tour-controls.js"></script>
     
     <!-- Tour Map Visualization -->
     <script src="/static/js/tour-map.js"></script>

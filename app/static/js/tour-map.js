@@ -113,26 +113,64 @@ function getCityStayData() {
     const cityStays = [];
     
     try {
-        // First, try to find city-stay-item elements
-        const stayElements = document.querySelectorAll('.city-stay-item');
-        if (stayElements && stayElements.length > 0) {
-            stayElements.forEach(el => {
-                try {
-                    const cityId = el.dataset.cityId;
-                    const cityName = el.dataset.cityName;
-                    if (cityName) {
+        // First, try to load cities from window data if available
+        if (window.tourData && window.tourData.city_stays) {
+            console.log('Using tour data from window object:', window.tourData.city_stays.length, 'cities');
+            window.tourData.city_stays.forEach(stay => {
+                if (stay.city && stay.city.name_en) {
+                    cityStays.push({
+                        id: stay.id,
+                        name: stay.city.name_en,
+                        coordinates: getCityCoordinates(stay.city.name_en)
+                    });
+                }
+            });
+        }
+        
+        // If not found in window data, try to find in origin selection
+        if (cityStays.length === 0) {
+            const transportOrigin = document.getElementById('transportOrigin');
+            if (transportOrigin && transportOrigin.options && transportOrigin.options.length > 0) {
+                for (let i = 0; i < transportOrigin.options.length; i++) {
+                    if (transportOrigin.options[i].text && transportOrigin.options[i].text !== 'No cities added yet') {
+                        const cityName = transportOrigin.options[i].text;
                         cityStays.push({
-                            id: cityId,
                             name: cityName,
                             coordinates: getCityCoordinates(cityName)
                         });
                     }
-                } catch (err) {
-                    console.error('Error processing city stay element:', err);
                 }
-            });
-        } else {
-            console.log('No city-stay-item elements found');
+            }
+        }
+        
+        // If still not found, try from the cityCodeSelect
+        if (cityStays.length === 0) {
+            const citySelect = document.getElementById('cityCodeSelect');
+            if (citySelect) {
+                const selectedOption = citySelect.options[citySelect.selectedIndex];
+                if (selectedOption && selectedOption.value) {
+                    const cityText = selectedOption.text;
+                    const cityName = cityText.split(',')[0].trim();
+                    cityStays.push({
+                        name: cityName,
+                        coordinates: getCityCoordinates(cityName)
+                    });
+                }
+                
+                // Also add all cities from dropdown for reference
+                for (let i = 0; i < citySelect.options.length; i++) {
+                    if (citySelect.options[i].value) {
+                        const optionText = citySelect.options[i].text;
+                        const cityName = optionText.split(',')[0].trim();
+                        if (cityName && !cityStays.find(city => city.name === cityName)) {
+                            cityStays.push({
+                                name: cityName,
+                                coordinates: getCityCoordinates(cityName)
+                            });
+                        }
+                    }
+                }
+            }
         }
         
         // If no city stays found, try to extract from the transport segment cards
@@ -166,43 +204,47 @@ function getCityStayData() {
                         coordinates: coordinates
                     });
                 });
-            } else {
-                console.log('No transport-card elements found');
             }
         }
         
-        // If extraction still failed, use data from select elements
+        // Load any cities from the document body text
         if (cityStays.length === 0) {
-            // Try to find city names in the city select dropdown
-            const citySelect = document.getElementById('cityCodeSelect');
-            if (citySelect) {
-                const options = citySelect.options;
-                for (let i = 0; i < options.length; i++) {
-                    if (options[i].value) {
-                        const optionText = options[i].text;
-                        const cityName = optionText.split(',')[0]; // Extract city name before comma
-                        if (cityName) {
-                            cityStays.push({
-                                name: cityName,
-                                coordinates: getCityCoordinates(cityName)
-                            });
-                        }
+            try {
+                const knownCities = ['Cairo', 'Luxor', 'Aswan', 'Hurghada', 'Sharm El Sheikh', 'Alexandria', 'Giza'];
+                knownCities.forEach(cityName => {
+                    if (document.body.innerText.includes(cityName)) {
+                        cityStays.push({
+                            name: cityName,
+                            coordinates: getCityCoordinates(cityName)
+                        });
                     }
-                }
+                });
+            } catch (err) {
+                console.error('Error extracting cities from document text:', err);
             }
         }
         
-        // If we still have no cities, use a default set for demonstration
+        // If we still have no cities, use a default set
         if (cityStays.length === 0) {
-            // Default demo data for Egypt tour
+            // Default data for Egypt tour
             cityStays.push(
                 { name: 'Cairo', coordinates: [30.0444, 31.2357] },
-                { name: 'Luxor', coordinates: [25.6872, 32.6396] },
-                { name: 'Aswan', coordinates: [24.0889, 32.8998] },
-                { name: 'Hurghada', coordinates: [27.2578, 33.8116] }
+                { name: 'Luxor', coordinates: [25.6872, 32.6396] }
             );
             console.log('Using default city data for map');
         }
+        
+        // Filter out duplicates based on name
+        const uniqueCityStays = [];
+        const cityNames = new Set();
+        cityStays.forEach(city => {
+            if (!cityNames.has(city.name)) {
+                cityNames.add(city.name);
+                uniqueCityStays.push(city);
+            }
+        });
+        
+        return uniqueCityStays;
     } catch (error) {
         console.error('Error getting city stay data:', error);
         // Return default cities if an error occurs
@@ -211,8 +253,6 @@ function getCityStayData() {
             { name: 'Luxor', coordinates: [25.6872, 32.6396] }
         ];
     }
-    
-    return cityStays;
 }
 
 /**
@@ -336,12 +376,25 @@ function getCityCoordinates(cityName) {
 
 // Initialize map when DOM is fully loaded
 document.addEventListener('DOMContentLoaded', function() {
-    // Allow time for other scripts to initialize
-    setTimeout(initTourMap, 500);
-    
-    // Listen for new city stays being added
-    document.addEventListener('citiesUpdated', function() {
-        // Replot the route when cities are added/changed
-        plotTourRoute();
-    });
+    // Only initialize the map on the tour planner page
+    if (document.getElementById('tourMap')) {
+        console.log('Tour map element found, initializing map...');
+        // Allow time for other scripts to initialize
+        setTimeout(initTourMap, 500);
+        
+        // Listen for new city stays being added
+        document.addEventListener('citiesUpdated', function(event) {
+            console.log('Cities updated event received:', event.detail);
+            // Replot the route when cities are added/changed
+            plotTourRoute();
+        });
+        
+        // Manually trigger a map update in case the page loaded with existing cities
+        setTimeout(() => {
+            console.log('Initial map update');
+            plotTourRoute();
+        }, 1000);
+    } else {
+        console.log('Not on tour planner page, skipping map initialization');
+    }
 });
