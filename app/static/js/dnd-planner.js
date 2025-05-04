@@ -130,8 +130,10 @@ function initDndInterface(container, tourData) {
                             // Update state
                             setDays(updatedDays);
                             
+                            console.log('Reordering segments within day', days[dayIndex].offset);
                             // Call API to update the segment order
-                            updateSegmentOrder(dayId, reorderedSegments.map(segment => segment.id));
+                            // Make sure to use the correct day ID format for the API
+                            updateSegmentOrder(days[dayIndex].id, reorderedSegments.map(segment => segment.id));
                         }
                     }
                 } else {
@@ -176,7 +178,10 @@ function initDndInterface(container, tourData) {
                             updateSegmentPosition(movedSegment.id, destDay.offset);
                             
                             // Update the segment order for both days
+                            console.log('Updating segment order for source day:', sourceDay.offset);
                             updateSegmentOrder(sourceDay.id, updatedDays[sourceIndex].segments.map(segment => segment.id));
+                            
+                            console.log('Updating segment order for destination day:', destDay.offset);
                             updateSegmentOrder(destDay.id, updatedDays[destIndex].segments.map(segment => segment.id));
                         }
                     }
@@ -400,26 +405,41 @@ function initDndInterface(container, tourData) {
     
     // Function to update segment order within a day
     function updateSegmentOrder(dayId, segmentIds) {
+        console.log('updateSegmentOrder called with dayId:', dayId, 'segmentIds:', segmentIds);
+        
         // Extract the day offset from the dayId (e.g., 'day-0' -> 0)
         const dayOffset = parseInt(dayId.split('-')[1]);
+        console.log('Extracted day offset:', dayOffset);
+        
+        // Filter out any undefined or null segment IDs
+        const validSegmentIds = segmentIds.filter(id => id !== undefined && id !== null);
+        
+        if (validSegmentIds.length === 0) {
+            console.warn('No valid segment IDs provided for reordering. Skipping API call.');
+            return;
+        }
         
         // Call the API to update segment order
+        console.log(`Making API call to /tours/${tourId}/day/${dayOffset}/order with segment IDs:`, validSegmentIds);
+        
         fetch(`/tours/${tourId}/day/${dayOffset}/order`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                segment_ids: segmentIds
+                segment_ids: validSegmentIds
             })
         })
         .then(response => {
+            console.log('API response status:', response.status);
             if (!response.ok) {
-                throw new Error('Failed to update segment order');
+                throw new Error(`Failed to update segment order: ${response.status} ${response.statusText}`);
             }
             return response.json();
         })
         .then(data => {
+            console.log('Update segment order successful:', data);
             // Refresh cost data after successful update
             if (typeof refreshCostData === 'function') {
                 refreshCostData();
