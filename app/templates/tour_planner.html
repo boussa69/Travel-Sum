@@ -12,6 +12,7 @@
     <script src="https://unpkg.com/feather-icons"></script>
     
     <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/styles.css">
     <style>
         :root {
             --transport-color: #0d6efd;
@@ -20,16 +21,28 @@
             --accommodation-color: #6610f2;
         }
         
-        body {
+        /* These styles will be applied only in dark mode */
+        html[data-bs-theme="dark"] body {
             background-color: #121212;
         }
         
-        .navbar {
+        html[data-bs-theme="dark"] .navbar {
             background-color: #1a1a1a !important;
             border-bottom: 1px solid #333;
         }
         
-        .day-column {
+        /* Light mode styles */
+        html[data-bs-theme="light"] body {
+            background-color: #f8f9fa;
+        }
+        
+        html[data-bs-theme="light"] .navbar {
+            background-color: #f8f9fa !important;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* Dark mode specific */
+        html[data-bs-theme="dark"] .day-column {
             min-width: 280px;
             margin-right: 20px;
             background: #1c1c1c;
@@ -39,13 +52,33 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
         
-        .day-column h3 {
+        html[data-bs-theme="dark"] .day-column h3 {
             color: #e0e0e0;
             font-size: 1.2rem;
             font-weight: 600;
             margin-bottom: 12px;
             padding-bottom: 8px;
             border-bottom: 1px solid #333;
+        }
+        
+        /* Light mode specific */
+        html[data-bs-theme="light"] .day-column {
+            min-width: 280px;
+            margin-right: 20px;
+            background: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        html[data-bs-theme="light"] .day-column h3 {
+            color: #212529;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #dee2e6;
         }
         
         .segment-card {
@@ -1788,5 +1821,17 @@
             </div>
         </div>
     </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Initialize Feather Icons -->
+    <script>
+        feather.replace();
+    </script>
+    
+    <!-- App Scripts -->
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/app.js"></script>
 </body>
 </html>
