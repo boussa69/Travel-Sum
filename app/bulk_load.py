@@ -254,7 +254,7 @@ def main():
         'segments.csv': import_segments,
         'segment_prices.csv': import_segment_prices,
         'attractions.csv': import_attractions,
-        'fees.csv': import_service_fees,
+        'service_fees.csv': import_service_fees,
         'meals.csv': import_meals,
     }
     
