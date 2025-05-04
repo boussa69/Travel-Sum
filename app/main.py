@@ -149,3 +149,7 @@ app.include_router(catalog.router, prefix="/api")
 # Include data upload routes
 from .routers import data_upload
 app.include_router(data_upload.router, prefix="/api")
+
+# Include data export routes
+from .routers import data_export
+app.include_router(data_export.router, prefix="/api")
