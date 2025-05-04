@@ -11,6 +11,15 @@
     <!-- Feather Icons -->
     <script src="https://unpkg.com/feather-icons"></script>
     
+    <!-- React and ReactDOM for @dnd-kit -->
+    <script src="https://unpkg.com/react@17/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.production.min.js"></script>
+    
+    <!-- @dnd-kit libraries -->
+    <script src="https://unpkg.com/@dnd-kit/core@6.0.8/dist/core.umd.js"></script>
+    <script src="https://unpkg.com/@dnd-kit/sortable@7.0.2/dist/sortable.umd.js"></script>
+    <script src="https://unpkg.com/@dnd-kit/modifiers@6.0.1/dist/modifiers.umd.js"></script>
+    
     <!-- Custom CSS -->
     <link rel="stylesheet" href="/static/css/styles.css">
     <style>
@@ -132,6 +141,29 @@
         .day-container.drag-over {
             background-color: rgba(255, 255, 255, 0.05);
             border: 1px dashed #666;
+        }
+        
+        /* Enhanced visual feedback for drag and drop with @dnd-kit */
+        .segment-card.is-dragging {
+            opacity: 0.8;
+            transform: scale(1.02);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            z-index: 999;
+        }
+        
+        .day-container.drop-active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px dashed #0d6efd;
+            transition: all 0.2s ease;
+        }
+        
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+        
+        .day-column.can-drop {
+            transform: scale(1.02);
+            transition: transform 0.2s ease;
         }
         
         .cost-sidebar {
@@ -1830,8 +1862,16 @@
         feather.replace();
     </script>
     
+    <!-- Tour ID for JavaScript interactions -->
+    <script>
+        window.tourId = "{{ tour.id }}";
+    </script>
+    
     <!-- App Scripts -->
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/app.js"></script>
+    
+    <!-- Enhanced Drag-and-Drop Implementation -->
+    <script src="/static/js/dnd-planner.js"></script>
 </body>
 </html>

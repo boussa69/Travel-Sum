@@ -1,0 +1,303 @@
+/**
+ * Enhanced Drag-and-Drop functionality for the Tour Planner
+ * Using @dnd-kit library for a more modern and smooth experience
+ */
+
+// Initialize the drag-and-drop functionality when the DOM is fully loaded
+document.addEventListener('DOMContentLoaded', () => {
+    // Check if @dnd-kit is available
+    if (typeof DndKit === 'undefined') {
+        console.warn('DND Kit not loaded, falling back to native HTML5 drag and drop');
+        return;
+    }
+
+    // Initialize the @dnd-kit drag-and-drop system
+    initDndKit();
+});
+
+/**
+ * Initialize the @dnd-kit drag-and-drop system
+ */
+function initDndKit() {
+    const { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } = DndKit;
+    const { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } = DndKit.sortable;
+
+    // Create a container to mount our React app for drag-and-drop
+    const dndContainer = document.createElement('div');
+    dndContainer.id = 'dnd-container';
+    
+    // Replace the existing day columns with our dnd container
+    const dayColumnsContainer = document.querySelector('.d-flex.overflow-auto');
+    if (!dayColumnsContainer) {
+        console.error('Day columns container not found');
+        return;
+    }
+    
+    // Store the original content for fallback
+    const originalContent = dayColumnsContainer.innerHTML;
+    dayColumnsContainer.innerHTML = '';
+    dayColumnsContainer.appendChild(dndContainer);
+
+    // Get tour data from the page
+    const tourId = window.tourId || document.querySelector('[data-tour-id]')?.dataset.tourId;
+    if (!tourId) {
+        console.error('Tour ID not found');
+        // Restore original content
+        dayColumnsContainer.innerHTML = originalContent;
+        return;
+    }
+
+    // Load tour data from the API
+    fetch(`/api/tours/${tourId}/planner`)
+        .then(response => response.json())
+        .then(tourData => {
+            // Create React component for the drag-and-drop interface
+            initDndInterface(dndContainer, tourData);
+        })
+        .catch(error => {
+            console.error('Error loading tour data:', error);
+            // Restore original content as fallback
+            dayColumnsContainer.innerHTML = originalContent;
+        });
+}
+
+/**
+ * Initialize the React drag-and-drop interface
+ * @param {HTMLElement} container - The container to mount the React app
+ * @param {Object} tourData - The tour data from the API
+ */
+function initDndInterface(container, tourData) {
+    const { React, ReactDOM } = window;
+    const { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } = DndKit;
+    const { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } = DndKit.sortable;
+
+    // Create the TourPlanner component
+    const TourPlanner = () => {
+        const [days, setDays] = React.useState(prepareDaysData(tourData));
+        const [activeId, setActiveId] = React.useState(null);
+
+        // Setup sensors for drag interaction
+        const sensors = useSensors(
+            useSensor(PointerSensor),
+            useSensor(KeyboardSensor, {
+                coordinateGetter: sortableKeyboardCoordinates,
+            })
+        );
+
+        // Handle drag start
+        function handleDragStart(event) {
+            const { active } = event;
+            setActiveId(active.id);
+        }
+
+        // Handle drag end
+        function handleDragEnd(event) {
+            const { active, over } = event;
+            
+            if (active.id !== over.id) {
+                // Find the source and destination day
+                const sourceDay = days.find(day => 
+                    day.segments.some(segment => segment.id === active.id));
+                const destDay = days.find(day => 
+                    day.id === over.id.split('-')[0]);
+
+                if (sourceDay && destDay) {
+                    // Move the segment between days
+                    const updatedDays = [...days];
+                    const sourceIndex = updatedDays.findIndex(day => day.id === sourceDay.id);
+                    const destIndex = updatedDays.findIndex(day => day.id === destDay.id);
+                    
+                    // Find and remove the segment from source day
+                    const segmentIndex = updatedDays[sourceIndex].segments.findIndex(
+                        segment => segment.id === active.id
+                    );
+                    const [movedSegment] = updatedDays[sourceIndex].segments.splice(segmentIndex, 1);
+                    
+                    // Add the segment to destination day
+                    updatedDays[destIndex].segments.push(movedSegment);
+                    
+                    // Update state
+                    setDays(updatedDays);
+                    
+                    // Call API to update the segment position
+                    updateSegmentPosition(active.id, destDay.offset);
+                }
+            }
+            
+            setActiveId(null);
+        }
+
+        // Handle drag over for sorting within a day
+        function handleDragOver(event) {
+            const { active, over } = event;
+            
+            if (!over) return;
+            
+            const activeId = active.id;
+            const overId = over.id;
+            
+            // Check if the drag is within the same day
+            const [activeDayId, activeSegmentIndex] = activeId.toString().split('-');
+            const [overDayId, overSegmentIndex] = overId.toString().split('-');
+            
+            if (activeDayId === overDayId && activeSegmentIndex !== overSegmentIndex) {
+                // Reorder segments within the same day
+                const dayIndex = days.findIndex(day => day.id === activeDayId);
+                if (dayIndex !== -1) {
+                    const updatedDays = [...days];
+                    const segments = [...updatedDays[dayIndex].segments];
+                    
+                    const oldIndex = segments.findIndex(segment => 
+                        `${activeDayId}-${segment.id}` === activeId);
+                    const newIndex = segments.findIndex(segment => 
+                        `${overDayId}-${segment.id}` === overId);
+                    
+                    if (oldIndex !== -1 && newIndex !== -1) {
+                        updatedDays[dayIndex].segments = arrayMove(segments, oldIndex, newIndex);
+                        setDays(updatedDays);
+                        
+                        // You might want to call an API here to persist the order
+                    }
+                }
+            }
+        }
+
+        return (
+            <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragOver={handleDragOver}
+            >
+                <div className="d-flex overflow-auto">
+                    {days.map(day => (
+                        <DayColumn 
+                            key={day.id} 
+                            day={day} 
+                            activeId={activeId} 
+                        />
+                    ))}
+                </div>
+            </DndContext>
+        );
+    };
+
+    // DayColumn component
+    const DayColumn = ({ day, activeId }) => {
+        return (
+            <div className="day-column">
+                <h3>Day {day.number}</h3>
+                <SortableContext
+                    items={day.segments.map(segment => `${day.id}-${segment.id}`)}
+                    strategy={verticalListSortingStrategy}
+                >
+                    <div className="day-container" id={`day-${day.offset}`} data-day={day.offset}>
+                        {day.segments.map(segment => (
+                            <SortableSegment
+                                key={`${day.id}-${segment.id}`}
+                                id={`${day.id}-${segment.id}`}
+                                segment={segment}
+                                dayId={day.id}
+                                isActive={`${day.id}-${segment.id}` === activeId}
+                            />
+                        ))}
+                    </div>
+                </SortableContext>
+            </div>
+        );
+    };
+
+    // SortableSegment component
+    const SortableSegment = ({ id, segment, dayId, isActive }) => {
+        const { attributes, listeners, setNodeRef, transform, transition } = DndKit.useSortable({
+            id,
+            data: {
+                segment,
+                dayId
+            }
+        });
+
+        const style = {
+            transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+            transition,
+            opacity: isActive ? 0.5 : 1,
+            zIndex: isActive ? 999 : 1
+        };
+
+        return (
+            <div 
+                ref={setNodeRef}
+                style={style}
+                {...attributes}
+                {...listeners}
+                className={`segment-card ${segment.type}-card`}
+                id={`segment-${segment.id}`}
+                data-segment-id={segment.id}
+                data-type={segment.type}
+            >
+                <div className="d-flex justify-content-between">
+                    <strong>{segment.name}</strong>
+                    <span className="badge bg-dark">{segment.type}</span>
+                </div>
+            </div>
+        );
+    };
+
+    // Helper function to prepare days data from the API response
+    function prepareDaysData(tourData) {
+        const daysData = [];
+        
+        // Extract days from the API response
+        if (tourData && tourData.days) {
+            // Sort days by offset
+            const dayOffsets = Object.keys(tourData.days).map(Number).sort((a, b) => a - b);
+            
+            // Create a day object for each day
+            dayOffsets.forEach((offset, index) => {
+                daysData.push({
+                    id: `day-${offset}`,
+                    offset: offset,
+                    number: index + 1,
+                    segments: tourData.days[offset] || []
+                });
+            });
+        }
+        
+        return daysData;
+    }
+
+    // Function to update segment position via API
+    function updateSegmentPosition(segmentId, newDayOffset) {
+        // Extract the actual segment ID from the combined ID
+        const actualSegmentId = segmentId.toString().split('-')[1];
+        
+        fetch(`/api/tours/segment/${actualSegmentId}/move`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                new_offset: parseInt(newDayOffset)
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to update segment position');
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Refresh cost data after successful update
+            if (typeof refreshCostData === 'function') {
+                refreshCostData();
+            }
+        })
+        .catch(error => {
+            console.error('Error updating segment position:', error);
+        });
+    }
+
+    // Render the React component to the container
+    ReactDOM.render(<TourPlanner />, container);
+}
