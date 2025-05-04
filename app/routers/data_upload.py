@@ -277,6 +277,10 @@ async def upload_meals(file: UploadFile = File(...), session: Session = Depends(
 async def upload_service_fees(file: UploadFile = File(...), session: Session = Depends(get_session)):
     return process_csv_upload(file, import_service_fees, session)
 
+@router.post("/accommodations")
+async def upload_accommodations(file: UploadFile = File(...), session: Session = Depends(get_session)):
+    return process_csv_upload(file, import_accommodations, session)
+
 # Status endpoint to check the latest import status
 @router.get("/status")
 def get_import_status():
