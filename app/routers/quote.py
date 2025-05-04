@@ -661,16 +661,6 @@ def delete_day(tour_id: int,
     session.commit()
     
     return {"detail": f"Day {day_offset} deleted and following days shifted down"}
-    # if user.role == "agent":
-    #     raise HTTPException(status_code=403, detail="Not authorized")
-
-    tour = session.get(Tour, tour_id)
-    if not tour:
-        raise HTTPException(404, "Tour not found")
-
-    # Delete the tour (cascades to stays, segments, cost_items)
-    session.delete(tour)
-    session.commit()
 
 
 @router.get("/{tour_id}/pdf")

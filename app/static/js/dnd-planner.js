@@ -247,7 +247,7 @@ function initDndInterface(container, tourData) {
         const handleDeleteDay = () => {
             if (confirm(`Are you sure you want to delete Day ${day.number}?`)) {
                 // Call the API to delete the day
-                fetch(`/api/tours/${tourId}/day/${day.offset}`, {
+                fetch(`/tours/${tourId}/day/${day.offset}`, {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json'
@@ -372,7 +372,7 @@ function initDndInterface(container, tourData) {
         // Extract the actual segment ID from the combined ID
         const actualSegmentId = segmentId.toString().split('-')[1];
         
-        fetch(`/api/tours/segment/${actualSegmentId}/move`, {
+        fetch(`/tours/segment/${actualSegmentId}/move`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
@@ -404,7 +404,7 @@ function initDndInterface(container, tourData) {
         const dayOffset = parseInt(dayId.split('-')[1]);
         
         // Call the API to update segment order
-        fetch(`/api/tours/${tourId}/day/${dayOffset}/order`, {
+        fetch(`/tours/${tourId}/day/${dayOffset}/order`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
