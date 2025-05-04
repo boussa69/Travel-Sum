@@ -7,8 +7,8 @@ function initApp() {
     // Set up navigation
     setupNavigation();
     
-    // Initialize theme switcher
-    setupThemeSwitcher();
+    // NOTE: Theme switcher is now handled by theme.js
+    // Do not call setupThemeSwitcher() here to avoid conflicts
     
     // Initialize Bootstrap tooltips
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
