@@ -1,0 +1,11 @@
+origin_code,dest_code,vehicle_name,net_cost
+CAI,LXR,Sedan,280
+CAI,LXR,Minivan,340
+CAI,LXR,Van,420
+LXR,ASW,Sedan,95
+LXR,ASW,Minivan,120
+LXR,ASW,Van,180
+CAI,HRG,Sedan,190
+CAI,HRG,Minivan,240
+CAI,ALX,Sedan,120
+CAI,ALX,Minivan,150

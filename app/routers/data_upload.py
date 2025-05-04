@@ -49,20 +49,33 @@ sample_templates = {
 @router.get("/sample/{file_type}")
 def download_sample(file_type: str):
     """Download a sample CSV template for a specific file type"""
-    if file_type not in sample_templates:
-        raise HTTPException(status_code=404, detail=f"No sample template available for {file_type}")
+    # Map file_type to actual file path
+    sample_file_path = f"app/static/samples/{file_type}_sample.csv"
     
-    # Create a temporary file to serve as download
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as temp:
-        temp.write(sample_templates[file_type].encode())
-        temp_path = temp.name
+    # Check if sample file exists
+    if not os.path.exists(sample_file_path):
+        # Fall back to generated samples if file not found
+        if file_type not in sample_templates:
+            raise HTTPException(status_code=404, detail=f"No sample template available for {file_type}")
+        
+        # Create a temporary file from template
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as temp:
+            temp.write(sample_templates[file_type].encode())
+            temp_path = temp.name
+        
+        # Return the temporary file
+        return FileResponse(
+            path=temp_path,
+            filename=f"{file_type}_sample.csv",
+            media_type="text/csv",
+            background=lambda: os.unlink(temp_path)  # Delete the file after sending
+        )
     
-    # Return the temporary file as a download with appropriate filename
+    # Return the static sample file
     return FileResponse(
-        path=temp_path,
+        path=sample_file_path,
         filename=f"{file_type}_sample.csv",
-        media_type="text/csv",
-        background=lambda: os.unlink(temp_path)  # Delete the file after sending
+        media_type="text/csv"
     )
 
 # Map import functions to validation models
