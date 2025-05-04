@@ -20,6 +20,10 @@
     <script src="https://unpkg.com/@dnd-kit/sortable@7.0.2/dist/sortable.umd.js"></script>
     <script src="https://unpkg.com/@dnd-kit/modifiers@6.0.1/dist/modifiers.umd.js"></script>
     
+    <!-- Leaflet Map Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    
     <!-- Custom CSS -->
     <link rel="stylesheet" href="/static/css/styles.css">
     <style>
@@ -265,6 +269,39 @@
         .modal-footer {
             border-top: 1px solid #333;
         }
+        
+        /* Map container styling */
+        #tourMap {
+            height: 300px;
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .map-container {
+            background-color: #1c1c1c;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .map-card {
+            border: none;
+            margin-bottom: 20px;
+        }
+        
+        .map-card .card-header {
+            border-bottom: 1px solid #333;
+            padding: 12px 16px;
+            background-color: rgba(13, 110, 253, 0.15);
+        }
+        
+        .map-toggle-btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
     </style>
 </head>
 <body>
@@ -394,6 +431,27 @@
             </div>
         </div>
         
+        <!-- Map Visualization -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card map-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map me-2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                            Tour Route Map
+                        </h5>
+                        <button id="toggleMapBtn" class="btn btn-sm btn-outline-secondary map-toggle-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-maximize-2 me-1"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                            Expand
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="tourMap"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row">
             <div class="col-md-9">
                 <div class="mb-3">
@@ -1887,5 +1945,8 @@
     
     <!-- Enhanced Drag-and-Drop Implementation -->
     <script src="/static/js/dnd-planner.js"></script>
+    
+    <!-- Tour Map Visualization -->
+    <script src="/static/js/tour-map.js"></script>
 </body>
 </html>
