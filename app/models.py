@@ -227,3 +227,13 @@ class Meal(SQLModel, table=True):
     default_net: float                             # Net cost per person
 
     city: City = Relationship()
+
+class Accommodation(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    city_id: int = Field(foreign_key="city.id")
+    name_en: str                                   # e.g., "Hilton Cairo Hotel"
+    category: str                                 # e.g., "5-star", "Boutique"
+    net_per_room: float                           # Net cost per room per night
+    breakfast_included: bool = False              # Whether breakfast is included
+
+    city: City = Relationship()

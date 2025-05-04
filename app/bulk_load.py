@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from app.database import engine
 from app.models import (
     City, VehicleType, SegmentTemplate, SegmentVehiclePrice,
-    Attraction, ServiceFee, Meal
+    Attraction, ServiceFee, Meal, Accommodation
 )
 
 def city_lookup(session):
@@ -243,6 +243,46 @@ def import_meals(rows, s):
                 s.add(meal)
         except Exception as e:
             print(f"  Error processing meal {r.get('name_en', 'unknown')}: {str(e)}")
+
+def import_accommodations(rows, s):
+    """Import accommodation data from CSV"""
+    city_id = city_lookup(s)
+    for r in rows:
+        try:
+            city_code = r['city_code'].strip()
+            
+            if city_code not in city_id:
+                print(f"  City code not found: {city_code}")
+                continue
+                
+            # Convert breakfast_included to boolean
+            breakfast_included = False
+            if 'breakfast_included' in r and r['breakfast_included']:
+                breakfast_str = r['breakfast_included'].strip().lower()
+                breakfast_included = breakfast_str in ['true', 'yes', '1', 't', 'y']
+                
+            # Check if accommodation with this name in this city already exists
+            existing = s.exec(select(Accommodation).where(
+                Accommodation.city_id == city_id[city_code],
+                Accommodation.name_en == r['name_en'].strip()
+            )).first()
+            
+            if existing:
+                # Update existing accommodation
+                existing.category = r['category'].strip()
+                existing.net_per_room = float(r['net_per_room'])
+                existing.breakfast_included = breakfast_included
+            else:
+                # Create new accommodation
+                s.add(Accommodation(
+                    city_id=city_id[city_code],
+                    name_en=r['name_en'].strip(),
+                    category=r['category'].strip(),
+                    net_per_room=float(r['net_per_room']),
+                    breakfast_included=breakfast_included
+                ))
+        except Exception as e:
+            print(f"  Error processing accommodation {r.get('name_en', 'unknown')}: {str(e)}")
 
 def main():
     """Main function to load all CSV files"""

@@ -211,6 +211,49 @@ class ServiceFeeImport(CSVImportModel):
     def validate_net_cost(cls, v):
         return cls.validate_numeric(v, "Net cost")
 
+# Accommodation import model
+class AccommodationImport(CSVImportModel):
+    city_code: str
+    name_en: str
+    category: str  # e.g., 3-star, 4-star, 5-star, Boutique
+    net_per_room: float
+    breakfast_included: bool = False  # Default to False if not specified
+    
+    @validator('city_code')
+    def validate_city_code(cls, v):
+        return cls.validate_code(v)
+    
+    @validator('name_en')
+    def validate_accommodation_name(cls, v):
+        if not v or len(v.strip()) == 0:
+            raise ValueError("Accommodation name cannot be empty")
+        return v
+    
+    @validator('category')
+    def validate_category(cls, v):
+        valid_categories = ['3-star', '4-star', '5-star', 'Boutique', 'Budget', 'Luxury', 'Resort']
+        if not v or v.strip() == "":
+            raise ValueError("Category cannot be empty")
+        if v not in valid_categories:
+            raise ValueError(f"Category should be one of: {', '.join(valid_categories)}")
+        return v
+    
+    @validator('net_per_room')
+    def validate_net_per_room(cls, v):
+        return cls.validate_numeric(v, "Net cost per room")
+    
+    @validator('breakfast_included')
+    def validate_breakfast_included(cls, v):
+        if isinstance(v, str):
+            # Convert string values to boolean
+            if v.lower() in ('true', 'yes', '1', 't', 'y'):
+                return True
+            elif v.lower() in ('false', 'no', '0', 'f', 'n'):
+                return False
+            else:
+                raise ValueError("Breakfast included must be a boolean value (true/false, yes/no)")
+        return bool(v)  # Convert other types directly
+
 # Response models for validation errors
 class ValidationError(BaseModel):
     row: int
