@@ -88,43 +88,106 @@ def get_transfers(origin_id: int, session: Session = Depends(get_session)):
 @router.get("/attractions")
 def get_attractions(city_id: int, session: Session = Depends(get_session)):
     """
-    Mock endpoint for retrieving attractions in a specific city.
-    In a real implementation, this would query an attractions table.
+    Get a list of attractions in a specific city.
+    Returns attraction details including name, price, and duration.
     """
     # Check if the city exists
     city = session.get(City, city_id)
     if not city:
         raise HTTPException(404, "City not found")
     
-    # Return some mock attractions based on the city
-    attractions = [
-        {"id": 1001, "name_en": f"Historical Tour of {city.name_en}", "net_pp": 35.0, "duration": 180},
-        {"id": 1002, "name_en": f"Museum Visit in {city.name_en}", "net_pp": 25.0, "duration": 120},
-        {"id": 1003, "name_en": f"{city.name_en} City Walking Tour", "net_pp": 20.0, "duration": 150},
-        {"id": 1004, "name_en": f"Cultural Experience in {city.name_en}", "net_pp": 40.0, "duration": 240},
-        {"id": 1005, "name_en": f"{city.name_en} Photography Tour", "net_pp": 30.0, "duration": 180}
-    ]
+    # Get all attractions for this city
+    attractions_db = session.exec(
+        select(Attraction).where(Attraction.city_id == city_id)
+    ).all()
+    
+    # If no attractions found in database, return fallback attractions
+    if not attractions_db:
+        return [
+            {"id": 0, "name_en": f"Sightseeing in {city.name_en}", "net_pp": 25.0, "duration": 120}
+        ]
+    
+    # Format the attractions for the API response
+    attractions = []
+    for attraction in attractions_db:
+        attractions.append({
+            "id": attraction.id,
+            "name_en": attraction.name_en,
+            "net_pp": attraction.default_net,
+            "duration": attraction.duration
+        })
     
     return attractions
 
 @router.get("/meals")
 def get_meals(city_id: int, session: Session = Depends(get_session)):
     """
-    Mock endpoint for retrieving meal options in a specific city.
-    In a real implementation, this would query a meals or restaurants table.
+    Get a list of meal options in a specific city.
+    Returns meal details including name, type, and price.
     """
     # Check if the city exists
     city = session.get(City, city_id)
     if not city:
         raise HTTPException(404, "City not found")
     
-    # Return some mock meal options based on the city
-    meals = [
-        {"id": 2001, "name_en": f"Breakfast at Local Cafe in {city.name_en}", "meal_type": "Breakfast", "venue": "Local Cafe", "net_pp": 15.0},
-        {"id": 2002, "name_en": f"Traditional Lunch in {city.name_en}", "meal_type": "Lunch", "venue": "Traditional Restaurant", "net_pp": 25.0},
-        {"id": 2003, "name_en": f"Gourmet Dinner in {city.name_en}", "meal_type": "Dinner", "venue": "Fine Dining Restaurant", "net_pp": 45.0},
-        {"id": 2004, "name_en": f"Street Food Tasting in {city.name_en}", "meal_type": "Lunch", "venue": "Local Market", "net_pp": 18.0},
-        {"id": 2005, "name_en": f"Cafe Stop in {city.name_en}", "meal_type": "Snack", "venue": "Urban Cafe", "net_pp": 12.0}
-    ]
+    # Get all meals for this city
+    meals_db = session.exec(
+        select(Meal).where(Meal.city_id == city_id)
+    ).all()
+    
+    # If no meals found in database, return fallback meals
+    if not meals_db:
+        return [
+            {"id": 0, "name_en": f"Lunch at Local Restaurant in {city.name_en}", "meal_type": "Lunch", "venue": "Local Restaurant", "net_pp": 20.0}
+        ]
+    
+    # Format the meals for the API response
+    meals = []
+    for meal in meals_db:
+        # Extract venue from name if meal_type is present
+        venue = "Local Restaurant"
+        meal_type = meal.meal_type or "Meal"
+        
+        if " at " in meal.name_en:
+            parts = meal.name_en.split(" at ")
+            if len(parts) >= 2:
+                venue = parts[1]
+        
+        meals.append({
+            "id": meal.id,
+            "name_en": meal.name_en,
+            "meal_type": meal_type,
+            "venue": venue,
+            "net_pp": meal.default_net
+        })
     
     return meals
+
+
+@router.get("/fees")
+def get_fees(session: Session = Depends(get_session)):
+    """
+    Get a list of available service fees.
+    Returns fee details including name, basis (per_person or per_group), and price.
+    """
+    # Get all service fees
+    fees_db = session.exec(select(ServiceFee)).all()
+    
+    # If no fees found in database, return fallback fees
+    if not fees_db:
+        return [
+            {"id": 0, "name_en": "Guide Service", "basis": "per_group", "net_cost": 150.0},
+            {"id": 0, "name_en": "Tourist Tax", "basis": "per_person", "net_cost": 5.0}
+        ]
+    
+    # Format the fees for the API response
+    fees = []
+    for fee in fees_db:
+        fees.append({
+            "id": fee.id,
+            "name_en": fee.name_en,
+            "basis": fee.basis,
+            "net_cost": fee.default_net
+        })
+    
+    return fees

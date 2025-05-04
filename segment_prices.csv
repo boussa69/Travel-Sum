@@ -1,0 +1,31 @@
+origin_code,dest_code,vehicle_name,net_cost
+CAI,GIZA,Sedan,35
+CAI,GIZA,Minivan,45
+CAI,GIZA,Van,60
+CAI,GIZA,Bus,80
+CAI,GIZA,Luxury Van,75
+CAI,LXR,Sedan,280
+CAI,LXR,Minivan,340
+CAI,LXR,Van,420
+CAI,LXR,Bus,550
+CAI,LXR,Luxury Van,450
+CAI,ALEX,Sedan,120
+CAI,ALEX,Minivan,150
+CAI,ALEX,Van,190
+CAI,ALEX,Bus,280
+CAI,ALEX,Luxury Van,190
+LXR,ASW,Sedan,95
+LXR,ASW,Minivan,120
+LXR,ASW,Van,160
+LXR,ASW,Bus,220
+LXR,ASW,Luxury Van,150
+ASW,KOM,Sedan,30
+ASW,KOM,Minivan,40
+ASW,KOM,Van,55
+ASW,KOM,Bus,75
+ASW,KOM,Luxury Van,65
+ASW,PHIL,Sedan,20
+ASW,PHIL,Minivan,28
+ASW,PHIL,Van,40
+ASW,PHIL,Bus,60
+ASW,PHIL,Luxury Van,50
