@@ -1,84 +1,13 @@
-/* Global Styles */
+/* Global styles for Travel Quote MVP */
+
+/* Basic setup */
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    margin: 0;
-    padding: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
-/* Main Container */
-.main-container {
-    flex: 1;
-    padding: 1.5rem;
-}
-
-/* Section Headers */
-.section-header {
-    padding-bottom: 1rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--bs-border-color);
-}
-
-/* Quote Form */
-.quote-form {
-    background-color: var(--bs-dark-bg-subtle);
-    border-radius: 8px;
-    padding: 1.5rem;
-    margin-bottom: 2rem;
-}
-
-.segment-card {
-    background-color: var(--bs-dark);
-    border-radius: 8px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    position: relative;
-}
-
-.segment-card .btn-close {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-}
-
-/* Quote Lists */
-.quote-card {
-    background-color: var(--bs-dark-bg-subtle);
-    border-radius: 8px;
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-    transition: transform 0.2s ease-in-out;
-    border-left: 4px solid var(--bs-primary);
-}
-
-.quote-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.quote-summary {
-    font-size: 0.9rem;
-    color: var(--bs-secondary-color);
-}
-
-/* Quote Details */
-.quote-details {
-    background-color: var(--bs-dark-bg-subtle);
-    border-radius: 8px;
-    padding: 1.5rem;
-    display: none;
-}
-
-.segment-item {
-    background-color: var(--bs-dark);
-    border-radius: 8px;
-    padding: 1rem;
-    margin-bottom: 0.5rem;
-}
-
-/* Loading Spinner */
+/* Loading overlay */
 .loading-overlay {
     position: fixed;
     top: 0;
@@ -90,33 +19,54 @@ body {
     justify-content: center;
     align-items: center;
     z-index: 9999;
-    display: none;
 }
 
-/* Status Badges */
-.status-pending {
-    background-color: var(--bs-warning);
+/* Card hover effect */
+.hover-card {
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.status-confirmed {
-    background-color: var(--bs-success);
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
 }
 
-.status-cancelled {
-    background-color: var(--bs-danger);
+/* Feather Icon alignment in buttons and headers */
+button .feather,
+.card-header .feather,
+h1 .feather,
+h2 .feather,
+h3 .feather,
+h4 .feather,
+h5 .feather,
+.nav-link .feather {
+    vertical-align: text-bottom;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    .main-container {
-        padding: 1rem;
-    }
-    
-    .quote-form {
-        padding: 1rem;
-    }
-    
-    .segment-card {
-        padding: 0.75rem;
-    }
+/* Nav link hover effect */
+.nav-link {
+    position: relative;
+    transition: color 0.3s;
+}
+
+.nav-link:hover:after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    background-color: var(--bs-primary);
+    transform: scaleX(1);
+    transition: transform 0.3s;
+}
+
+/* Toast customization */
+.toast {
+    backdrop-filter: blur(10px);
+}
+
+/* Make footer stick to bottom */
+footer {
+    margin-top: auto;
 }

@@ -43,6 +43,29 @@ async def tours_page(request: Request, session: Session = Depends(get_session)):
     tours = session.exec(select(Tour)).all()
     return templates.TemplateResponse("tours.html", {"request": request, "tours": tours})
 
+@app.get("/data-upload", response_class=HTMLResponse)
+async def data_upload_page(request: Request):
+    # Get the latest import status information
+    import_status = None
+    last_import_time = None
+    import_logs = []
+    
+    # Try to get status from the data_upload router if it's been initialized
+    if hasattr(data_upload, 'import_status'):
+        import_status = data_upload.import_status
+        last_import_time = data_upload.last_import_time
+        import_logs = data_upload.import_logs
+    
+    return templates.TemplateResponse(
+        "data_upload.html", 
+        {
+            "request": request,
+            "import_status": import_status,
+            "last_import_time": last_import_time,
+            "import_logs": import_logs
+        }
+    )
+
 @app.get("/tour/{tour_id}", response_class=HTMLResponse)
 async def tour_planner(request: Request, tour_id: int, session: Session = Depends(get_session)):
     tour = session.get(Tour, tour_id)
