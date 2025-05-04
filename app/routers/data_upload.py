@@ -3,7 +3,7 @@ import io
 import os
 import tempfile
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Dict, Any, Type
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Request
 from fastapi.responses import JSONResponse, FileResponse
@@ -16,6 +16,11 @@ from ..auth import get_current_user
 from ..bulk_load import (
     import_cities, import_vehicles, import_segments, import_segment_prices,
     import_attractions, import_service_fees, import_meals
+)
+from ..schemas import (
+    CityImport, VehicleImport, SegmentImport, SegmentPriceImport, 
+    AttractionImport, MealImport, ServiceFeeImport,
+    ValidationError, ValidationResponse, CSVImportModel
 )
 
 router = APIRouter(
@@ -60,6 +65,53 @@ def download_sample(file_type: str):
         background=lambda: os.unlink(temp_path)  # Delete the file after sending
     )
 
+# Map import functions to validation models
+IMPORT_MODEL_MAPPING = {
+    import_cities: CityImport,
+    import_vehicles: VehicleImport,
+    import_segments: SegmentImport,
+    import_segment_prices: SegmentPriceImport,
+    import_attractions: AttractionImport,
+    import_meals: MealImport,
+    import_service_fees: ServiceFeeImport,
+}
+
+def validate_csv_data(rows: List[Dict[str, Any]], model_class: Type[CSVImportModel]) -> ValidationResponse:
+    """Validate CSV data against a Pydantic model"""
+    validation_response = ValidationResponse(is_valid=True, errors=[])
+    
+    for i, row in enumerate(rows):
+        try:
+            # Try to create a model instance - this will trigger validation
+            model_class(**row)
+        except Exception as e:
+            # If validation fails, add error to response
+            validation_response.is_valid = False
+            
+            # Handle different error types
+            if hasattr(e, 'errors'):
+                # Pydantic ValidationError
+                for err in e.errors():
+                    field = err.get('loc')[0] if 'loc' in err else 'unknown'
+                    validation_response.errors.append(
+                        ValidationError(
+                            row=i + 1,  # Adjusting for 0-based index
+                            field=field,
+                            message=err.get('msg', str(e))
+                        )
+                    )
+            else:
+                # Generic error
+                validation_response.errors.append(
+                    ValidationError(
+                        row=i + 1,
+                        field='unknown',
+                        message=str(e)
+                    )
+                )
+    
+    return validation_response
+
 def process_csv_upload(file: UploadFile, import_function, session: Session):
     """Process a CSV upload using the specified import function"""
     global import_logs, last_import_time, import_status
@@ -85,10 +137,9 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
         
         missing_headers = [h for h in expected_headers if h not in actual_headers]
         if missing_headers:
-            raise HTTPException(
-                status_code=400, 
-                detail=f"CSV file missing required headers: {', '.join(missing_headers)}"
-            )
+            error_msg = f"CSV file missing required headers: {', '.join(missing_headers)}"
+            import_logs.append(f"Error: {error_msg}")
+            raise HTTPException(status_code=400, detail=error_msg)
         
         # Reset the buffer to the beginning
         buffer.seek(0)
@@ -98,7 +149,33 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
         rows = list(reader)
         row_count = len(rows)
         
-        # Reset again and import
+        # Validate data against the appropriate model
+        if import_function in IMPORT_MODEL_MAPPING:
+            import_logs.append(f"Validating {row_count} rows against {IMPORT_MODEL_MAPPING[import_function].__name__}")
+            validation_result = validate_csv_data(rows, IMPORT_MODEL_MAPPING[import_function])
+            
+            if not validation_result.is_valid:
+                error_count = len(validation_result.errors)
+                error_msg = f"Validation failed with {error_count} errors"
+                import_logs.append(f"Error: {error_msg}")
+                
+                # Include the first few errors in the log
+                for i, err in enumerate(validation_result.errors[:5]):  # Show first 5 errors
+                    import_logs.append(f"  Row {err.row}, Field {err.field}: {err.message}")
+                
+                if error_count > 5:
+                    import_logs.append(f"  ... and {error_count - 5} more errors")
+                
+                # Return a 400 with validation errors
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "message": error_msg,
+                        "errors": [e.dict() for e in validation_result.errors[:10]]  # First 10 errors
+                    }
+                )
+        
+        # Reset buffer again and import
         buffer.seek(0)
         reader = csv.DictReader(buffer)
         
@@ -115,6 +192,11 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
             "message": f"Processed {row_count} rows",
             "status": import_status
         }
+        
+    except HTTPException:
+        # Re-raise HTTP exceptions (they already have the right format)
+        import_status = "Failed"
+        raise
         
     except Exception as e:
         # Log the error

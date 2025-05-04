@@ -398,12 +398,17 @@
                         body: formData
                     })
                     .then(response => {
-                        if (!response.ok) {
-                            return response.json().then(err => {
-                                throw new Error(err.detail || 'Upload failed');
-                            });
-                        }
-                        return response.json();
+                        return response.json().then(data => {
+                            if (!response.ok) {
+                                // Structure the error to include validation errors if present
+                                const error = new Error(data.detail?.message || data.detail || 'Upload failed');
+                                if (data.detail && typeof data.detail === 'object' && data.detail.errors) {
+                                    error.errors = data.detail.errors;
+                                }
+                                throw error;
+                            }
+                            return data;
+                        });
                     })
                     .then(data => {
                         // Show success message
@@ -430,6 +435,28 @@
                         showToast('Error', error.message, 'danger');
                         appendToLog(`✗ Error: ${error.message}`);
                         document.getElementById('importStatus').textContent = 'Failed';
+                        
+                        // Handle validation errors
+                        if (error.errors && Array.isArray(error.errors)) {
+                            const errorsContainer = document.createElement('div');
+                            errorsContainer.className = 'mt-3 bg-dark rounded p-3 text-light';
+                            errorsContainer.innerHTML = '<h6>Validation Errors:</h6><ul class="mb-0"></ul>';
+                            const errorList = errorsContainer.querySelector('ul');
+                            
+                            error.errors.forEach(err => {
+                                const li = document.createElement('li');
+                                li.textContent = `Row ${err.row}, Field ${err.field}: ${err.message}`;
+                                errorList.appendChild(li);
+                                appendToLog(`  - Row ${err.row}, Field ${err.field}: ${err.message}`);
+                            });
+                            
+                            const formGroup = this.querySelector('.form-control').closest('.mb-3');
+                            formGroup.appendChild(errorsContainer);
+                            
+                            setTimeout(() => {
+                                errorsContainer.remove();
+                            }, 15000); // Remove after 15 seconds
+                        }
                         
                         // Reset progress bar to indicate error
                         progressBarInner.style.width = '100%';
