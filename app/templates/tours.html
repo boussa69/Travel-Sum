@@ -17,38 +17,33 @@
         /* Theme button styles */
         .theme-buttons {
             display: flex;
-            gap: 5px;
+            align-items: center;
         }
         
-        #darkThemeBtn {
-            color: #adb5bd;
-            border-color: #6c757d;
+        /* Theme switch styling */
+        .form-check-input {
+            cursor: pointer;
+            width: 2.5em;
+            height: 1.25em;
         }
         
-        #darkThemeBtn:hover {
-            color: #fff;
-            background-color: #343a40;
+        .form-check-label {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            margin-left: 0.25rem;
         }
         
-        #lightThemeBtn {
-            color: #ffc107;
-            border-color: #6c757d;
+        /* Ensure switch stands out in dark mode */
+        html[data-bs-theme="dark"] .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
         }
         
-        #lightThemeBtn:hover {
-            color: #000;
-            background-color: #ffc107;
-        }
-        
-        /* Highlight active theme button */
-        html[data-bs-theme="dark"] #darkThemeBtn {
-            background-color: #343a40;
-            color: #fff;
-        }
-        
-        html[data-bs-theme="light"] #lightThemeBtn {
-            background-color: #f8f9fa;
-            color: #000;
+        /* Ensure switch stands out in light mode */
+        html[data-bs-theme="light"] .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
         }
     </style>
 </head>
@@ -88,12 +83,12 @@
                 </ul>
                 <!-- Simple Theme Buttons -->
                 <div class="theme-buttons ms-2">
-                    <button id="darkThemeBtn" class="btn btn-sm btn-outline-light" onclick="setDarkTheme();">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                    </button>
-                    <button id="lightThemeBtn" class="btn btn-sm btn-outline-secondary" onclick="setLightTheme();">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-sun"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                    </button>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="themeSwitch">
+                        <label class="form-check-label" for="themeSwitch">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                        </label>
+                    </div>
                 </div>
             </div>
         </div>
@@ -291,32 +286,7 @@
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/app.js"></script>
     
-    <!-- Simple Theme Functions -->    
-    <script>
-    // Direct theme switching functions
-    function setDarkTheme() {
-        document.documentElement.setAttribute('data-bs-theme', 'dark');
-        localStorage.setItem('theme', 'dark');
-        console.log("Theme set to dark via button");
-    }
-    
-    function setLightTheme() {
-        document.documentElement.setAttribute('data-bs-theme', 'light');
-        localStorage.setItem('theme', 'light');
-        console.log("Theme set to light via button");
-    }
-    
-    // Set initial theme on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        var savedTheme = localStorage.getItem('theme');
-        console.log("Saved theme from localStorage: " + savedTheme);
-        
-        if (savedTheme === 'light') {
-            setLightTheme();
-        } else {
-            setDarkTheme();
-        }
-    });
-    </script>
+    <!-- Theme Switcher -->
+    <script src="/static/js/theme.js"></script>
 </body>
 </html>
