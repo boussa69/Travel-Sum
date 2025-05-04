@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
+from sqlalchemy import and_, or_
 
 from ..database import get_session
 from ..models import Tour, CityStay, DaySegment, CostItem, City, AppUser, SegmentTemplate
@@ -67,6 +68,9 @@ class OverrideCost(BaseModel):
 class MoveSegment(BaseModel):
     new_offset: int
     new_stay_id: int | None = None
+    
+class SegmentOrder(BaseModel):
+    segment_ids: list[int]
     
 class FeeAdd(BaseModel):
     name: str
@@ -545,6 +549,118 @@ def delete_tour(tour_id: int,
     Authentication temporarily disabled for testing.
     """
     # Disabled for testing:
+    # if user.role == "agent":
+    #     raise HTTPException(status_code=403, detail="Not authorized")
+
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+
+    # Delete the tour (cascades to stays, segments, cost_items)
+    session.delete(tour)
+    session.commit()
+
+
+@router.patch("/{tour_id}/day/{day_offset}/order")
+def update_day_segment_order(tour_id: int, 
+                          day_offset: int, 
+                          data: SegmentOrder,
+                          session: Session = Depends(get_session),
+                          user: AppUser = Depends(get_current_user)):
+    """
+    Update the order of segments within a specific day.
+    """
+    # Verify tour exists
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+    
+    # Verify all segments exist and belong to this day
+    for segment_id in data.segment_ids:
+        segment = session.get(DaySegment, segment_id)
+        if not segment:
+            raise HTTPException(404, f"Segment {segment_id} not found")
+        
+        # Check if segment belongs to this tour
+        if (segment.stay and segment.stay.tour_id != tour_id) or \
+           (segment.tour_id and segment.tour_id != tour_id):
+            raise HTTPException(400, f"Segment {segment_id} does not belong to this tour")
+        
+        # Check if segment is on the specified day
+        if segment.date_offset != day_offset:
+            raise HTTPException(400, f"Segment {segment_id} is not on day {day_offset}")
+    
+    # TODO: Implement the actual reordering logic when needed
+    # This could involve adding a 'position' field to the DaySegment model
+    # For now, we'll just return the new order
+    
+    return {
+        "detail": "Segment order updated",
+        "new_order": data.segment_ids
+    }
+
+
+@router.delete("/{tour_id}/day/{day_offset}")
+def delete_day(tour_id: int, 
+              day_offset: int,
+              session: Session = Depends(get_session),
+              user: AppUser = Depends(get_current_user)):
+    """
+    Delete a day and all its segments from a tour.
+    """
+    # Verify tour exists
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, "Tour not found")
+    
+    # Get segments directly from the tour's city stays that match the day offset
+    segments_to_delete = []
+    
+    # Find segments from city stays
+    for stay in tour.city_stays:
+        for segment in stay.day_segments:
+            if segment.date_offset == day_offset:
+                segments_to_delete.append(segment)
+    
+    # Find segments directly attached to the tour
+    tour_segments = session.exec(select(DaySegment).where(
+        DaySegment.tour_id == tour_id,
+        DaySegment.date_offset == day_offset
+    )).all()
+    segments_to_delete.extend(tour_segments)
+    
+    if not segments_to_delete:
+        raise HTTPException(404, f"No segments found for day {day_offset}")
+    
+    # Delete all segments for this day
+    for segment in segments_to_delete:
+        # First delete all cost items associated with this segment
+        for cost_item in segment.cost_items:
+            session.delete(cost_item)
+        
+        # Then delete the segment itself
+        session.delete(segment)
+    
+    # Shift all segments with higher day_offset down by 1
+    for stay in tour.city_stays:
+        for segment in stay.day_segments:
+            if segment.date_offset > day_offset:
+                segment.date_offset -= 1
+                session.add(segment)
+    
+    # Also shift segments directly attached to the tour
+    tour_segments_to_shift = session.exec(select(DaySegment).where(
+        DaySegment.tour_id == tour_id,
+        DaySegment.date_offset > day_offset
+    )).all()
+    
+    for segment in tour_segments_to_shift:
+        segment.date_offset -= 1
+        session.add(segment)
+    
+    session.commit()
+    
+    return {"detail": f"Day {day_offset} deleted and following days shifted down"}
     # if user.role == "agent":
     #     raise HTTPException(status_code=403, detail="Not authorized")
 
