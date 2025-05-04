@@ -94,33 +94,92 @@ function initDndInterface(container, tourData) {
         function handleDragEnd(event) {
             const { active, over } = event;
             
+            if (!over) {
+                setActiveId(null);
+                return;
+            }
+            
             if (active.id !== over.id) {
-                // Find the source and destination day
-                const sourceDay = days.find(day => 
-                    day.segments.some(segment => segment.id === active.id));
-                const destDay = days.find(day => 
-                    day.id === over.id.split('-')[0]);
+                // Parse the IDs to extract day and segment info
+                const activeIdParts = active.id.toString().split('-');
+                const overIdParts = over.id.toString().split('-');
+                
+                // Check if we're moving between days or within the same day
+                if (activeIdParts[0] === overIdParts[0]) {
+                    // CASE 1: Reordering within the same day
+                    const dayId = activeIdParts[0];
+                    const dayIndex = days.findIndex(day => day.id === dayId);
+                    
+                    if (dayIndex !== -1) {
+                        // Find the indices of the segments we're reordering
+                        const segments = [...days[dayIndex].segments];
+                        const oldIndex = segments.findIndex(segment => segment.id.toString() === activeIdParts[1]);
+                        const newIndex = segments.findIndex(segment => segment.id.toString() === overIdParts[1]);
+                        
+                        if (oldIndex !== -1 && newIndex !== -1) {
+                            // Use arrayMove from DndKit to reorder the array
+                            const reorderedSegments = arrayMove(segments, oldIndex, newIndex);
+                            
+                            // Create updated days array
+                            const updatedDays = [...days];
+                            updatedDays[dayIndex] = {
+                                ...updatedDays[dayIndex],
+                                segments: reorderedSegments
+                            };
+                            
+                            // Update state
+                            setDays(updatedDays);
+                            
+                            // Call API to update the segment order
+                            updateSegmentOrder(dayId, reorderedSegments.map(segment => segment.id));
+                        }
+                    }
+                } else {
+                    // CASE 2: Moving between days
+                    // Find the source and destination day
+                    const sourceDay = days.find(day => day.id === activeIdParts[0]);
+                    const destDay = days.find(day => day.id === overIdParts[0]);
 
-                if (sourceDay && destDay) {
-                    // Move the segment between days
-                    const updatedDays = [...days];
-                    const sourceIndex = updatedDays.findIndex(day => day.id === sourceDay.id);
-                    const destIndex = updatedDays.findIndex(day => day.id === destDay.id);
-                    
-                    // Find and remove the segment from source day
-                    const segmentIndex = updatedDays[sourceIndex].segments.findIndex(
-                        segment => segment.id === active.id
-                    );
-                    const [movedSegment] = updatedDays[sourceIndex].segments.splice(segmentIndex, 1);
-                    
-                    // Add the segment to destination day
-                    updatedDays[destIndex].segments.push(movedSegment);
-                    
-                    // Update state
-                    setDays(updatedDays);
-                    
-                    // Call API to update the segment position
-                    updateSegmentPosition(active.id, destDay.offset);
+                    if (sourceDay && destDay) {
+                        // Move the segment between days
+                        const updatedDays = [...days];
+                        const sourceIndex = updatedDays.findIndex(day => day.id === sourceDay.id);
+                        const destIndex = updatedDays.findIndex(day => day.id === destDay.id);
+                        
+                        // Find and remove the segment from source day
+                        const segmentIndex = updatedDays[sourceIndex].segments.findIndex(
+                            segment => segment.id.toString() === activeIdParts[1]
+                        );
+                        
+                        if (segmentIndex !== -1) {
+                            const [movedSegment] = updatedDays[sourceIndex].segments.splice(segmentIndex, 1);
+                            
+                            // Add the segment to destination day at the correct position
+                            // Either at the end or before the targeted segment
+                            const destSegmentId = overIdParts[1];
+                            const destSegmentIndex = updatedDays[destIndex].segments.findIndex(
+                                segment => segment.id.toString() === destSegmentId
+                            );
+                            
+                            if (destSegmentIndex !== -1) {
+                                // Insert before the target segment
+                                updatedDays[destIndex].segments.splice(destSegmentIndex, 0, movedSegment);
+                            } else {
+                                // Add to the end of the day
+                                updatedDays[destIndex].segments.push(movedSegment);
+                            }
+                            
+                            // Update state
+                            setDays(updatedDays);
+                            
+                            // Call API to update the segment position
+                            updateSegmentPosition(movedSegment.id, destDay.offset);
+                            
+                            // Update the segment order for both days
+                            updateSegmentOrder(sourceDay.id, updatedDays[sourceIndex].segments.map(segment => segment.id));
+                            updateSegmentOrder(destDay.id, updatedDays[destIndex].segments.map(segment => segment.id));
+                        }
+                    }
                 }
             }
             
@@ -185,9 +244,50 @@ function initDndInterface(container, tourData) {
 
     // DayColumn component
     const DayColumn = ({ day, activeId }) => {
+        const handleDeleteDay = () => {
+            if (confirm(`Are you sure you want to delete Day ${day.number}?`)) {
+                // Call the API to delete the day
+                fetch(`/api/tours/${tourId}/day/${day.offset}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to delete day');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Refresh the page to show updated days
+                    window.location.reload();
+                })
+                .catch(error => {
+                    console.error('Error deleting day:', error);
+                    alert('Error deleting day. Please try again.');
+                });
+            }
+        };
+
         return (
             <div className="day-column">
-                <h3>Day {day.number}</h3>
+                <div className="d-flex justify-content-between align-items-center">
+                    <h3>Day {day.number}</h3>
+                    <button 
+                        className="btn btn-sm btn-outline-danger delete-day-btn" 
+                        onClick={handleDeleteDay}
+                        title="Delete this day"
+                        aria-label="Delete Day"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="feather feather-trash-2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                        </svg>
+                    </button>
+                </div>
                 <SortableContext
                     items={day.segments.map(segment => `${day.id}-${segment.id}`)}
                     strategy={verticalListSortingStrategy}
@@ -295,6 +395,38 @@ function initDndInterface(container, tourData) {
         })
         .catch(error => {
             console.error('Error updating segment position:', error);
+        });
+    }
+    
+    // Function to update segment order within a day
+    function updateSegmentOrder(dayId, segmentIds) {
+        // Extract the day offset from the dayId (e.g., 'day-0' -> 0)
+        const dayOffset = parseInt(dayId.split('-')[1]);
+        
+        // Call the API to update segment order
+        fetch(`/api/tours/${tourId}/day/${dayOffset}/order`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                segment_ids: segmentIds
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to update segment order');
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Refresh cost data after successful update
+            if (typeof refreshCostData === 'function') {
+                refreshCostData();
+            }
+        })
+        .catch(error => {
+            console.error('Error updating segment order:', error);
         });
     }
 
