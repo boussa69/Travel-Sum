@@ -1,0 +1,144 @@
+1 · Organise your source data into “one-table-per-CSV”
+Table you already have	CSV file	Mandatory columns (exact headings)	Notes
+city	cities.csv	code,name_en	
+vehicle_type	vehicles.csv	name,pax_min,pax_max	You seeded these four rows; leave file empty or add luxury vans later.
+segment_template	segments.csv	origin_code,dest_code,km,duration_min	One row per common transfer (CAI→GIZA, LXR→ASW…).
+segment_vehicle_price	segment_prices.csv	origin_code,dest_code,vehicle_name,net_cost	System resolves codes → IDs.
+NEW attraction	attractions.csv	city_code,name_en,net_pp	One ticket = one record.
+NEW service_fee (guide, assistants, gov. fees…)	fees.csv	name_en,basis,net_cost	basis = per_group or per_person.
+NEW meal (boxed lunch, restaurant)	meals.csv	city_code,name_en,net_pp	
+
+(Add more sheets the same way—currency column is optional because MVP is fixed to €.)
+
+2 · Drop the files into Replit
+Click “Upload file” in the left sidebar and drag in all CSVs.
+
+They’ll appear at repo root (e.g., cities.csv).
+
+3 · One-off import script (app/bulk_load.py)
+python
+Copy
+Edit
+import csv, sys
+from sqlmodel import Session, select
+from app.database import engine
+from app.models import (
+    City, VehicleType, SegmentTemplate, SegmentVehiclePrice,
+    Attraction, CostItem
+)
+
+def city_lookup(session):
+    return {c.code: c.id for c in session.exec(select(City)).all()}
+
+def vehicle_lookup(session):
+    return {v.name: v.id for v in session.exec(select(VehicleType)).all()}
+
+def load_csv(file, fn):
+    with open(file, newline='', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        with Session(engine) as s:
+            fn(reader, s)
+            s.commit()
+
+def import_cities(rows, s):
+    for r in rows:
+        s.add(City(code=r['code'].strip(), name_en=r['name_en'].strip()))
+
+def import_segments(rows, s):
+    city_id = city_lookup(s)
+    for r in rows:
+        s.add(SegmentTemplate(
+            origin_id = city_id[r['origin_code']],
+            dest_id   = city_id[r['dest_code']],
+            km_distance = int(r['km']),
+            default_duration = int(r['duration_min'])
+        ))
+
+def import_segment_prices(rows, s):
+    city_id = city_lookup(s)
+    veh_id  = vehicle_lookup(s)
+    for r in rows:
+        tmpl = s.exec(
+            select(SegmentTemplate).where(
+                SegmentTemplate.origin_id==city_id[r['origin_code']],
+                SegmentTemplate.dest_id==city_id[r['dest_code']]
+            )
+        ).first()
+        s.add(SegmentVehiclePrice(
+            template_id = tmpl.id,
+            vehicle_id  = veh_id[r['vehicle_name']],
+            net_cost    = float(r['net_cost'])
+        ))
+
+def import_attractions(rows, s):
+    city_id = city_lookup(s)
+    for r in rows:
+        s.add(Attraction(
+            city_id=city_id[r['city_code']],
+            name_en=r['name_en'],
+            default_net=float(r['net_pp'])
+        ))
+
+def main():
+    loaders = {
+        'cities.csv': import_cities,
+        'segments.csv': import_segments,
+        'segment_prices.csv': import_segment_prices,
+        'attractions.csv': import_attractions,
+        # add other loaders here
+    }
+    for fn, loader in loaders.items():
+        try:
+            load_csv(fn, loader)
+            print(f"✓ {fn}")
+        except FileNotFoundError:
+            print(f"· {fn} not found — skipped")
+
+if __name__ == "__main__":
+    main()
+Save → Run once in the console:
+
+bash
+Copy
+Edit
+python app/bulk_load.py
+Console prints a tick ✓ for every file imported.
+
+4 · Protect existing data
+Loaders use codes/names → IDs so you can import in any order.
+
+If you re-run with updated CSVs, wrap inserts with ON CONFLICT DO UPDATE (SqlModel allows it) or simply DELETE FROM … before insert.
+
+5 · Future-friendly admin upload route (optional)
+When you’re ready for an in-app GUI:
+
+Create /admin/upload that accepts a CSV file via multipart.
+
+Pass file stream into the same loader functions.
+
+Protect with role == 'admin'.
+
+6 · Where these rows appear in the UI
+Data you just uploaded	Where an agent sees it
+Cities, segment templates, vehicle prices	“Add Transfer” modal now auto-lists every origin→dest pair and shows net € once city/pax count picked.
+Attractions	“+ Add Sight” modal search box (City filtered).
+Service fees & meals	Same modal under “Services” & “Meals”.
+
+No code change needed on calculation side—the planner is already reading cost_item rows.
+
+Quick sanity check after load
+bash
+Copy
+Edit
+curl -s http://localhost:8000/api/cities | jq     # should list all cities
+curl -s http://localhost:8000/api/segment-templates | jq
+If the new data shows, the import worked.
+
+That’s it — bulk data in with two commands:
+
+bash
+Copy
+Edit
+# 1. Upload CSVs in Replit file pane
+python app/bulk_load.py
+Let me know when the import is complete (or if error messages pop up), and we’ll wire the new pick-lists into the React modals next.

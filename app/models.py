@@ -199,3 +199,31 @@ class CostItem(SQLModel, table=True):
     override_flag: bool = False
 
     segment: DaySegment = Relationship(back_populates="cost_items")
+
+
+# ── Catalog tables for bulk loading ───────────────────────────────────────────────
+class Attraction(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    city_id: int = Field(foreign_key="city.id")
+    name_en: str
+    default_net: float                             # Net cost per person
+    duration: Optional[int] = 120                  # Default duration in minutes
+
+    city: City = Relationship()
+
+
+class ServiceFee(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name_en: str
+    basis: str                                     # per_person | per_group
+    default_net: float
+
+
+class Meal(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    city_id: int = Field(foreign_key="city.id")
+    name_en: str                                   # e.g., "Lunch at Local Restaurant"
+    meal_type: Optional[str] = None               # Breakfast, Lunch, Dinner, etc.
+    default_net: float                             # Net cost per person
+
+    city: City = Relationship()

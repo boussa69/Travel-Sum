@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from typing import List, Dict, Any, Optional
 
 from ..database import get_session
-from ..models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser
+from ..models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, Attraction, Meal, ServiceFee
 from ..auth import get_current_user
 
 router = APIRouter(
