@@ -15,11 +15,11 @@ from ..models import AppUser
 from ..auth import get_current_user
 from ..bulk_load import (
     import_cities, import_vehicles, import_segments, import_segment_prices,
-    import_attractions, import_service_fees, import_meals
+    import_attractions, import_service_fees, import_meals, import_accommodations
 )
 from ..schemas import (
     CityImport, VehicleImport, SegmentImport, SegmentPriceImport, 
-    AttractionImport, MealImport, ServiceFeeImport,
+    AttractionImport, MealImport, ServiceFeeImport, AccommodationImport,
     ValidationError, ValidationResponse, CSVImportModel
 )
 
@@ -43,7 +43,8 @@ sample_templates = {
     "segment_prices": "origin_code,dest_code,vehicle_name,net_cost\nCAI,LXR,Sedan,280\nCAI,LXR,Minivan,340",
     "attractions": "city_code,name_en,net_pp,duration\nCAI,Pyramids of Giza Tour,35,240\nLXR,Karnak Temple,18,120",
     "meals": "city_code,name_en,meal_type,net_pp\nCAI,Breakfast at Nile View Hotel,Breakfast,15\nLXR,Traditional Dinner with Folk Show,Dinner,30",
-    "service_fees": "name_en,basis,net_cost\nTour Guide (Full Day),per_group,120\nVisa Processing Fee,per_person,25"
+    "service_fees": "name_en,basis,net_cost\nTour Guide (Full Day),per_group,120\nVisa Processing Fee,per_person,25",
+    "accommodations": "city_code,name_en,category,net_per_room,breakfast_included\nCAI,Grand Nile Tower,5-star,120,true\nLXR,Hilton Luxor Resort & Spa,5-star,150,true"
 }
 
 @router.get("/sample/{file_type}")
@@ -87,6 +88,7 @@ IMPORT_MODEL_MAPPING = {
     import_attractions: AttractionImport,
     import_meals: MealImport,
     import_service_fees: ServiceFeeImport,
+    import_accommodations: AccommodationImport,
 }
 
 def validate_csv_data(rows: List[Dict[str, Any]], model_class: Type[CSVImportModel]) -> ValidationResponse:
@@ -240,6 +242,8 @@ def get_expected_headers(import_function):
         return ["city_code", "name_en", "meal_type", "net_pp"]
     elif import_function == import_service_fees:
         return ["name_en", "basis", "net_cost"]
+    elif import_function == import_accommodations:
+        return ["city_code", "name_en", "category", "net_per_room", "breakfast_included"]
     else:
         return []
 

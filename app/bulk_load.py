@@ -296,6 +296,7 @@ def main():
         'attractions.csv': import_attractions,
         'service_fees.csv': import_service_fees,
         'meals.csv': import_meals,
+        'accommodations.csv': import_accommodations,
     }
     
     success_count = 0
