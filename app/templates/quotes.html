@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Transportation Quote - TravelSum</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3"></div>
+    
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map me-2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                TravelSum
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/quotes">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-file-plus me-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            Create New Quote
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/tours">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar me-1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            Tours & Day Planner
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/data-upload">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-database me-1"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                            Data Management
+                        </a>
+                    </li>
+                </ul>
+                <!-- Theme Switcher -->
+                <div class="theme-switch-wrapper">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="themeSwitch">
+                        <label class="form-check-label" for="themeSwitch">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-sun theme-icon-light"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-moon theme-icon-dark"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Create Transportation Quote</h1>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Create Quote Form -->
+                <div class="card mb-4" id="createQuoteSection">
+                    <div class="card-header">
+                        <h5 class="mb-0">New Quote Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="createQuoteForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="customerName" class="form-label">Customer Name</label>
+                                    <input type="text" class="form-control" id="customerName" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="paxCount" class="form-label">Number of Passengers</label>
+                                    <input type="number" class="form-control" id="paxCount" min="1" value="2" required>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="travelDate" class="form-label">Travel Date</label>
+                                    <input type="date" class="form-control" id="travelDate" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="vehicleType" class="form-label">Vehicle Type</label>
+                                    <select class="form-select" id="vehicleType" required>
+                                        {% for vehicle in vehicles %}
+                                        <option value="{{ vehicle.id }}" data-min="{{ vehicle.pax_min }}" data-max="{{ vehicle.pax_max }}">{{ vehicle.name }} ({{ vehicle.pax_min }}-{{ vehicle.pax_max }} pax)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="originCity" class="form-label">Origin City</label>
+                                    <select class="form-select" id="originCity" required>
+                                        <option value="" selected disabled>Select origin city</option>
+                                        {% for city in cities %}
+                                        <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="destinationCity" class="form-label">Destination City</label>
+                                    <select class="form-select" id="destinationCity" required>
+                                        <option value="" selected disabled>Select destination city</option>
+                                        {% for city in cities %}
+                                        <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">Notes</label>
+                                <textarea class="form-control" id="notes" rows="3"></textarea>
+                            </div>
+                            
+                            <div class="alert alert-primary mb-3 quote-price-alert" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-0">Quote Summary</h5>
+                                        <p class="mb-0">Transport from <span id="summaryOrigin"></span> to <span id="summaryDestination"></span></p>
+                                        <p class="mb-0">Distance: <span id="summaryDistance"></span> | Duration: <span id="summaryDuration"></span></p>
+                                    </div>
+                                    <div class="text-end">
+                                        <h5 class="mb-0">Total Price: <span id="summaryPrice"></span></h5>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">Create Quote</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <!-- Recent Quotes -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Recent Quotes</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="recentQuotes">
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quote Details Modal -->
+    <div class="modal fade" id="quoteDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Quote Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="quoteDetailsContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <a href="#" class="btn btn-primary" id="quoteExportPdfBtn">Export PDF</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="bg-dark py-4 mt-auto border-top">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0 text-muted">TravelSum &copy; 2025</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0 text-muted">Smart tour planning and pricing for travel professionals</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Initialize Feather Icons -->
+    <script>
+        feather.replace();
+    </script>
+    
+    <!-- App Scripts -->
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/quotes.js"></script>
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/theme.js"></script>
+    
+    <script>
+        // Initialize date picker with today's date
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            const formattedDate = today.toISOString().substr(0, 10);
+            document.getElementById('travelDate').value = formattedDate;
+            
+            // Load recent quotes
+            loadRecentQuotes();
+            
+            // Add event listeners to form fields
+            const originCity = document.getElementById('originCity');
+            const destinationCity = document.getElementById('destinationCity');
+            const vehicleType = document.getElementById('vehicleType');
+            const paxCount = document.getElementById('paxCount');
+            
+            [originCity, destinationCity, vehicleType, paxCount].forEach(field => {
+                field.addEventListener('change', updateQuotePrice);
+            });
+            
+            // Form submission
+            document.getElementById('createQuoteForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                createQuote();
+            });
+        });
+        
+        function loadRecentQuotes() {
+            const recentQuotesDiv = document.getElementById('recentQuotes');
+            
+            fetch('/api/quotes')
+                .then(response => response.json())
+                .then(quotes => {
+                    if (quotes.length === 0) {
+                        recentQuotesDiv.innerHTML = '<div class="alert alert-info">No quotes found. Create your first quote using the form.</div>';
+                        return;
+                    }
+                    
+                    // Sort by creation date (newest first)
+                    quotes.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                    
+                    // Show only the 5 most recent quotes
+                    const recentQuotes = quotes.slice(0, 5);
+                    
+                    let html = '';
+                    recentQuotes.forEach(quote => {
+                        let origin = '';
+                        let destination = '';
+                        
+                        if (quote.segments && quote.segments.length > 0) {
+                            const segment = quote.segments[0];
+                            // Fetch city names (this would be better to include in the API response)
+                            origin = getCityNameById(segment.origin_id);
+                            destination = getCityNameById(segment.dest_id);
+                        }
+                        
+                        html += `
+                            <div class="quote-item mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6>${quote.customer_name}</h6>
+                                        <small>${origin} to ${destination}</small><br>
+                                        <small>Date: ${formatDisplayDate(quote.travel_date)}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-${getStatusColor(quote.status)}">${quote.status}</span>
+                                        <div class="mt-1">
+                                            <a href="#" class="btn btn-sm btn-outline-primary" onclick="viewQuoteDetails(${quote.id}); return false;">View</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                        `;
+                    });
+                    
+                    recentQuotesDiv.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error loading quotes:', error);
+                    recentQuotesDiv.innerHTML = '<div class="alert alert-danger">Error loading quotes. Please try again later.</div>';
+                });
+        }
+        
+        function getCityNameById(cityId) {
+            // This would ideally be populated from the server
+            const citySelect = document.getElementById('originCity');
+            const option = Array.from(citySelect.options).find(opt => opt.value == cityId);
+            return option ? option.text : 'Unknown City';
+        }
+        
+        function getStatusColor(status) {
+            switch (status) {
+                case 'pending': return 'warning';
+                case 'confirmed': return 'success';
+                case 'cancelled': return 'danger';
+                default: return 'secondary';
+            }
+        }
+        
+        function updateQuotePrice() {
+            const originId = document.getElementById('originCity').value;
+            const destId = document.getElementById('destinationCity').value;
+            const vehicleId = document.getElementById('vehicleType').value;
+            const paxCount = document.getElementById('paxCount').value;
+            
+            if (!originId || !destId || !vehicleId) {
+                document.querySelector('.quote-price-alert').style.display = 'none';
+                return;
+            }
+            
+            // In a real implementation, this would query the API to get the correct template based on origin/destination
+            // For now, let's use a simplified approach
+            fetch(`/api/segment_templates?origin_id=${originId}&dest_id=${destId}`)
+                .then(response => response.json())
+                .then(templates => {
+                    if (templates.length === 0) {
+                        showToast('No route available', 'No route template found for the selected cities.', 'warning');
+                        document.querySelector('.quote-price-alert').style.display = 'none';
+                        return;
+                    }
+                    
+                    const template = templates[0]; // Take the first matching template
+                    
+                    // Now get the price for this template and vehicle
+                    fetch(`/api/segment_prices?template_id=${template.id}&vehicle_id=${vehicleId}`)
+                        .then(response => response.json())
+                        .then(prices => {
+                            if (prices.length === 0) {
+                                showToast('No price available', 'No price found for the selected route and vehicle.', 'warning');
+                                document.querySelector('.quote-price-alert').style.display = 'none';
+                                return;
+                            }
+                            
+                            const price = prices[0];
+                            document.getElementById('summaryOrigin').textContent = getCityNameById(originId);
+                            document.getElementById('summaryDestination').textContent = getCityNameById(destId);
+                            document.getElementById('summaryDistance').textContent = `${template.km_distance} km`;
+                            document.getElementById('summaryDuration').textContent = formatDuration(template.default_duration);
+                            document.getElementById('summaryPrice').textContent = formatPrice(price.net_cost);
+                            document.querySelector('.quote-price-alert').style.display = 'block';
+                        })
+                        .catch(error => {
+                            console.error('Error fetching price:', error);
+                            showToast('Error', 'Could not retrieve price information.', 'danger');
+                        });
+                })
+                .catch(error => {
+                    console.error('Error fetching templates:', error);
+                    showToast('Error', 'Could not retrieve route information.', 'danger');
+                });
+        }
+        
+        function formatDuration(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            return `${hours}h ${mins}m`;
+        }
+        
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(price);
+        }
+        
+        function formatDisplayDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+        
+        function createQuote() {
+            const customerName = document.getElementById('customerName').value;
+            const paxCount = parseInt(document.getElementById('paxCount').value);
+            const travelDate = document.getElementById('travelDate').value;
+            const notes = document.getElementById('notes').value;
+            const originId = parseInt(document.getElementById('originCity').value);
+            const destId = parseInt(document.getElementById('destinationCity').value);
+            const vehicleId = parseInt(document.getElementById('vehicleType').value);
+            
+            // Show loading overlay
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            
+            // Create quote data
+            const quoteData = {
+                customer_name: customerName,
+                pax_count: paxCount,
+                travel_date: travelDate,
+                notes: notes,
+                segments: [
+                    {
+                        origin_id: originId,
+                        dest_id: destId,
+                        vehicle_id: vehicleId,
+                        sequence: 1
+                    }
+                ]
+            };
+            
+            // Send request to create quote
+            fetch('/api/quotes/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(quoteData)
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Server responded with an error');
+                    }
+                    return response.json();
+                })
+                .then(quote => {
+                    // Hide loading overlay
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    
+                    // Show success message
+                    showToast('Success', 'Quote created successfully!', 'success');
+                    
+                    // Clear form
+                    document.getElementById('customerName').value = '';
+                    document.getElementById('notes').value = '';
+                    document.querySelector('.quote-price-alert').style.display = 'none';
+                    
+                    // Reload recent quotes
+                    loadRecentQuotes();
+                    
+                    // Show quote details
+                    viewQuoteDetails(quote.id);
+                })
+                .catch(error => {
+                    console.error('Error creating quote:', error);
+                    
+                    // Hide loading overlay
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    
+                    // Show error message
+                    showToast('Error', 'Failed to create quote. Please try again.', 'danger');
+                });
+        }
+        
+        function viewQuoteDetails(quoteId) {
+            // Show loading overlay
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            
+            // Fetch quote details
+            fetch(`/api/quotes/${quoteId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Server responded with an error');
+                    }
+                    return response.json();
+                })
+                .then(quote => {
+                    // Hide loading overlay
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    
+                    // Build segments HTML
+                    let segmentsHtml = '';
+                    if (quote.segments && quote.segments.length > 0) {
+                        segmentsHtml = quote.segments.map(segment => {
+                            const origin = getCityNameById(segment.origin_id);
+                            const destination = getCityNameById(segment.dest_id);
+                            const vehicle = getVehicleNameById(segment.vehicle_id);
+                            
+                            return `
+                                <div class="segment-item mb-3 p-3 border rounded">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <h6>${origin} to ${destination}</h6>
+                                            <div class="text-muted">
+                                                Vehicle: ${vehicle} |
+                                                Distance: ${segment.km_distance} km |
+                                                Duration: ${formatDuration(segment.duration)}
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 text-md-end">
+                                            <h6>${formatPrice(segment.price)}</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    } else {
+                        segmentsHtml = '<div class="alert alert-warning">No segments found for this quote</div>';
+                    }
+                    
+                    // Update modal content
+                    document.getElementById('quoteDetailsContent').innerHTML = `
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h5>${quote.customer_name}</h5>
+                                <div>Passengers: ${quote.pax_count}</div>
+                                <div>Travel Date: ${formatDisplayDate(quote.travel_date)}</div>
+                                <div>Status: <span class="badge bg-${getStatusColor(quote.status)}">${quote.status}</span></div>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <h5>Total: ${formatPrice(quote.total_price)}</h5>
+                                <div>Created: ${formatDisplayDate(quote.created_at)}</div>
+                                <div>Updated: ${formatDisplayDate(quote.updated_at)}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h5>Notes</h5>
+                                <p>${quote.notes || 'No notes'}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <h5>Segments</h5>
+                                ${segmentsHtml}
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Update PDF export button URL
+                    document.getElementById('quoteExportPdfBtn').href = `/api/quotes/${quoteId}/pdf`;
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('quoteDetailsModal'));
+                    modal.show();
+                })
+                .catch(error => {
+                    console.error('Error fetching quote details:', error);
+                    
+                    // Hide loading overlay
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    
+                    // Show error message
+                    showToast('Error', 'Failed to load quote details. Please try again.', 'danger');
+                });
+        }
+        
+        function getVehicleNameById(vehicleId) {
+            // This would ideally be populated from the server
+            const vehicleSelect = document.getElementById('vehicleType');
+            const option = Array.from(vehicleSelect.options).find(opt => opt.value == vehicleId);
+            return option ? option.text.split(' (')[0] : 'Unknown Vehicle';
+        }
+        
+        function showToast(title, message, type = 'primary') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toastId = 'toast-' + Date.now();
+            const toastHTML = `
+                <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="toast-header bg-${type} text-white">
+                        <strong class="me-auto">${title}</strong>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                </div>
+            `;
+            
+            toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+            const toastElement = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 5000 });
+            toast.show();
+            
+            // Remove toast from DOM after it's hidden
+            toastElement.addEventListener('hidden.bs.toast', function() {
+                toastElement.remove();
+            });
+        }
+    </script>
+</body>
+</html>

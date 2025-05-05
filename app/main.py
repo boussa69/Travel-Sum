@@ -11,7 +11,7 @@ import logging
 from .database import init_db, get_session
 from .seed import run as seed_run
 from .routes import router
-from .models import AppUser, Tour
+from .models import AppUser, Tour, City, VehicleType, SegmentTemplate
 from .auth import create_token, get_current_user
 
 # Configure logging
@@ -42,6 +42,25 @@ async def root(request: Request):
 async def tours_page(request: Request, session: Session = Depends(get_session)):
     tours = session.exec(select(Tour)).all()
     return templates.TemplateResponse("tours.html", {"request": request, "tours": tours})
+
+@app.get("/quotes", response_class=HTMLResponse)
+async def quotes_page(request: Request, session: Session = Depends(get_session)):
+    # Get cities and vehicles for the quote creation form
+    cities = session.exec(select(City)).all()
+    vehicles = session.exec(select(VehicleType)).all()
+    
+    # Get all segment templates for transportation options
+    segment_templates = session.exec(select(SegmentTemplate)).all()
+    
+    return templates.TemplateResponse(
+        "quotes.html", 
+        {
+            "request": request,
+            "cities": cities,
+            "vehicles": vehicles,
+            "segment_templates": segment_templates
+        }
+    )
 
 @app.get("/data-upload", response_class=HTMLResponse)
 async def data_upload_page(request: Request):
