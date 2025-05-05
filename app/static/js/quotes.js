@@ -59,20 +59,29 @@ async function loadVehicleTypes() {
  * @param {Array} cities - Array of city objects
  */
 function populateCitySelects(cities) {
-    const originSelects = document.querySelectorAll('.origin-select');
-    const destSelects = document.querySelectorAll('.dest-select');
-    
-    const cityOptions = cities.map(city => 
-        `<option value="${city.id}">${city.name_en} (${city.code})</option>`
-    ).join('');
-    
-    originSelects.forEach(select => {
-        select.innerHTML = '<option value="">Select origin city</option>' + cityOptions;
-    });
-    
-    destSelects.forEach(select => {
-        select.innerHTML = '<option value="">Select destination city</option>' + cityOptions;
-    });
+    try {
+        const originSelects = document.querySelectorAll('.origin-select');
+        const destSelects = document.querySelectorAll('.dest-select');
+        
+        if (!originSelects || !destSelects) {
+            console.log('City select elements not found, skipping population');
+            return;
+        }
+        
+        const cityOptions = cities.map(city => 
+            `<option value="${city.id}">${city.name_en} (${city.code})</option>`
+        ).join('');
+        
+        originSelects.forEach(select => {
+            select.innerHTML = '<option value="">Select origin city</option>' + cityOptions;
+        });
+        
+        destSelects.forEach(select => {
+            select.innerHTML = '<option value="">Select destination city</option>' + cityOptions;
+        });
+    } catch (error) {
+        console.error('Error populating city selects:', error);
+    }
 }
 
 /**
@@ -80,23 +89,38 @@ function populateCitySelects(cities) {
  * @param {Array} vehicles - Array of vehicle objects
  */
 function populateVehicleSelects(vehicles) {
-    const vehicleSelects = document.querySelectorAll('.vehicle-select');
-    
-    const vehicleOptions = vehicles.map(vehicle => 
-        `<option value="${vehicle.id}">${vehicle.name} (${vehicle.pax_min}-${vehicle.pax_max} pax)</option>`
-    ).join('');
-    
-    vehicleSelects.forEach(select => {
-        select.innerHTML = '<option value="">Select vehicle type</option>' + vehicleOptions;
-    });
+    try {
+        const vehicleSelects = document.querySelectorAll('.vehicle-select');
+        
+        if (!vehicleSelects) {
+            console.log('Vehicle select elements not found, skipping population');
+            return;
+        }
+        
+        const vehicleOptions = vehicles.map(vehicle => 
+            `<option value="${vehicle.id}">${vehicle.name} (${vehicle.pax_min}-${vehicle.pax_max} pax)</option>`
+        ).join('');
+        
+        vehicleSelects.forEach(select => {
+            select.innerHTML = '<option value="">Select vehicle type</option>' + vehicleOptions;
+        });
+    } catch (error) {
+        console.error('Error populating vehicle selects:', error);
+    }
 }
 
 /**
  * Add a new segment to the quote form
  */
 function addSegment() {
-    const segmentsContainer = document.getElementById('segmentsContainer');
-    const segmentCount = segmentsContainer.querySelectorAll('.segment-card').length;
+    try {
+        const segmentsContainer = document.getElementById('segmentsContainer');
+        if (!segmentsContainer) {
+            console.error('Segments container not found');
+            return;
+        }
+        
+        const segmentCount = segmentsContainer.querySelectorAll('.segment-card').length || 0;
     
     // Create a new segment card
     const segmentCard = document.createElement('div');
@@ -214,6 +238,9 @@ function addSegment() {
     originSelect.addEventListener('change', updatePricePreview);
     destSelect.addEventListener('change', updatePricePreview);
     vehicleSelect.addEventListener('change', updatePricePreview);
+    } catch (error) {
+        console.error('Error adding segment:', error);
+    }
 }
 
 /**
@@ -221,17 +248,28 @@ function addSegment() {
  * @param {HTMLElement} button - The close button element
  */
 function removeSegment(button) {
-    const segmentCard = button.closest('.segment-card');
-    const segmentsContainer = document.getElementById('segmentsContainer');
-    
-    segmentsContainer.removeChild(segmentCard);
-    
-    // Update sequence numbers
-    const segments = segmentsContainer.querySelectorAll('.segment-card');
-    segments.forEach((segment, index) => {
-        segment.querySelector('h5').textContent = `Segment ${index + 1}`;
-        segment.querySelector('.segment-sequence').value = index;
-    });
+    try {
+        const segmentCard = button.closest('.segment-card');
+        const segmentsContainer = document.getElementById('segmentsContainer');
+        
+        if (!segmentCard || !segmentsContainer) {
+            console.error('Cannot remove segment: missing elements');
+            return;
+        }
+        
+        segmentsContainer.removeChild(segmentCard);
+        
+        // Update sequence numbers
+        const segments = segmentsContainer.querySelectorAll('.segment-card');
+        if (segments) {
+            segments.forEach((segment, index) => {
+                segment.querySelector('h5').textContent = `Segment ${index + 1}`;
+                segment.querySelector('.segment-sequence').value = index;
+            });
+        }
+    } catch (error) {
+        console.error('Error removing segment:', error);
+    }
 }
 
 /**
@@ -623,22 +661,37 @@ async function deleteQuote(quoteId) {
 
 // Initialize the app
 document.addEventListener('DOMContentLoaded', () => {
-    loadCities();
-    loadVehicleTypes();
-    loadQuotes();
+    // Check if we're on the quotes page by looking for key elements
+    const quoteForm = document.getElementById('quoteForm');
+    const addSegmentBtn = document.getElementById('addSegmentBtn');
     
-    // Add the first segment to the form
-    addSegment();
+    // Only run the quotes.js initialization if we're on the quotes page
+    if (quoteForm && addSegmentBtn) {
+        console.log('Quotes page detected, initializing quotes.js');
+        
+        // Load data from API
+        loadCities();
+        loadVehicleTypes();
+        loadQuotes();
+        
+        // Add the first segment to the form
+        addSegment();
+        
+        // Set up the add segment button
+        addSegmentBtn.addEventListener('click', addSegment);
+        
+        // Set up form submission
+        quoteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitQuoteForm();
+        });
+    } else {
+        console.log('Not on quotes page, skipping quotes.js initialization');
+    }
     
-    // Set up the add segment button
-    document.getElementById('addSegmentBtn').addEventListener('click', addSegment);
-    
-    // Set up form submission
-    document.getElementById('quoteForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        submitQuoteForm();
-    });
-    
-    // Set today as the default travel date
-    document.getElementById('travelDate').value = formatDate(new Date());
+    // Set today as the default travel date if the element exists
+    const travelDateEl = document.getElementById('travelDate');
+    if (travelDateEl) {
+        travelDateEl.value = formatDate(new Date());
+    }
 });
