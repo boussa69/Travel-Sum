@@ -11,12 +11,16 @@ function initApp() {
     // Do not call setupThemeSwitcher() here to avoid conflicts
     
     // Initialize Bootstrap tooltips if they exist
-    const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-    if (tooltipElements && tooltipElements.length > 0) {
-        const tooltipTriggerList = [].slice.call(tooltipElements);
-        tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
+    try {
+        const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        if (tooltipElements && tooltipElements.length > 0) {
+            const tooltipTriggerList = [].slice.call(tooltipElements);
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        }
+    } catch (error) {
+        console.log('No tooltip elements found on this page');
     }
 }
 
