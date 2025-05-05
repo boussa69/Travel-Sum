@@ -16,9 +16,17 @@
     <script src="https://unpkg.com/react-dom@17/umd/react-dom.production.min.js"></script>
     
     <!-- @dnd-kit libraries -->
-    <script src="https://unpkg.com/@dnd-kit/core@6.0.8/dist/core.umd.js"></script>
-    <script src="https://unpkg.com/@dnd-kit/sortable@7.0.2/dist/sortable.umd.js"></script>
-    <script src="https://unpkg.com/@dnd-kit/modifiers@6.0.1/dist/modifiers.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@dnd-kit/core@6.0.8/dist/core.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@dnd-kit/sortable@7.0.2/dist/sortable.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@dnd-kit/modifiers@6.0.1/dist/modifiers.umd.js"></script>
+    
+    <!-- Initialize DndKit global object -->
+    <script>
+        // Create a unified DndKit object from the separate modules
+        window.DndKit = DndKitCore;
+        window.DndKit.sortable = DndKitSortable;
+        window.DndKit.modifiers = DndKitModifiers;
+    </script>
     
     <!-- Leaflet Map Libraries -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
