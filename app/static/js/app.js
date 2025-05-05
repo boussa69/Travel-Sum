@@ -10,11 +10,14 @@ function initApp() {
     // NOTE: Theme switcher is now handled by theme.js
     // Do not call setupThemeSwitcher() here to avoid conflicts
     
-    // Initialize Bootstrap tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
+    // Initialize Bootstrap tooltips if they exist
+    const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    if (tooltipElements && tooltipElements.length > 0) {
+        const tooltipTriggerList = [].slice.call(tooltipElements);
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    }
 }
 
 /**
