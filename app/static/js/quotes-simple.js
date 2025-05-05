@@ -182,13 +182,24 @@ function getVehicleNameById(vehicleId) {
 
 // Update the price preview
 async function updateQuotePrice() {
-    const originId = document.getElementById('originCity').value;
-    const destId = document.getElementById('destinationCity').value;
-    const vehicleId = document.getElementById('vehicleType').value;
-    const paxCount = document.getElementById('paxCount').value;
+    const originCity = document.getElementById('originCity');
+    const destCity = document.getElementById('destinationCity');
+    const vehicleType = document.getElementById('vehicleType');
+    const paxCount = document.getElementById('paxCount');
+    const priceAlert = document.querySelector('.quote-price-alert');
+    
+    // Check if all elements exist
+    if (!originCity || !destCity || !vehicleType || !paxCount || !priceAlert) {
+        console.warn('One or more required form elements not found');
+        return;
+    }
+    
+    const originId = originCity.value;
+    const destId = destCity.value;
+    const vehicleId = vehicleType.value;
     
     if (!originId || !destId || !vehicleId) {
-        document.querySelector('.quote-price-alert').style.display = 'none';
+        priceAlert.style.display = 'none';
         return;
     }
     
@@ -246,13 +257,31 @@ async function updateQuotePrice() {
 // Create a new quote
 async function createQuote() {
     try {
-        const customerName = document.getElementById('customerName').value;
-        const paxCount = parseInt(document.getElementById('paxCount').value);
-        const travelDate = document.getElementById('travelDate').value;
-        const notes = document.getElementById('notes').value;
-        const originId = parseInt(document.getElementById('originCity').value);
-        const destId = parseInt(document.getElementById('destinationCity').value);
-        const vehicleId = parseInt(document.getElementById('vehicleType').value);
+        // Get form elements
+        const customerNameEl = document.getElementById('customerName');
+        const paxCountEl = document.getElementById('paxCount');
+        const travelDateEl = document.getElementById('travelDate');
+        const notesEl = document.getElementById('notes');
+        const originCityEl = document.getElementById('originCity');
+        const destCityEl = document.getElementById('destinationCity');
+        const vehicleTypeEl = document.getElementById('vehicleType');
+        const priceAlertEl = document.querySelector('.quote-price-alert');
+        
+        // Check if required elements exist
+        if (!customerNameEl || !paxCountEl || !travelDateEl || !originCityEl || !destCityEl || !vehicleTypeEl) {
+            console.error('Required form elements missing');
+            showToast('Error', 'Form elements not found', 'danger');
+            return;
+        }
+        
+        // Get values from form elements
+        const customerName = customerNameEl.value;
+        const paxCount = parseInt(paxCountEl.value);
+        const travelDate = travelDateEl.value;
+        const notes = notesEl ? notesEl.value : '';
+        const originId = parseInt(originCityEl.value);
+        const destId = parseInt(destCityEl.value);
+        const vehicleId = parseInt(vehicleTypeEl.value);
         
         // Validation
         if (!customerName || !paxCount || !travelDate || !originId || !destId || !vehicleId) {
@@ -340,6 +369,17 @@ async function viewQuoteDetails(quoteId) {
         // Hide loading overlay
         hideLoading();
         
+        // Check if modal and content elements exist
+        const quoteDetailsContent = document.getElementById('quoteDetailsContent');
+        const quoteDetailsModal = document.getElementById('quoteDetailsModal');
+        const exportPdfBtn = document.getElementById('quoteExportPdfBtn');
+        
+        if (!quoteDetailsContent || !quoteDetailsModal) {
+            console.error('Quote details modal elements not found');
+            showToast('Error', 'Could not display quote details modal', 'danger');
+            return;
+        }
+        
         // Build segments HTML
         let segmentsHtml = '';
         if (quote.segments && quote.segments.length > 0) {
@@ -371,7 +411,7 @@ async function viewQuoteDetails(quoteId) {
         }
         
         // Update modal content
-        document.getElementById('quoteDetailsContent').innerHTML = `
+        quoteDetailsContent.innerHTML = `
             <div class="row mb-4">
                 <div class="col-md-6">
                     <h5>${quote.customer_name}</h5>
@@ -401,11 +441,13 @@ async function viewQuoteDetails(quoteId) {
             </div>
         `;
         
-        // Update PDF export button URL
-        document.getElementById('quoteExportPdfBtn').href = `/api/quotes/${quoteId}/pdf`;
+        // Update PDF export button URL if it exists
+        if (exportPdfBtn) {
+            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf`;
+        }
         
         // Show modal
-        const modal = new bootstrap.Modal(document.getElementById('quoteDetailsModal'));
+        const modal = new bootstrap.Modal(quoteDetailsModal);
         modal.show();
         
     } catch (error) {
@@ -421,15 +463,18 @@ async function viewQuoteDetails(quoteId) {
 
 // Initialize when the DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize date picker with today's date
-    const today = new Date();
-    const formattedDate = today.toISOString().substr(0, 10);
-    document.getElementById('travelDate').value = formattedDate;
+    // Initialize date picker with today's date if it exists
+    const travelDateInput = document.getElementById('travelDate');
+    if (travelDateInput) {
+        const today = new Date();
+        const formattedDate = today.toISOString().substr(0, 10);
+        travelDateInput.value = formattedDate;
+    }
     
     // Load recent quotes
     loadRecentQuotes();
     
-    // Add event listeners to form fields
+    // Add event listeners to form fields if they exist
     const originCity = document.getElementById('originCity');
     const destinationCity = document.getElementById('destinationCity');
     const vehicleType = document.getElementById('vehicleType');
@@ -441,7 +486,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Form submission
+    // Form submission if the form exists
     const createQuoteForm = document.getElementById('createQuoteForm');
     if (createQuoteForm) {
         createQuoteForm.addEventListener('submit', function(e) {
@@ -449,4 +494,7 @@ document.addEventListener('DOMContentLoaded', function() {
             createQuote();
         });
     }
+    
+    // Log successful initialization
+    console.log('Quotes functionality initialized successfully');
 });
