@@ -9,7 +9,7 @@ from .models import (
     City, VehicleType, SegmentTemplate, SegmentVehiclePrice,
     Quote, QuoteSegment, CityRead, VehicleTypeRead,
     SegmentTemplateRead, SegmentVehiclePriceRead,
-    QuoteCreate, QuoteRead, QuoteUpdate
+    QuoteCreate, QuoteRead, QuoteUpdate, QuoteSegmentCreate
 )
 
 router = APIRouter()
@@ -190,3 +190,59 @@ def delete_quote(quote_id: int, session: Session = Depends(get_session)):
     session.commit()
     
     return {"ok": True, "message": "Quote deleted successfully"}
+
+@router.post("/quotes/{quote_id}/segments/", response_model=QuoteRead)
+def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Session = Depends(get_session)):
+    # Check if quote exists
+    quote = session.get(Quote, quote_id)
+    if not quote:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    
+    # Find the segment template
+    template_query = select(SegmentTemplate).where(
+        SegmentTemplate.origin_id == segment.origin_id,
+        SegmentTemplate.dest_id == segment.dest_id
+    )
+    template = session.exec(template_query).first()
+    
+    if not template:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No segment template found for origin_id={segment.origin_id} and dest_id={segment.dest_id}"
+        )
+    
+    # Find the price for the template and vehicle
+    price_query = select(SegmentVehiclePrice).where(
+        SegmentVehiclePrice.template_id == template.id,
+        SegmentVehiclePrice.vehicle_id == segment.vehicle_id
+    )
+    price_item = session.exec(price_query).first()
+    
+    if not price_item:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No price found for template_id={template.id} and vehicle_id={segment.vehicle_id}"
+        )
+    
+    # Create the new segment
+    new_segment = QuoteSegment(
+        quote_id=quote_id,
+        origin_id=segment.origin_id,
+        dest_id=segment.dest_id,
+        vehicle_id=segment.vehicle_id,
+        price=price_item.net_cost,
+        km_distance=template.km_distance,
+        duration=template.default_duration,
+        sequence=segment.sequence
+    )
+    
+    session.add(new_segment)
+    
+    # Update total price
+    quote.total_price += price_item.net_cost
+    quote.updated_at = datetime.now()
+    
+    session.commit()
+    session.refresh(quote)
+    
+    return quote

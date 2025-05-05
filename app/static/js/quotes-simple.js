@@ -357,6 +357,9 @@ async function viewQuoteDetails(quoteId) {
         // Show loading overlay
         showLoading();
         
+        // Store current quote ID globally for use in other functions
+        window.currentQuoteId = quoteId;
+        
         // Fetch quote details
         const response = await fetch(`/api/quotes/${quoteId}/`);
         
@@ -365,6 +368,9 @@ async function viewQuoteDetails(quoteId) {
         }
         
         const quote = await response.json();
+        
+        // Store current quote data globally for edit form
+        window.currentQuote = quote;
         
         // Hide loading overlay
         hideLoading();
@@ -446,6 +452,11 @@ async function viewQuoteDetails(quoteId) {
             exportPdfBtn.href = `/api/quotes/${quoteId}/pdf/`;
         }
         
+        // Add event listeners for action buttons
+        document.getElementById('quoteDeleteBtn').onclick = () => showDeleteConfirmation(quoteId);
+        document.getElementById('quoteEditBtn').onclick = () => showEditQuoteModal(quoteId);
+        document.getElementById('addSegmentBtn').onclick = () => showAddSegmentModal(quoteId);
+        
         // Show modal
         const modal = new bootstrap.Modal(quoteDetailsModal);
         modal.show();
@@ -458,6 +469,290 @@ async function viewQuoteDetails(quoteId) {
         
         // Show error message
         showToast('Error', `Failed to load quote details: ${error.message}`, 'danger');
+    }
+}
+
+// Show delete confirmation modal
+function showDeleteConfirmation(quoteId) {
+    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    document.getElementById('deleteQuoteId').value = quoteId;
+    document.getElementById('confirmDeleteBtn').onclick = deleteQuote;
+    modal.show();
+}
+
+// Delete a quote
+async function deleteQuote() {
+    try {
+        const quoteId = document.getElementById('deleteQuoteId').value;
+        showLoading();
+        
+        const response = await fetch(`/api/quotes/${quoteId}/`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Server responded with an error: ${response.status}`);
+        }
+        
+        await response.json(); // Read the response body
+        hideLoading();
+        
+        // Close all modals
+        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
+        if (deleteConfirmModal) deleteConfirmModal.hide();
+        
+        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal'));
+        if (quoteDetailsModal) quoteDetailsModal.hide();
+        
+        // Show success message
+        showToast('Success', 'Quote deleted successfully', 'success');
+        
+        // Reload the quotes list
+        loadRecentQuotes();
+        
+    } catch (error) {
+        console.error('Error deleting quote:', error);
+        hideLoading();
+        showToast('Error', `Failed to delete quote: ${error.message}`, 'danger');
+    }
+}
+
+// Show edit quote modal
+function showEditQuoteModal(quoteId) {
+    const quote = window.currentQuote;
+    if (!quote) {
+        showToast('Error', 'Quote data not found', 'danger');
+        return;
+    }
+    
+    // Fill in the form with quote data
+    document.getElementById('editQuoteId').value = quoteId;
+    document.getElementById('editCustomerName').value = quote.customer_name;
+    document.getElementById('editPaxCount').value = quote.pax_count;
+    
+    // Format date as YYYY-MM-DD for the date input
+    const dateObj = new Date(quote.travel_date);
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    document.getElementById('editTravelDate').value = `${year}-${month}-${day}`;
+    
+    document.getElementById('editNotes').value = quote.notes || '';
+    document.getElementById('editStatus').value = quote.status;
+    
+    // Setup save button
+    document.getElementById('saveQuoteChangesBtn').onclick = saveQuoteChanges;
+    
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal'));
+    modal.show();
+}
+
+// Save quote changes
+async function saveQuoteChanges() {
+    try {
+        const quoteId = document.getElementById('editQuoteId').value;
+        showLoading();
+        
+        const quoteData = {
+            customer_name: document.getElementById('editCustomerName').value,
+            pax_count: parseInt(document.getElementById('editPaxCount').value),
+            travel_date: document.getElementById('editTravelDate').value,
+            notes: document.getElementById('editNotes').value,
+            status: document.getElementById('editStatus').value
+        };
+        
+        const response = await fetch(`/api/quotes/${quoteId}/`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(quoteData)
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Server responded with an error: ${response.status}`);
+        }
+        
+        const updatedQuote = await response.json();
+        hideLoading();
+        
+        // Close the edit modal
+        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal'));
+        if (editModal) editModal.hide();
+        
+        // Show success message
+        showToast('Success', 'Quote updated successfully', 'success');
+        
+        // Reload the quotes list and reopen the details modal with updated data
+        loadRecentQuotes();
+        viewQuoteDetails(quoteId);
+        
+    } catch (error) {
+        console.error('Error updating quote:', error);
+        hideLoading();
+        showToast('Error', `Failed to update quote: ${error.message}`, 'danger');
+    }
+}
+
+// Show add segment modal
+function showAddSegmentModal(quoteId) {
+    // Set the quote ID in the hidden field
+    document.getElementById('addSegmentQuoteId').value = quoteId;
+    
+    // Reset form fields
+    document.getElementById('addSegmentOrigin').value = '';
+    document.getElementById('addSegmentDestination').value = '';
+    document.getElementById('addSegmentVehicle').value = document.getElementById('addSegmentVehicle').options[0].value;
+    document.getElementById('addSegmentPricePreview').style.display = 'none';
+    
+    // Setup event listeners for price preview
+    const originSelect = document.getElementById('addSegmentOrigin');
+    const destSelect = document.getElementById('addSegmentDestination');
+    const vehicleSelect = document.getElementById('addSegmentVehicle');
+    
+    if (originSelect && destSelect && vehicleSelect) {
+        [originSelect, destSelect, vehicleSelect].forEach(field => {
+            field.addEventListener('change', updateAddSegmentPrice);
+        });
+    }
+    
+    // Setup save button
+    document.getElementById('saveSegmentBtn').onclick = saveNewSegment;
+    
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal'));
+    modal.show();
+}
+
+// Update price preview in add segment modal
+async function updateAddSegmentPrice() {
+    const originId = document.getElementById('addSegmentOrigin').value;
+    const destId = document.getElementById('addSegmentDestination').value;
+    const vehicleId = document.getElementById('addSegmentVehicle').value;
+    const pricePreview = document.getElementById('addSegmentPricePreview');
+    
+    if (!originId || !destId || !vehicleId || !pricePreview) {
+        return;
+    }
+    
+    try {
+        showLoading();
+        // Get segment template
+        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        
+        if (!templateResponse.ok) {
+            throw new Error(`HTTP error! Status: ${templateResponse.status}`);
+        }
+        
+        const templates = await templateResponse.json();
+        
+        if (templates.length === 0) {
+            hideLoading();
+            showToast('Warning', 'No route available for the selected cities', 'warning');
+            pricePreview.style.display = 'none';
+            return;
+        }
+        
+        const template = templates[0];
+        
+        // Get price for this template and vehicle
+        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        
+        if (!priceResponse.ok) {
+            throw new Error(`HTTP error! Status: ${priceResponse.status}`);
+        }
+        
+        const prices = await priceResponse.json();
+        hideLoading();
+        
+        if (prices.length === 0) {
+            showToast('Warning', 'No price found for the selected route and vehicle', 'warning');
+            pricePreview.style.display = 'none';
+            return;
+        }
+        
+        const price = prices[0];
+        
+        // Update price preview
+        document.getElementById('addSegmentSummaryOrigin').textContent = getCityNameById(parseInt(originId));
+        document.getElementById('addSegmentSummaryDestination').textContent = getCityNameById(parseInt(destId));
+        document.getElementById('addSegmentSummaryDistance').textContent = formatDistance(template.km_distance);
+        document.getElementById('addSegmentSummaryDuration').textContent = formatDuration(template.default_duration);
+        document.getElementById('addSegmentSummaryPrice').textContent = formatPrice(price.net_cost);
+        pricePreview.style.display = 'block';
+        
+    } catch (error) {
+        console.error('Error updating segment price:', error);
+        hideLoading();
+        showToast('Error', 'Could not retrieve pricing information', 'danger');
+    }
+}
+
+// Save a new segment to an existing quote
+async function saveNewSegment() {
+    try {
+        const quoteId = document.getElementById('addSegmentQuoteId').value;
+        const originId = parseInt(document.getElementById('addSegmentOrigin').value);
+        const destId = parseInt(document.getElementById('addSegmentDestination').value);
+        const vehicleId = parseInt(document.getElementById('addSegmentVehicle').value);
+        
+        if (!quoteId || !originId || !destId || !vehicleId) {
+            showToast('Error', 'Please fill in all required fields', 'danger');
+            return;
+        }
+        
+        showLoading();
+        
+        // First get the current quote to determine the next sequence number
+        const quoteResponse = await fetch(`/api/quotes/${quoteId}/`);
+        
+        if (!quoteResponse.ok) {
+            throw new Error(`HTTP error! Status: ${quoteResponse.status}`);
+        }
+        
+        const quote = await quoteResponse.json();
+        const nextSequence = quote.segments.length > 0 ? 
+            Math.max(...quote.segments.map(s => s.sequence)) + 1 : 1;
+        
+        // Create the new segment data
+        const segmentData = {
+            origin_id: originId,
+            dest_id: destId,
+            vehicle_id: vehicleId,
+            sequence: nextSequence
+        };
+        
+        // Send request to add the segment
+        const response = await fetch(`/api/quotes/${quoteId}/segments/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(segmentData)
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Server responded with an error: ${response.status}`);
+        }
+        
+        await response.json();
+        hideLoading();
+        
+        // Close the modal
+        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
+        if (addSegmentModal) addSegmentModal.hide();
+        
+        // Show success message
+        showToast('Success', 'Segment added successfully', 'success');
+        
+        // Reload the quote details
+        viewQuoteDetails(quoteId);
+        
+    } catch (error) {
+        console.error('Error adding segment:', error);
+        hideLoading();
+        showToast('Error', `Failed to add segment: ${error.message}`, 'danger');
     }
 }
 
@@ -493,6 +788,22 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             createQuote();
         });
+    }
+    
+    // Initialize action buttons
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', deleteQuote);
+    }
+    
+    const saveQuoteChangesBtn = document.getElementById('saveQuoteChangesBtn');
+    if (saveQuoteChangesBtn) {
+        saveQuoteChangesBtn.addEventListener('click', saveQuoteChanges);
+    }
+    
+    const saveSegmentBtn = document.getElementById('saveSegmentBtn');
+    if (saveSegmentBtn) {
+        saveSegmentBtn.addEventListener('click', saveNewSegment);
     }
     
     // Log successful initialization
