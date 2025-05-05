@@ -100,7 +100,7 @@ async function loadRecentQuotes() {
     
     try {
         showLoading();
-        const response = await fetch('/api/quotes');
+        const response = await fetch('/api/quotes/');
         
         if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
@@ -206,7 +206,7 @@ async function updateQuotePrice() {
     try {
         showLoading();
         // First get the segment template
-        const templateResponse = await fetch(`/api/segment_templates?origin_id=${originId}&dest_id=${destId}`);
+        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -224,7 +224,7 @@ async function updateQuotePrice() {
         const template = templates[0]; // Take the first matching template
         
         // Now get the price for this template and vehicle
-        const priceResponse = await fetch(`/api/segment_prices?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -358,7 +358,7 @@ async function viewQuoteDetails(quoteId) {
         showLoading();
         
         // Fetch quote details
-        const response = await fetch(`/api/quotes/${quoteId}`);
+        const response = await fetch(`/api/quotes/${quoteId}/`);
         
         if (!response.ok) {
             throw new Error(`Server responded with an error: ${response.status}`);
@@ -443,7 +443,7 @@ async function viewQuoteDetails(quoteId) {
         
         // Update PDF export button URL if it exists
         if (exportPdfBtn) {
-            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf`;
+            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf/`;
         }
         
         // Show modal
