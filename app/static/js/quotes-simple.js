@@ -758,54 +758,60 @@ async function saveNewSegment() {
 
 // Initialize when the DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize date picker with today's date if it exists
-    const travelDateInput = document.getElementById('travelDate');
-    if (travelDateInput) {
-        const today = new Date();
-        const formattedDate = today.toISOString().substr(0, 10);
-        travelDateInput.value = formattedDate;
-    }
+    // Check if we're on the quotes page (contains needed elements)
+    const isQuotePage = document.getElementById('recentQuotes') !== null;
     
-    // Load recent quotes
-    loadRecentQuotes();
-    
-    // Add event listeners to form fields if they exist
-    const originCity = document.getElementById('originCity');
-    const destinationCity = document.getElementById('destinationCity');
-    const vehicleType = document.getElementById('vehicleType');
-    const paxCount = document.getElementById('paxCount');
-    
-    if (originCity && destinationCity && vehicleType && paxCount) {
-        [originCity, destinationCity, vehicleType, paxCount].forEach(field => {
-            field.addEventListener('change', updateQuotePrice);
-        });
-    }
-    
-    // Form submission if the form exists
-    const createQuoteForm = document.getElementById('createQuoteForm');
-    if (createQuoteForm) {
-        createQuoteForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            createQuote();
-        });
-    }
-    
-    // Initialize action buttons
-    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
-    if (confirmDeleteBtn) {
-        confirmDeleteBtn.addEventListener('click', deleteQuote);
-    }
-    
-    const saveQuoteChangesBtn = document.getElementById('saveQuoteChangesBtn');
-    if (saveQuoteChangesBtn) {
-        saveQuoteChangesBtn.addEventListener('click', saveQuoteChanges);
-    }
-    
-    const saveSegmentBtn = document.getElementById('saveSegmentBtn');
-    if (saveSegmentBtn) {
-        saveSegmentBtn.addEventListener('click', saveNewSegment);
-    }
-    
-    // Log successful initialization
+    // Log initialization status
     console.log('Quotes functionality initialized successfully');
+    
+    // Only initialize quote-specific elements if we're on the quotes page
+    if (isQuotePage) {
+        // Initialize date picker with today's date if it exists
+        const travelDateInput = document.getElementById('travelDate');
+        if (travelDateInput) {
+            const today = new Date();
+            const formattedDate = today.toISOString().substr(0, 10);
+            travelDateInput.value = formattedDate;
+        }
+        
+        // Load recent quotes
+        loadRecentQuotes();
+        
+        // Add event listeners to form fields if they exist
+        const originCity = document.getElementById('originCity');
+        const destinationCity = document.getElementById('destinationCity');
+        const vehicleType = document.getElementById('vehicleType');
+        const paxCount = document.getElementById('paxCount');
+        
+        if (originCity && destinationCity && vehicleType && paxCount) {
+            [originCity, destinationCity, vehicleType, paxCount].forEach(field => {
+                field.addEventListener('change', updateQuotePrice);
+            });
+        }
+        
+        // Form submission if the form exists
+        const createQuoteForm = document.getElementById('createQuoteForm');
+        if (createQuoteForm) {
+            createQuoteForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                createQuote();
+            });
+        }
+        
+        // Initialize action buttons
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.addEventListener('click', deleteQuote);
+        }
+        
+        const saveQuoteChangesBtn = document.getElementById('saveQuoteChangesBtn');
+        if (saveQuoteChangesBtn) {
+            saveQuoteChangesBtn.addEventListener('click', saveQuoteChanges);
+        }
+        
+        const saveSegmentBtn = document.getElementById('saveSegmentBtn');
+        if (saveSegmentBtn) {
+            saveSegmentBtn.addEventListener('click', saveNewSegment);
+        }
+    }
 });
