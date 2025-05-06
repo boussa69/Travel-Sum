@@ -237,13 +237,23 @@ def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Sessi
             detail=f"No price found for template_id={template.id} and vehicle_id={segment.vehicle_id}"
         )
     
+    # Get adjusted price based on travel date and pax count
+    from .utils import apply_price_adjustments
+    adjusted_price = apply_price_adjustments(
+        base_price=price_item.net_cost,
+        travel_date=quote.travel_date.date(),  # Convert datetime to date
+        pax_count=quote.pax_count,
+        item_type="transport",
+        session=session
+    )
+    
     # Create the new segment
     new_segment = QuoteSegment(
         quote_id=quote_id,
         origin_id=segment.origin_id,
         dest_id=segment.dest_id,
         vehicle_id=segment.vehicle_id,
-        price=price_item.net_cost,
+        price=adjusted_price,  # Use the adjusted price
         km_distance=template.km_distance,
         duration=template.default_duration,
         sequence=segment.sequence
@@ -252,7 +262,7 @@ def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Sessi
     session.add(new_segment)
     
     # Update total price
-    quote.total_price += price_item.net_cost
+    quote.total_price += adjusted_price  # Add the adjusted price to the total
     quote.updated_at = datetime.now()
     
     session.commit()
@@ -317,6 +327,16 @@ def get_seasonal_adjustments(season_id: Optional[int] = None, session: Session =
     
     adjustments = session.exec(query).all()
     return adjustments
+
+@router.delete("/season-adjustments/{adjustment_id}")
+def delete_seasonal_adjustment(adjustment_id: int, session: Session = Depends(get_session)):
+    adjustment = session.get(SeasonalPriceAdjustment, adjustment_id)
+    if not adjustment:
+        raise HTTPException(status_code=404, detail="Price adjustment not found")
+    
+    session.delete(adjustment)
+    session.commit()
+    return {"ok": True, "message": "Price adjustment deleted successfully"}
 
 @router.post("/season-adjustments/")
 def create_seasonal_adjustment(

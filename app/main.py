@@ -172,3 +172,8 @@ app.include_router(data_upload.router, prefix="/api")
 # Include data export routes
 from .routers import data_export
 app.include_router(data_export.router, prefix="/api")
+
+# Add pricing rules endpoint
+@app.get("/pricing-rules", response_class=HTMLResponse)
+async def pricing_rules_page(request: Request):
+    return templates.TemplateResponse("pricing_rules.html", {"request": request})
