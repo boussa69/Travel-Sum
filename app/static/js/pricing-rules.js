@@ -1,3 +1,11 @@
+// API URL prefix helper
+const API_BASE = '/api';
+
+// Helper function to construct API URLs
+function apiUrl(path) {
+    return `${API_BASE}${path}`;
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize date fields with current date
     const today = new Date();
@@ -44,7 +52,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ---- Seasons Functions ----
 function loadSeasons() {
-    fetch('/seasons/')
+    fetch('/api/seasons/')
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('seasonTable').querySelector('tbody');
@@ -101,7 +109,7 @@ function setupSeasonForm() {
         const endDate = document.getElementById('endDate').value;
         const description = document.getElementById('description').value;
         
-        fetch('/seasons/', {
+        fetch('/api/seasons/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -141,7 +149,7 @@ function setupSeasonForm() {
 
 function deleteSeason(seasonId) {
     if (confirm('Are you sure you want to delete this season?')) {
-        fetch(`/seasons/${seasonId}`, {
+        fetch(apiUrl(`/seasons/${seasonId}`), {
             method: 'DELETE'
         })
         .then(response => {
@@ -164,7 +172,7 @@ function deleteSeason(seasonId) {
 
 // ---- Seasonal Adjustments Functions ----
 function loadSeasonalAdjustments() {
-    fetch('/season-adjustments/')
+    fetch(apiUrl('/season-adjustments/'))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('adjustmentTable').querySelector('tbody');
@@ -174,7 +182,7 @@ function loadSeasonalAdjustments() {
                 tbody.innerHTML = '<tr><td colspan="4" class="text-center">No price adjustments defined yet</td></tr>';
             } else {
                 // We need to load seasons to get names
-                fetch('/seasons/')
+                fetch(apiUrl('/seasons/'))
                     .then(response => response.json())
                     .then(seasons => {
                         const seasonMap = {};
@@ -218,7 +226,7 @@ function setupAdjustmentForm() {
             return;
         }
         
-        fetch('/season-adjustments/', {
+        fetch(apiUrl('/season-adjustments/'), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -250,7 +258,7 @@ function setupAdjustmentForm() {
 
 function deleteAdjustment(adjustmentId) {
     if (confirm('Are you sure you want to delete this price adjustment?')) {
-        fetch(`/season-adjustments/${adjustmentId}`, {
+        fetch(apiUrl(`/season-adjustments/${adjustmentId}`), {
             method: 'DELETE'
         })
         .then(response => {
@@ -272,7 +280,7 @@ function deleteAdjustment(adjustmentId) {
 
 // ---- Group Discounts Functions ----
 function loadGroupDiscounts() {
-    fetch('/group-discounts/')
+    fetch(apiUrl('/group-discounts/'))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('discountTable').querySelector('tbody');
@@ -318,7 +326,7 @@ function setupDiscountForm() {
         const discountPercentage = document.getElementById('discountPercentage').value / 100; // Convert to decimal
         const appliesTo = document.getElementById('discountAppliesTo').value;
         
-        fetch('/group-discounts/', {
+        fetch(apiUrl('/group-discounts/'), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -353,7 +361,7 @@ function setupDiscountForm() {
 
 function deleteDiscount(discountId) {
     if (confirm('Are you sure you want to delete this group discount?')) {
-        fetch(`/group-discounts/${discountId}`, {
+        fetch(apiUrl(`/group-discounts/${discountId}`), {
             method: 'DELETE'
         })
         .then(response => {
@@ -375,7 +383,7 @@ function deleteDiscount(discountId) {
 
 // ---- Package Deals Functions ----
 function loadPackageDeals() {
-    fetch('/package-deals/')
+    fetch(apiUrl('/package-deals/'))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('packageTable').querySelector('tbody');
@@ -425,7 +433,7 @@ function loadPackageDeals() {
 }
 
 function loadPackageItems(packageId) {
-    fetch(`/package-items/?package_id=${packageId}`)
+    fetch(apiUrl(`/package-items/?package_id=${packageId}`))
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('packageItemTable').querySelector('tbody');
@@ -465,7 +473,7 @@ function setupPackageForm() {
         const minItems = document.getElementById('minItems').value;
         const active = document.getElementById('packageActive').checked;
         
-        fetch('/package-deals/', {
+        fetch(apiUrl('/package-deals/'), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -513,7 +521,7 @@ function setupPackageItemForm() {
             return;
         }
         
-        fetch('/package-items/', {
+        fetch(apiUrl('/package-items/'), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -548,7 +556,7 @@ function setupPackageItemForm() {
 }
 
 function togglePackageActive(packageId, currentActive) {
-    fetch(`/package-deals/${packageId}`, {
+    fetch(apiUrl(`/package-deals/${packageId}`), {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded'
@@ -574,7 +582,7 @@ function togglePackageActive(packageId, currentActive) {
 
 function deletePackage(packageId) {
     if (confirm('Are you sure you want to delete this package? All items in the package will also be deleted.')) {
-        fetch(`/package-deals/${packageId}`, {
+        fetch(apiUrl(`/package-deals/${packageId}`), {
             method: 'DELETE'
         })
         .then(response => {
@@ -597,7 +605,7 @@ function deletePackage(packageId) {
 
 function deletePackageItem(itemId) {
     if (confirm('Are you sure you want to remove this item from the package?')) {
-        fetch(`/package-items/${itemId}`, {
+        fetch(apiUrl(`/package-items/${itemId}`), {
             method: 'DELETE'
         })
         .then(response => {
@@ -642,7 +650,7 @@ function loadSpecificItems(itemType) {
             return;
     }
     
-    fetch(endpoint)
+    fetch(apiUrl(endpoint))
         .then(response => response.json())
         .then(data => {
             if (data.length === 0) {
@@ -679,7 +687,7 @@ function setupCalculatorForm() {
         const paxCount = document.getElementById('calcPaxCount').value;
         const itemType = document.getElementById('calcItemType').value;
         
-        fetch(`/calculate-price/?base_price=${basePrice}&travel_date=${travelDate}&pax_count=${paxCount}&item_type=${itemType}`)
+        fetch(apiUrl(`/calculate-price/?base_price=${basePrice}&travel_date=${travelDate}&pax_count=${paxCount}&item_type=${itemType}`))
             .then(response => response.json())
             .then(data => {
                 const resultsDiv = document.getElementById('calculationResults');
