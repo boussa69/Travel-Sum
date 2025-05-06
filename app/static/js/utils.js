@@ -1,4 +1,6 @@
-// Utility functions used across the application
+/**
+ * Utility functions for the application
+ */
 
 /**
  * Get the base API URL
@@ -14,9 +16,18 @@ function getApiUrl() {
  * @returns {string} Formatted date string
  */
 function formatDate(dateString) {
-    if (!dateString) return '';
+    if (!dateString) return 'N/A';
+    
     const date = new Date(dateString);
-    return date.toLocaleString();
+    if (isNaN(date.getTime())) return 'Invalid Date';
+    
+    return date.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 }
 
 /**
@@ -26,9 +37,16 @@ function formatDate(dateString) {
  */
 function escapeHtml(text) {
     if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    
+    return text.toString().replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
 /**
@@ -38,41 +56,42 @@ function escapeHtml(text) {
  * @param {number} duration - Duration in milliseconds
  */
 function showToast(message, type = 'info', duration = 5000) {
-    const toastContainer = document.getElementById('toastContainer');
-    if (!toastContainer) {
-        console.error('Toast container not found');
-        return;
-    }
+    // Get the toast container
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
     
+    // Generate a unique ID for the toast
     const toastId = 'toast-' + Date.now();
+    
+    // Create the toast element
     const toast = document.createElement('div');
-    toast.className = `toast align-items-center text-white bg-${type} border-0`;
+    toast.className = `toast show bg-${type} text-white`;
     toast.setAttribute('role', 'alert');
     toast.setAttribute('aria-live', 'assertive');
     toast.setAttribute('aria-atomic', 'true');
     toast.setAttribute('id', toastId);
     
+    // Create toast content
     toast.innerHTML = `
-        <div class="d-flex">
-            <div class="toast-body">
-                ${message}
-            </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        <div class="toast-header bg-${type} text-white">
+            <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
+            ${escapeHtml(message)}
         </div>
     `;
     
-    toastContainer.appendChild(toast);
+    // Add the toast to the container
+    container.appendChild(toast);
     
-    const toastInstance = new bootstrap.Toast(toast, {
-        autohide: true,
-        delay: duration
-    });
+    // Initialize the Bootstrap toast
+    const bsToast = new bootstrap.Toast(toast, { autohide: true, delay: duration });
+    bsToast.show();
     
-    toastInstance.show();
-    
-    // Remove the toast from DOM after it's hidden
+    // Remove the toast from the DOM after it's hidden
     toast.addEventListener('hidden.bs.toast', function() {
-        document.getElementById(toastId)?.remove();
+        this.remove();
     });
 }
 
@@ -80,9 +99,9 @@ function showToast(message, type = 'info', duration = 5000) {
  * Show loading overlay
  */
 function showLoading() {
-    const overlay = document.getElementById('loadingOverlay');
-    if (overlay) {
-        overlay.style.display = 'flex';
+    const loading = document.getElementById('loadingOverlay');
+    if (loading) {
+        loading.style.display = 'flex';
     }
 }
 
@@ -90,9 +109,9 @@ function showLoading() {
  * Hide loading overlay
  */
 function hideLoading() {
-    const overlay = document.getElementById('loadingOverlay');
-    if (overlay) {
-        overlay.style.display = 'none';
+    const loading = document.getElementById('loadingOverlay');
+    if (loading) {
+        loading.style.display = 'none';
     }
 }
 
@@ -104,7 +123,8 @@ function hideLoading() {
  * @returns {string} Formatted price
  */
 function formatPrice(price, locale = 'en-US', currency = 'USD') {
-    if (price === null || price === undefined) return '';
+    if (price === null || price === undefined) return 'N/A';
+    
     return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: currency
@@ -117,23 +137,19 @@ function formatPrice(price, locale = 'en-US', currency = 'USD') {
  * @returns {Object} Form data as JSON object
  */
 function formToJson(form) {
-    const formData = new FormData(form);
-    const json = {};
-    
-    for (const [key, value] of formData.entries()) {
-        // Handle special cases like arrays by checking if key ends with []
-        if (key.endsWith('[]')) {
-            const actualKey = key.slice(0, -2);
-            if (!json[actualKey]) {
-                json[actualKey] = [];
-            }
-            json[actualKey].push(value);
-        } else {
-            json[key] = value;
-        }
+    if (!form || !(form instanceof HTMLFormElement)) {
+        console.error('Invalid form element');
+        return {};
     }
     
-    return json;
+    const formData = new FormData(form);
+    const data = {};
+    
+    for (const [key, value] of formData.entries()) {
+        data[key] = value;
+    }
+    
+    return data;
 }
 
 /**
@@ -143,30 +159,27 @@ function formToJson(form) {
  * @returns {Promise} Promise that resolves to the API response
  */
 async function apiRequest(endpoint, options = {}) {
-    const url = `${getApiUrl()}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
-    
     try {
         showLoading();
-        const response = await fetch(url, options);
+        
+        const url = `${getApiUrl()}/${endpoint.startsWith('/') ? endpoint.substring(1) : endpoint}`;
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
         
         if (!response.ok) {
-            let errorMsg = `Error: ${response.status} ${response.statusText}`;
-            try {
-                const errorData = await response.json();
-                if (errorData.detail) {
-                    errorMsg = errorData.detail;
-                }
-            } catch (e) {
-                // Unable to parse JSON error response, use default error message
-            }
-            
-            showToast(errorMsg, 'danger');
-            throw new Error(errorMsg);
+            const errorText = await response.text();
+            throw new Error(`API Error ${response.status}: ${errorText}`);
         }
         
         return await response.json();
     } catch (error) {
-        console.error('API request failed:', error);
+        console.error('API Request Error:', error);
+        showToast(`API Request Failed: ${error.message}`, 'danger');
         throw error;
     } finally {
         hideLoading();

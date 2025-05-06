@@ -1,67 +1,69 @@
-// Theme switcher functionality
+/**
+ * Theme switching functionality for the application
+ */
 
-const THEME_STORAGE_KEY = 'travelsum-theme';
-const DEFAULT_THEME = 'dark';
+// Initialize theme on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Apply saved theme or default to dark
+    const savedTheme = getCurrentTheme();
+    applyTheme(savedTheme || 'dark');
+    
+    // Set initial toggle state
+    const themeSwitch = document.getElementById('themeSwitch');
+    if (themeSwitch) {
+        themeSwitch.checked = savedTheme === 'light';
+    }
+});
 
-// Function to toggle between light and dark themes
+/**
+ * Toggle between light and dark themes
+ */
 function toggleTheme() {
     const currentTheme = getCurrentTheme();
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
     
     applyTheme(newTheme);
     saveTheme(newTheme);
-    
-    return newTheme;
 }
 
-// Function to get the current theme
+/**
+ * Get the current theme from localStorage
+ * @returns {string} The current theme ('light' or 'dark')
+ */
 function getCurrentTheme() {
-    return localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME;
+    return localStorage.getItem('theme');
 }
 
-// Function to apply the theme to the document
+/**
+ * Apply the specified theme to the document
+ * @param {string} theme - The theme to apply ('light' or 'dark')
+ */
 function applyTheme(theme) {
     document.documentElement.setAttribute('data-bs-theme', theme);
-    
-    // Update the theme switch if it exists
-    const themeSwitch = document.getElementById('themeSwitch');
-    if (themeSwitch) {
-        themeSwitch.checked = theme === 'light';
-    }
-    
-    // Update icon visibility
     updateThemeIcons(theme);
 }
 
-// Function to save the theme preference
+/**
+ * Save the theme preference to localStorage
+ * @param {string} theme - The theme to save ('light' or 'dark')
+ */
 function saveTheme(theme) {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    localStorage.setItem('theme', theme);
 }
 
-// Function to update theme icons visibility
+/**
+ * Update theme icons based on the current theme
+ * @param {string} theme - The current theme ('light' or 'dark')
+ */
 function updateThemeIcons(theme) {
     const lightIcons = document.querySelectorAll('.theme-icon-light');
     const darkIcons = document.querySelectorAll('.theme-icon-dark');
     
-    if (theme === 'dark') {
-        lightIcons.forEach(icon => icon.style.display = 'inline-block');
-        darkIcons.forEach(icon => icon.style.display = 'none');
-    } else {
+    if (theme === 'light') {
         lightIcons.forEach(icon => icon.style.display = 'none');
         darkIcons.forEach(icon => icon.style.display = 'inline-block');
+    } else {
+        lightIcons.forEach(icon => icon.style.display = 'inline-block');
+        darkIcons.forEach(icon => icon.style.display = 'none');
     }
 }
-
-// Initialize theme on page load
-document.addEventListener('DOMContentLoaded', function() {
-    const savedTheme = getCurrentTheme();
-    applyTheme(savedTheme);
-    
-    // Initialize feather icons if available
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
-});
-
-// Expose the toggle function to the window object
-window.toggleTheme = toggleTheme;
