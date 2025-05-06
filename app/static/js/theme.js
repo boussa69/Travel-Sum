@@ -1,133 +1,78 @@
 /**
  * Theme switcher functionality - COMPLETELY REWRITTEN
  * 
- * This version uses a much simpler approach with direct click handlers
- * and debugging logs to troubleshoot theme switching issues.
+ * A simple and direct implementation of theme switching
  */
 
-// Immediately execute to setup theme
-(function() {
-    console.log('Theme.js: Script loaded');
+// Simple theme switcher module
+window.ThemeSwitcher = (function() {
+    console.log('Theme.js: Initializing theme switcher');
     
-    // Apply initial theme on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log('Theme.js: DOM loaded');
-        applyTheme();
-        setupThemeSwitch();
-    });
+    // Read current theme or use default
+    let currentTheme = localStorage.getItem('theme') || 'dark';
+    console.log('Theme.js: Saved theme:', currentTheme);
     
-    // Function to determine and apply the current theme
-    function applyTheme() {
-        try {
-            // Get saved theme or system preference
-            const savedTheme = localStorage.getItem('theme');
-            const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            
-            console.log('Theme.js: Current saved theme:', savedTheme);
-            console.log('Theme.js: System prefers dark mode:', prefersDarkMode);
-            
-            // Determine which theme to use
-            let currentTheme;
-            if (savedTheme === 'dark' || (savedTheme === null && prefersDarkMode)) {
-                currentTheme = 'dark';
-            } else {
-                currentTheme = 'light';
-            }
-            
-            // Apply theme to document
-            document.documentElement.setAttribute('data-bs-theme', currentTheme);
-            localStorage.setItem('theme', currentTheme);
-            
-            // Update theme switch if it exists
-            const themeSwitch = document.getElementById('themeSwitch');
-            if (themeSwitch) {
-                themeSwitch.checked = (currentTheme === 'dark');
-            }
-            
-            console.log('Theme.js: Applied theme:', currentTheme);
-        } catch (error) {
-            console.error('Theme.js: Error applying theme -', error.message);
-        }
+    // Check system preference
+    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    console.log('Theme.js: System prefers dark mode:', prefersDarkMode);
+    
+    // If no saved preference, use system preference
+    if (!localStorage.getItem('theme')) {
+        currentTheme = prefersDarkMode ? 'dark' : 'light';
     }
     
-    // Function to set up the theme switch
-    function setupThemeSwitch() {
-        try {
-            const themeSwitch = document.getElementById('themeSwitch');
-            if (!themeSwitch) {
-                console.log('Theme.js: No theme switch found on this page');
-                return;
-            }
-            
-            console.log('Theme.js: Found theme switch, setting up listeners');
-            
-            // Initialize switch state based on current theme
-            const currentTheme = localStorage.getItem('theme') || 'light';
-            themeSwitch.checked = (currentTheme === 'dark');
-            
-            // Remove any existing handlers to avoid duplicates
-            themeSwitch.removeEventListener('change', handleSwitchChange);
-            themeSwitch.removeEventListener('click', handleSwitchClick);
-            
-            // Add click and change handlers
-            themeSwitch.addEventListener('change', handleSwitchChange);
-            themeSwitch.addEventListener('click', handleSwitchClick);
-            
-            console.log('Theme.js: Theme switch initialized');
-        } catch (error) {
-            console.error('Theme.js: Error setting up theme switch -', error.message);
-        }
-    }
-
-    // Handlers for theme switch events
-    function handleSwitchChange(e) {
-        console.log('Theme.js: Switch change event detected, new state:', e.target.checked);
-        toggleTheme();
-    }
+    // Apply theme immediately
+    console.log('Theme.js: Theme set to', currentTheme);
+    document.documentElement.setAttribute('data-bs-theme', currentTheme);
     
-    function handleSwitchClick(e) {
-        console.log('Theme.js: Switch click event detected');
-        // The change event will handle the actual toggle
-    }
+    // Initialize the switch when DOM is ready
+    document.addEventListener('DOMContentLoaded', initThemeSwitch);
     
-    // Public functions that can be called from anywhere
-    window.toggleTheme = function() {
-        try {
-            const currentTheme = localStorage.getItem('theme') || 'light';
-            const newTheme = (currentTheme === 'light') ? 'dark' : 'light';
-            
-            console.log('Theme.js: Toggling theme from', currentTheme, 'to', newTheme);
-            
-            // Set the new theme
-            document.documentElement.setAttribute('data-bs-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-            
-            // Update any theme switch on the page
-            const themeSwitch = document.getElementById('themeSwitch');
-            if (themeSwitch) {
-                themeSwitch.checked = (newTheme === 'dark');
-            }
-            
-            console.log('Theme.js: Theme toggled to', newTheme);
-            return newTheme;
-        } catch (error) {
-            console.error('Theme.js: Error toggling theme -', error.message);
-        }
+    // Public methods
+    return {
+        toggle: toggleTheme,
+        setDark: () => setTheme('dark'),
+        setLight: () => setTheme('light')
     };
     
-    window.setThemeDark = function() {
-        document.documentElement.setAttribute('data-bs-theme', 'dark');
-        localStorage.setItem('theme', 'dark');
+    // Initialize theme switch element
+    function initThemeSwitch() {
         const themeSwitch = document.getElementById('themeSwitch');
-        if (themeSwitch) themeSwitch.checked = true;
-        console.log('Theme.js: Explicitly set to dark theme');
-    };
+        if (!themeSwitch) return;
+        
+        console.log('Theme.js: Found theme switch element');
+        
+        // Set initial state
+        themeSwitch.checked = currentTheme === 'dark';
+        
+        // The click handler is set directly in HTML via onclick="window.toggleTheme(); return false;"
+        console.log('Theme.js: Theme switcher initialized');
+    }
     
-    window.setThemeLight = function() {
-        document.documentElement.setAttribute('data-bs-theme', 'light');
-        localStorage.setItem('theme', 'light');
+    // Set specific theme
+    function setTheme(theme) {
+        currentTheme = theme;
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        localStorage.setItem('theme', theme);
+        
+        // Update switch if it exists
         const themeSwitch = document.getElementById('themeSwitch');
-        if (themeSwitch) themeSwitch.checked = false;
-        console.log('Theme.js: Explicitly set to light theme');
-    };
+        if (themeSwitch) {
+            themeSwitch.checked = theme === 'dark';
+        }
+        
+        console.log('Theme.js: Theme set to', theme);
+    }
+    
+    // Toggle between themes
+    function toggleTheme() {
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        setTheme(newTheme);
+        return newTheme;
+    }
 })();
+
+// Expose toggle function globally for onclick handlers
+window.toggleTheme = function() {
+    return window.ThemeSwitcher.toggle();
+};
