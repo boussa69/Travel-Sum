@@ -237,8 +237,22 @@
     
     <!-- App Scripts -->
     <script src="/static/js/utils.js"></script>
-    <script src="/static/js/quotes.js"></script>
-    <script src="/static/js/app.js"></script>
     <script src="/static/js/theme.js"></script>
+    
+    <!-- Homepage specific script -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Hide loading overlay on homepage
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'none';
+        }
+        
+        // Initialize feather icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    });
+    </script>
 </body>
 </html>
