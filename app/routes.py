@@ -3,13 +3,16 @@ from fastapi import Depends, HTTPException, APIRouter
 from sqlmodel import Session, select
 from datetime import datetime
 from typing import List, Optional
+from datetime import date as date_type
 
 from .database import get_session
 from .models import (
     City, VehicleType, SegmentTemplate, SegmentVehiclePrice,
     Quote, QuoteSegment, CityRead, VehicleTypeRead,
     SegmentTemplateRead, SegmentVehiclePriceRead,
-    QuoteCreate, QuoteRead, QuoteUpdate, QuoteSegmentCreate
+    QuoteCreate, QuoteRead, QuoteUpdate, QuoteSegmentCreate,
+    SeasonPeriod, SeasonalPriceAdjustment, GroupDiscountTier,
+    PackageDeal, PackageItem, SeasonType
 )
 
 router = APIRouter()
@@ -126,20 +129,30 @@ def create_quote(quote: QuoteCreate, session: Session = Depends(get_session)):
                 detail=f"No price found for template_id={template.id} and vehicle_id={segment_data.vehicle_id}"
             )
         
+        # Get adjusted price based on travel date and pax count
+        from .utils import apply_price_adjustments
+        adjusted_price = apply_price_adjustments(
+            base_price=price_item.net_cost,
+            travel_date=new_quote.travel_date.date(),  # Convert datetime to date
+            pax_count=new_quote.pax_count,
+            item_type="transport",
+            session=session
+        )
+        
         # Create the quote segment
         new_segment = QuoteSegment(
             quote_id=new_quote.id,
             origin_id=segment_data.origin_id,
             dest_id=segment_data.dest_id,
             vehicle_id=segment_data.vehicle_id,
-            price=price_item.net_cost,
+            price=adjusted_price,  # Use the adjusted price
             km_distance=template.km_distance,
             duration=template.default_duration,
             sequence=segment_data.sequence
         )
         
         session.add(new_segment)
-        total_price += price_item.net_cost
+        total_price += adjusted_price  # Add the adjusted price to the total
     
     # Update the total price
     new_quote.total_price = total_price
@@ -246,3 +259,285 @@ def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Sessi
     session.refresh(quote)
     
     return quote
+
+
+# ── Pricing Enhancement Routes ───────────────────────────────────────────────
+
+# Season Period endpoints
+@router.get("/seasons/")
+def get_seasons(session: Session = Depends(get_session)):
+    seasons = session.exec(select(SeasonPeriod)).all()
+    return seasons
+
+@router.post("/seasons/")
+def create_season(
+    name: str, 
+    start_date: date_type,
+    end_date: date_type,
+    season_type: SeasonType,
+    description: Optional[str] = None,
+    session: Session = Depends(get_session)
+):
+    season = SeasonPeriod(
+        name=name,
+        start_date=start_date,
+        end_date=end_date,
+        season_type=season_type,
+        description=description
+    )
+    session.add(season)
+    session.commit()
+    session.refresh(season)
+    return season
+
+@router.delete("/seasons/{season_id}")
+def delete_season(season_id: int, session: Session = Depends(get_session)):
+    season = session.get(SeasonPeriod, season_id)
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Delete associated price adjustments first
+    session.exec(
+        select(SeasonalPriceAdjustment)
+        .where(SeasonalPriceAdjustment.season_id == season_id)
+    ).delete()
+    
+    # Delete the season
+    session.delete(season)
+    session.commit()
+    return {"ok": True, "message": "Season deleted successfully"}
+
+
+# Seasonal Price Adjustment endpoints
+@router.get("/season-adjustments/")
+def get_seasonal_adjustments(season_id: Optional[int] = None, session: Session = Depends(get_session)):
+    query = select(SeasonalPriceAdjustment)
+    if season_id:
+        query = query.where(SeasonalPriceAdjustment.season_id == season_id)
+    
+    adjustments = session.exec(query).all()
+    return adjustments
+
+@router.post("/season-adjustments/")
+def create_seasonal_adjustment(
+    season_id: int,
+    adjustment_percentage: float,
+    applies_to: str = "all",
+    session: Session = Depends(get_session)
+):
+    # Check if season exists
+    season = session.get(SeasonPeriod, season_id)
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    # Validate applies_to
+    valid_types = ["all", "transport", "accommodation", "attraction", "meal"]
+    if applies_to not in valid_types:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid 'applies_to' value. Must be one of: {', '.join(valid_types)}"
+        )
+    
+    adjustment = SeasonalPriceAdjustment(
+        season_id=season_id,
+        adjustment_percentage=adjustment_percentage,
+        applies_to=applies_to
+    )
+    
+    session.add(adjustment)
+    session.commit()
+    session.refresh(adjustment)
+    return adjustment
+
+
+# Group Discount endpoints
+@router.get("/group-discounts/")
+def get_group_discounts(session: Session = Depends(get_session)):
+    discounts = session.exec(select(GroupDiscountTier)).all()
+    return discounts
+
+@router.post("/group-discounts/")
+def create_group_discount(
+    min_pax: int,
+    discount_percentage: float,
+    discount_name: str,
+    max_pax: Optional[int] = None,
+    applies_to: str = "all",
+    session: Session = Depends(get_session)
+):
+    # Validate inputs
+    if min_pax < 1:
+        raise HTTPException(status_code=400, detail="min_pax must be at least 1")
+    
+    if max_pax is not None and max_pax < min_pax:
+        raise HTTPException(status_code=400, detail="max_pax must be greater than or equal to min_pax")
+    
+    if discount_percentage < 0 or discount_percentage > 1:
+        raise HTTPException(status_code=400, detail="discount_percentage must be between 0 and 1")
+    
+    # Validate applies_to
+    valid_types = ["all", "transport", "accommodation", "attraction", "meal"]
+    if applies_to not in valid_types:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid 'applies_to' value. Must be one of: {', '.join(valid_types)}"
+        )
+    
+    discount = GroupDiscountTier(
+        min_pax=min_pax,
+        max_pax=max_pax,
+        discount_percentage=discount_percentage,
+        discount_name=discount_name,
+        applies_to=applies_to
+    )
+    
+    session.add(discount)
+    session.commit()
+    session.refresh(discount)
+    return discount
+
+
+# Package Deal endpoints
+@router.get("/package-deals/")
+def get_package_deals(session: Session = Depends(get_session)):
+    deals = session.exec(select(PackageDeal)).all()
+    return deals
+
+@router.post("/package-deals/")
+def create_package_deal(
+    name: str,
+    description: str,
+    discount_percentage: float,
+    min_items: int = 2,
+    active: bool = True,
+    session: Session = Depends(get_session)
+):
+    # Validate inputs
+    if discount_percentage < 0 or discount_percentage > 1:
+        raise HTTPException(status_code=400, detail="discount_percentage must be between 0 and 1")
+    
+    if min_items < 1:
+        raise HTTPException(status_code=400, detail="min_items must be at least 1")
+    
+    deal = PackageDeal(
+        name=name,
+        description=description,
+        discount_percentage=discount_percentage,
+        min_items=min_items,
+        active=active
+    )
+    
+    session.add(deal)
+    session.commit()
+    session.refresh(deal)
+    return deal
+
+
+# Package Item endpoints
+@router.get("/package-items/")
+def get_package_items(package_id: Optional[int] = None, session: Session = Depends(get_session)):
+    query = select(PackageItem)
+    if package_id:
+        query = query.where(PackageItem.package_id == package_id)
+    
+    items = session.exec(query).all()
+    return items
+
+@router.post("/package-items/")
+def create_package_item(
+    package_id: int,
+    item_type: str,
+    item_id: Optional[int] = None,
+    required: bool = False,
+    session: Session = Depends(get_session)
+):
+    # Check if package exists
+    package = session.get(PackageDeal, package_id)
+    if not package:
+        raise HTTPException(status_code=404, detail="Package deal not found")
+    
+    # Validate item_type
+    valid_types = ["attraction", "meal", "transport", "accommodation"]
+    if item_type not in valid_types:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid 'item_type' value. Must be one of: {', '.join(valid_types)}"
+        )
+    
+    # Check if item_id exists if provided
+    if item_id is not None:
+        if item_type == "attraction":
+            from .models import Attraction
+            item = session.get(Attraction, item_id)
+            if not item:
+                raise HTTPException(status_code=404, detail=f"Attraction with ID {item_id} not found")
+        elif item_type == "meal":
+            from .models import Meal
+            item = session.get(Meal, item_id)
+            if not item:
+                raise HTTPException(status_code=404, detail=f"Meal with ID {item_id} not found")
+        elif item_type == "transport":
+            from .models import SegmentTemplate
+            item = session.get(SegmentTemplate, item_id)
+            if not item:
+                raise HTTPException(status_code=404, detail=f"Transport segment with ID {item_id} not found")
+        elif item_type == "accommodation":
+            from .models import Accommodation
+            item = session.get(Accommodation, item_id)
+            if not item:
+                raise HTTPException(status_code=404, detail=f"Accommodation with ID {item_id} not found")
+    
+    package_item = PackageItem(
+        package_id=package_id,
+        item_type=item_type,
+        item_id=item_id,
+        required=required
+    )
+    
+    session.add(package_item)
+    session.commit()
+    session.refresh(package_item)
+    return package_item
+
+
+# Price calculation utilities
+@router.get("/calculate-price/")
+def calculate_adjusted_price(
+    base_price: float,
+    travel_date: date_type,
+    pax_count: int,
+    item_type: str = "all",
+    session: Session = Depends(get_session)
+):
+    from .utils import apply_price_adjustments
+    
+    # Validate item_type
+    valid_types = ["all", "transport", "accommodation", "attraction", "meal"]
+    if item_type not in valid_types:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid 'item_type' value. Must be one of: {', '.join(valid_types)}"
+        )
+    
+    adjusted_price = apply_price_adjustments(
+        base_price=base_price,
+        travel_date=travel_date,
+        pax_count=pax_count,
+        item_type=item_type,
+        session=session
+    )
+    
+    # Calculate factors individually for explanation
+    from .utils import get_seasonal_adjustment, get_group_discount
+    
+    seasonal_factor = get_seasonal_adjustment(session, travel_date, item_type)
+    group_discount_factor = get_group_discount(session, pax_count, item_type)
+    
+    return {
+        "original_price": base_price,
+        "adjusted_price": adjusted_price,
+        "factors": {
+            "seasonal_adjustment": seasonal_factor,
+            "group_discount": group_discount_factor
+        }
+    }

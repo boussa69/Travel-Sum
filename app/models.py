@@ -1,8 +1,16 @@
 # app/models.py
-from typing import Optional, List
+from typing import Optional, List, Literal
 from sqlmodel import SQLModel, Field, Relationship
-from datetime import datetime
+from datetime import datetime, date
 from passlib.context import CryptContext
+import enum
+
+# ---- Season Types ----
+class SeasonType(str, enum.Enum):
+    LOW = "low"
+    REGULAR = "regular"
+    HIGH = "high"
+    PEAK = "peak"
 
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -237,3 +245,52 @@ class Accommodation(SQLModel, table=True):
     breakfast_included: bool = False              # Whether breakfast is included
 
     city: City = Relationship()
+
+
+# ── Pricing Enhancement Models ───────────────────────────────────────────────
+class SeasonPeriod(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str                                     # e.g., "Summer 2025", "Christmas 2025"
+    start_date: date
+    end_date: date
+    season_type: SeasonType = SeasonType.REGULAR
+    description: Optional[str] = None
+
+
+class SeasonalPriceAdjustment(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    season_id: int = Field(foreign_key="seasonperiod.id")
+    adjustment_percentage: float                  # e.g., 1.2 for 20% increase, 0.9 for 10% discount
+    applies_to: str = "all"                       # all | transport | accommodation | attraction | meal
+
+    season: SeasonPeriod = Relationship()
+
+
+class GroupDiscountTier(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    min_pax: int                                  # Minimum number of passengers for this tier
+    max_pax: Optional[int] = None                 # Maximum number of passengers for this tier (null = unlimited)
+    discount_percentage: float                    # e.g., 0.05 for 5% discount
+    discount_name: str                           # e.g., "Small Group (5-9)", "Large Group (10+)"
+    applies_to: str = "all"                       # all | transport | accommodation | attraction | meal
+
+
+class PackageDeal(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str                                     # e.g., "City Explorer Bundle", "Luxury Package"
+    description: str
+    discount_percentage: float                    # e.g., 0.1 for 10% discount when items bundled
+    min_items: int = 2                            # Minimum number of items to qualify for bundle
+    active: bool = True
+
+    items: List["PackageItem"] = Relationship(back_populates="package", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+
+
+class PackageItem(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    package_id: int = Field(foreign_key="packagedeal.id")
+    item_type: str                                # attraction | meal | transport | accommodation
+    item_id: Optional[int] = None                 # ID of the specific item, or None for any of this type
+    required: bool = False                        # Whether this item is required for the package
+
+    package: PackageDeal = Relationship(back_populates="items")
