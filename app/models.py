@@ -1,16 +1,28 @@
 # app/models.py
 from typing import Optional, List, Literal
 from sqlmodel import SQLModel, Field, Relationship
-from datetime import datetime, date
+from datetime import datetime, date, time
 from passlib.context import CryptContext
 import enum
 
-# ---- Season Types ----
+# ---- Enum Types ----
 class SeasonType(str, enum.Enum):
     LOW = "low"
     REGULAR = "regular"
     HIGH = "high"
     PEAK = "peak"
+    
+class ResourceType(str, enum.Enum):
+    VEHICLE = "vehicle"
+    GUIDE = "guide"
+    DRIVER = "driver"
+    EQUIPMENT = "equipment"
+
+class ResourceStatus(str, enum.Enum):
+    AVAILABLE = "available"
+    BOOKED = "booked"
+    MAINTENANCE = "maintenance"
+    UNAVAILABLE = "unavailable"
 
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -294,3 +306,80 @@ class PackageItem(SQLModel, table=True):
     required: bool = False                        # Whether this item is required for the package
 
     package: PackageDeal = Relationship(back_populates="items")
+
+
+# ── Resource and Scheduling Models ───────────────────────────────────────────────
+class Resource(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    type: ResourceType
+    status: ResourceStatus = ResourceStatus.AVAILABLE
+    description: Optional[str] = None
+    capacity: Optional[int] = None                # For vehicles, number of passengers
+    hourly_rate: Optional[float] = None           # For guides/drivers, hourly rate
+    daily_rate: Optional[float] = None            # Daily rate (e.g., for vehicle rental)
+    notes: Optional[str] = None
+    
+    # Relationships
+    bookings: List["ResourceBooking"] = Relationship(back_populates="resource", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    unavailable_periods: List["ResourceUnavailability"] = Relationship(back_populates="resource", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    
+    # For vehicle resources
+    vehicle_type_id: Optional[int] = Field(default=None, foreign_key="vehicletype.id")
+    license_plate: Optional[str] = None
+    year: Optional[int] = None
+    model: Optional[str] = None
+    
+    # For guide resources
+    languages: Optional[str] = None               # Comma-separated list of languages
+    specializations: Optional[str] = None         # Comma-separated list of specialties
+
+
+class ResourceUnavailability(SQLModel, table=True):
+    """Periods when a resource is unavailable (maintenance, vacation, etc.)"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    resource_id: int = Field(foreign_key="resource.id")
+    start_date: date
+    end_date: date
+    start_time: Optional[time] = None             # If null, assume all day
+    end_time: Optional[time] = None               # If null, assume all day
+    reason: str                                   # e.g., "Maintenance", "Vacation", etc.
+    
+    resource: Resource = Relationship(back_populates="unavailable_periods")
+
+
+class ResourceBooking(SQLModel, table=True):
+    """A booking of a resource for a specific tour segment"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    resource_id: int = Field(foreign_key="resource.id")
+    segment_id: int = Field(foreign_key="daysegment.id")
+    tour_id: int = Field(foreign_key="tour.id")
+    booking_date: date
+    start_time: time
+    end_time: time
+    status: str = "confirmed"                     # confirmed, cancelled, pending
+    
+    resource: Resource = Relationship(back_populates="bookings")
+    segment: DaySegment = Relationship()
+    tour: Tour = Relationship()
+    
+    
+class ScheduleConflict(SQLModel, table=True):
+    """Records conflicts between resource bookings for reporting and resolution"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    resource_id: int = Field(foreign_key="resource.id")
+    booking1_id: int = Field(foreign_key="resourcebooking.id")
+    booking2_id: int = Field(foreign_key="resourcebooking.id")
+    conflict_type: str                            # "overlap", "double_booking", etc.
+    resolution_status: str = "unresolved"         # unresolved, resolved, ignored
+    resolution_notes: Optional[str] = None
+    
+    resource: Resource = Relationship()
+    # SQLModel doesn't support foreign_keys parameter like SQLAlchemy does
+    # We'll use sa_relationship_kwargs for more complex relationships like this
+    booking1: ResourceBooking = Relationship(
+        sa_relationship_kwargs={"primaryjoin": "ScheduleConflict.booking1_id == ResourceBooking.id"}
+    )
+    booking2: ResourceBooking = Relationship(
+        sa_relationship_kwargs={"primaryjoin": "ScheduleConflict.booking2_id == ResourceBooking.id"}
+    )

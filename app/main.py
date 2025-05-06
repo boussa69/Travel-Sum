@@ -173,7 +173,21 @@ app.include_router(data_upload.router, prefix="/api")
 from .routers import data_export
 app.include_router(data_export.router, prefix="/api")
 
+# Include schedule routes
+from .routers import schedule
+app.include_router(schedule.router, prefix="/api")
+
 # Add pricing rules endpoint
 @app.get("/pricing-rules", response_class=HTMLResponse)
 async def pricing_rules_page(request: Request):
     return templates.TemplateResponse("pricing_rules.html", {"request": request})
+
+# Calendar view endpoint
+@app.get("/calendar", response_class=HTMLResponse)
+async def calendar_page(request: Request):
+    return templates.TemplateResponse("calendar.html", {"request": request})
+
+# Resources management endpoint
+@app.get("/resources", response_class=HTMLResponse)
+async def resources_page(request: Request):
+    return templates.TemplateResponse("resources.html", {"request": request})
