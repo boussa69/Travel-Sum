@@ -8,25 +8,27 @@
 window.ThemeSwitcher = (function() {
     console.log('Theme.js: Initializing theme switcher');
     
-    // Read current theme or use default
-    let currentTheme = localStorage.getItem('theme') || 'dark';
-    console.log('Theme.js: Saved theme:', currentTheme);
-    
-    // Check system preference
-    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    console.log('Theme.js: System prefers dark mode:', prefersDarkMode);
-    
-    // If no saved preference, use system preference
-    if (!localStorage.getItem('theme')) {
-        currentTheme = prefersDarkMode ? 'dark' : 'light';
+    // Force dark theme as default and check for saved preference
+    let currentTheme = 'dark';
+    if (localStorage.getItem('theme')) {
+        // Only use localStorage value if explicitly set
+        currentTheme = localStorage.getItem('theme');
+    } else {
+        // Set dark as default
+        localStorage.setItem('theme', 'dark');
     }
     
-    // Apply theme immediately
-    console.log('Theme.js: Theme set to', currentTheme);
+    console.log('Theme.js: Using theme:', currentTheme);
+    
+    // Apply theme immediately and force it to be honored
     document.documentElement.setAttribute('data-bs-theme', currentTheme);
     
     // Initialize the switch when DOM is ready
-    document.addEventListener('DOMContentLoaded', initThemeSwitch);
+    document.addEventListener('DOMContentLoaded', function() {
+        // Make sure the HTML element has the right theme
+        document.documentElement.setAttribute('data-bs-theme', currentTheme);
+        initThemeSwitch();
+    });
     
     // Public methods
     return {

@@ -162,6 +162,13 @@ footer {
     user-select: none;
 }
 
+/* Make theme icons more visible */
+.theme-switch-wrapper .form-check-label svg {
+    stroke-width: 3px;
+    width: 18px;
+    height: 18px;
+}
+
 /* Custom styles for light mode */
 html[data-bs-theme="light"] {
     --background-color: #f8f9fa;
