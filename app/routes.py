@@ -376,6 +376,16 @@ def get_group_discounts(session: Session = Depends(get_session)):
     discounts = session.exec(select(GroupDiscountTier)).all()
     return discounts
 
+@router.delete("/group-discounts/{discount_id}")
+def delete_group_discount(discount_id: int, session: Session = Depends(get_session)):
+    discount = session.get(GroupDiscountTier, discount_id)
+    if not discount:
+        raise HTTPException(status_code=404, detail="Group discount not found")
+    
+    session.delete(discount)
+    session.commit()
+    return {"ok": True, "message": "Group discount deleted successfully"}
+
 @router.post("/group-discounts/")
 def create_group_discount(
     min_pax: int,
@@ -423,6 +433,34 @@ def get_package_deals(session: Session = Depends(get_session)):
     deals = session.exec(select(PackageDeal)).all()
     return deals
 
+@router.delete("/package-deals/{deal_id}")
+def delete_package_deal(deal_id: int, session: Session = Depends(get_session)):
+    deal = session.get(PackageDeal, deal_id)
+    if not deal:
+        raise HTTPException(status_code=404, detail="Package deal not found")
+    
+    # Delete associated package items first
+    session.exec(
+        select(PackageItem)
+        .where(PackageItem.package_id == deal_id)
+    ).delete()
+    
+    # Delete the package deal
+    session.delete(deal)
+    session.commit()
+    return {"ok": True, "message": "Package deal deleted successfully"}
+
+@router.patch("/package-deals/{deal_id}")
+def update_package_deal(deal_id: int, active: bool, session: Session = Depends(get_session)):
+    deal = session.get(PackageDeal, deal_id)
+    if not deal:
+        raise HTTPException(status_code=404, detail="Package deal not found")
+    
+    deal.active = active
+    session.commit()
+    session.refresh(deal)
+    return deal
+
 @router.post("/package-deals/")
 def create_package_deal(
     name: str,
@@ -462,6 +500,16 @@ def get_package_items(package_id: Optional[int] = None, session: Session = Depen
     
     items = session.exec(query).all()
     return items
+
+@router.delete("/package-items/{item_id}")
+def delete_package_item(item_id: int, session: Session = Depends(get_session)):
+    item = session.get(PackageItem, item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Package item not found")
+    
+    session.delete(item)
+    session.commit()
+    return {"ok": True, "message": "Package item deleted successfully"}
 
 @router.post("/package-items/")
 def create_package_item(
