@@ -1,0 +1,639 @@
+{% extends 'base.html' %}
+
+{% block title %}Import History{% endblock %}
+
+{% block head %}
+<style>
+  .status-pending {
+    color: #ffc107;
+  }
+  .status-completed {
+    color: #28a745;
+  }
+  .status-failed {
+    color: #dc3545;
+  }
+  .status-partial {
+    color: #fd7e14;
+  }
+  .detail-row {
+    display: none;
+  }
+  .clickable-row {
+    cursor: pointer;
+  }
+  .error-record {
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 4px;
+    background-color: rgba(248, 215, 218, 0.1);
+  }
+  .resolved-record {
+    background-color: rgba(40, 167, 69, 0.1);
+  }
+  .error-record pre {
+    margin-top: 10px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .filter-section {
+    margin-bottom: 20px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <h1 class="mb-4">Import History</h1>
+
+  <div class="filter-section card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Filters</h5>
+      <form id="filter-form" class="row g-3">
+        <div class="col-md-4">
+          <label for="status-filter" class="form-label">Status</label>
+          <select id="status-filter" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="failed">Failed</option>
+            <option value="partial">Partial</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="type-filter" class="form-label">Data Type</label>
+          <select id="type-filter" class="form-select">
+            <option value="">All Types</option>
+            <option value="cities">Cities</option>
+            <option value="vehicles">Vehicles</option>
+            <option value="segments">Segments</option>
+            <option value="segment_prices">Segment Prices</option>
+            <option value="attractions">Attractions</option>
+            <option value="service_fees">Service Fees</option>
+            <option value="meals">Meals</option>
+            <option value="accommodations">Accommodations</option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary">Apply Filters</button>
+          <button type="button" id="reset-filters" class="btn btn-outline-secondary ms-2">Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover" id="import-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>File Name</th>
+          <th>Data Type</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Rows</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="import-history-body">
+        <!-- Data will be populated here via JavaScript -->
+      </tbody>
+    </table>
+  </div>
+
+  <div id="loading" class="text-center my-4 d-none">
+    <div class="spinner-border" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2">Loading import history...</p>
+  </div>
+
+  <div id="no-records" class="alert alert-info d-none" role="alert">
+    No import history records found.
+  </div>
+
+  <!-- Import Details Modal -->
+  <div class="modal fade" id="importDetailModal" tabindex="-1" aria-labelledby="importDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="importDetailModalLabel">Import Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="import-details">
+            <div class="row">
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <strong>File Name:</strong> <span id="detail-file-name"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Data Type:</strong> <span id="detail-data-type"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Timestamp:</strong> <span id="detail-timestamp"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Status:</strong> <span id="detail-status"></span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <strong>Rows Processed:</strong> <span id="detail-rows-processed"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Rows Imported:</strong> <span id="detail-rows-imported"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Rows Updated:</strong> <span id="detail-rows-updated"></span>
+                </div>
+                <div class="mb-3">
+                  <strong>Rows Failed:</strong> <span id="detail-rows-failed"></span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="mb-3" id="retry-section">
+              <button id="retry-import-btn" class="btn btn-primary">Retry Import</button>
+              <div id="retry-result" class="mt-2 d-none"></div>
+            </div>
+
+            <h5 class="mt-4">Error Records</h5>
+            <div id="error-records-list">
+              <!-- Error records will be loaded here -->
+              <div class="alert alert-info" id="no-errors-message">No errors found for this import.</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Global variables
+  let importHistoryData = [];
+  let currentImportId = null;
+  
+  // Document ready
+  document.addEventListener('DOMContentLoaded', function() {
+    loadImportHistory();
+    setupEventListeners();
+  });
+  
+  function setupEventListeners() {
+    // Setup filter form submission
+    document.getElementById('filter-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      loadImportHistory();
+    });
+    
+    // Reset filters
+    document.getElementById('reset-filters').addEventListener('click', function() {
+      document.getElementById('status-filter').value = '';
+      document.getElementById('type-filter').value = '';
+      loadImportHistory();
+    });
+    
+    // Setup retry button in modal
+    document.getElementById('retry-import-btn').addEventListener('click', function() {
+      retryImport(currentImportId);
+    });
+  }
+  
+  function loadImportHistory() {
+    const statusFilter = document.getElementById('status-filter').value;
+    const typeFilter = document.getElementById('type-filter').value;
+    
+    // Show loading state
+    document.getElementById('loading').classList.remove('d-none');
+    document.getElementById('import-history-body').innerHTML = '';
+    document.getElementById('no-records').classList.add('d-none');
+    
+    // Build query parameters
+    let url = '/api/import-history/';
+    const params = [];
+    
+    if (statusFilter) {
+      params.push(`status=${encodeURIComponent(statusFilter)}`);
+    }
+    
+    if (typeFilter) {
+      params.push(`data_type=${encodeURIComponent(typeFilter)}`);
+    }
+    
+    if (params.length > 0) {
+      url += '?' + params.join('&');
+    }
+    
+    // Fetch import history data
+    fetch(url)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Store data globally
+        importHistoryData = data;
+        
+        // Hide loading state
+        document.getElementById('loading').classList.add('d-none');
+        
+        if (data.length === 0) {
+          document.getElementById('no-records').classList.remove('d-none');
+          return;
+        }
+        
+        // Render data
+        renderImportHistoryTable(data);
+      })
+      .catch(error => {
+        console.error('Error fetching import history:', error);
+        document.getElementById('loading').classList.add('d-none');
+        document.getElementById('import-history-body').innerHTML = `
+          <tr>
+            <td colspan="7" class="text-center text-danger">
+              Error loading import history. Please try again.
+            </td>
+          </tr>
+        `;
+      });
+  }
+  
+  function renderImportHistoryTable(data) {
+    const tableBody = document.getElementById('import-history-body');
+    tableBody.innerHTML = '';
+    
+    data.forEach(import_record => {
+      const row = document.createElement('tr');
+      row.setAttribute('data-import-id', import_record.id);
+      row.classList.add('clickable-row');
+      
+      const statusClass = `status-${import_record.status.toLowerCase()}`;
+      
+      row.innerHTML = `
+        <td>${import_record.id}</td>
+        <td>${escapeHtml(import_record.file_name)}</td>
+        <td>${escapeHtml(import_record.data_type)}</td>
+        <td>${formatDate(import_record.timestamp)}</td>
+        <td><span class="${statusClass}">${import_record.status}</span></td>
+        <td>${import_record.rows_processed} (${import_record.rows_imported} new, ${import_record.rows_updated} updated, ${import_record.rows_failed} failed)</td>
+        <td>
+          <button class="btn btn-sm btn-info view-details-btn" data-import-id="${import_record.id}">
+            View Details
+          </button>
+          ${import_record.status !== 'COMPLETED' ? 
+            `<button class="btn btn-sm btn-primary retry-btn ms-1" data-import-id="${import_record.id}">
+              Retry
+            </button>` : ''}
+        </td>
+      `;
+      
+      tableBody.appendChild(row);
+    });
+    
+    // Add event listeners to view details buttons
+    document.querySelectorAll('.view-details-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();  // Prevent row click
+        const importId = this.getAttribute('data-import-id');
+        showImportDetails(importId);
+      });
+    });
+    
+    // Add event listeners to retry buttons
+    document.querySelectorAll('.retry-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();  // Prevent row click
+        const importId = this.getAttribute('data-import-id');
+        retryImport(importId);
+      });
+    });
+    
+    // Add event listeners to rows for details view
+    document.querySelectorAll('.clickable-row').forEach(row => {
+      row.addEventListener('click', function() {
+        const importId = this.getAttribute('data-import-id');
+        showImportDetails(importId);
+      });
+    });
+  }
+  
+  function showImportDetails(importId) {
+    currentImportId = importId;
+    
+    // Show loading state in modal
+    document.getElementById('import-details').innerHTML = `
+      <div class="text-center my-4">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading import details...</p>
+      </div>
+    `;
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('importDetailModal'));
+    modal.show();
+    
+    // Fetch import details
+    fetch(`/api/import-history/${importId}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
+      .then(importDetail => {
+        // Populate modal with import details
+        document.getElementById('detail-file-name').textContent = importDetail.file_name;
+        document.getElementById('detail-data-type').textContent = importDetail.data_type;
+        document.getElementById('detail-timestamp').textContent = formatDate(importDetail.timestamp);
+        
+        const statusClass = `status-${importDetail.status.toLowerCase()}`;
+        document.getElementById('detail-status').innerHTML = `<span class="${statusClass}">${importDetail.status}</span>`;
+        
+        document.getElementById('detail-rows-processed').textContent = importDetail.rows_processed;
+        document.getElementById('detail-rows-imported').textContent = importDetail.rows_imported;
+        document.getElementById('detail-rows-updated').textContent = importDetail.rows_updated;
+        document.getElementById('detail-rows-failed').textContent = importDetail.rows_failed;
+        
+        // Show/hide retry button based on status
+        const retrySection = document.getElementById('retry-section');
+        if (importDetail.status === 'COMPLETED') {
+          retrySection.classList.add('d-none');
+        } else {
+          retrySection.classList.remove('d-none');
+          document.getElementById('retry-result').classList.add('d-none');
+        }
+        
+        // Populate error records
+        const errorRecordsList = document.getElementById('error-records-list');
+        const noErrorsMessage = document.getElementById('no-errors-message');
+        
+        if (importDetail.error_records && importDetail.error_records.length > 0) {
+          errorRecordsList.innerHTML = '';
+          noErrorsMessage.classList.add('d-none');
+          
+          importDetail.error_records.forEach(error => {
+            const errorDiv = document.createElement('div');
+            errorDiv.classList.add('error-record');
+            if (error.resolved) {
+              errorDiv.classList.add('resolved-record');
+            }
+            
+            // Create error record HTML
+            errorDiv.innerHTML = `
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>${error.error_type.toUpperCase()} ERROR</strong>
+                  ${error.row_number ? ` (Row ${error.row_number})` : ''}
+                  ${error.field_name ? ` - Field: ${error.field_name}` : ''}
+                </div>
+                <div>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" 
+                           id="resolved-switch-${error.id}" ${error.resolved ? 'checked' : ''}>
+                    <label class="form-check-label" for="resolved-switch-${error.id}">Resolved</label>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-2">
+                <p class="mb-1">${escapeHtml(error.error_message)}</p>
+                
+                ${error.resolution_notes ? `
+                <div class="mt-2 p-2 border-start border-success border-3">
+                  <small><em>Resolution: ${escapeHtml(error.resolution_notes)}</em></small>
+                </div>
+                ` : ''}
+                
+                ${error.resolved && !error.resolution_notes ? `
+                <div class="mt-2 p-2 border-start border-success border-3">
+                  <small><em>Marked as resolved</em></small>
+                </div>
+                ` : ''}
+                
+                ${!error.resolved ? `
+                <div class="mt-2 d-none resolution-notes-section">
+                  <textarea class="form-control resolution-notes" placeholder="Add resolution notes (optional)"></textarea>
+                  <button class="btn btn-sm btn-success mt-2 save-resolution-btn" data-error-id="${error.id}">Save</button>
+                </div>
+                ` : ''}
+              </div>
+              
+              ${error.row_data ? `
+              <div class="mt-2">
+                <button class="btn btn-sm btn-outline-secondary toggle-row-data">Show Row Data</button>
+                <pre class="d-none">${JSON.stringify(error.row_data, null, 2)}</pre>
+              </div>
+              ` : ''}
+            `;
+            
+            errorRecordsList.appendChild(errorDiv);
+          });
+          
+          // Add event listeners to resolution switches
+          document.querySelectorAll('.form-check-input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+              const errorId = this.id.replace('resolved-switch-', '');
+              const isResolved = this.checked;
+              const resolutionSection = this.closest('.error-record').querySelector('.resolution-notes-section');
+              
+              if (isResolved && resolutionSection) {
+                resolutionSection.classList.remove('d-none');
+              } else if (resolutionSection) {
+                resolutionSection.classList.add('d-none');
+              }
+              
+              // If user unchecks, update the record without notes
+              if (!isResolved) {
+                updateErrorResolution(errorId, false);
+              }
+            });
+          });
+          
+          // Add event listeners to save resolution buttons
+          document.querySelectorAll('.save-resolution-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const errorId = this.getAttribute('data-error-id');
+              const notesTextarea = this.closest('.resolution-notes-section').querySelector('.resolution-notes');
+              const resolutionNotes = notesTextarea.value.trim();
+              
+              updateErrorResolution(errorId, true, resolutionNotes);
+            });
+          });
+          
+          // Add event listeners to toggle row data buttons
+          document.querySelectorAll('.toggle-row-data').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const pre = this.nextElementSibling;
+              if (pre.classList.contains('d-none')) {
+                pre.classList.remove('d-none');
+                this.textContent = 'Hide Row Data';
+              } else {
+                pre.classList.add('d-none');
+                this.textContent = 'Show Row Data';
+              }
+            });
+          });
+        } else {
+          errorRecordsList.innerHTML = '';
+          noErrorsMessage.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching import details:', error);
+        document.getElementById('import-details').innerHTML = `
+          <div class="alert alert-danger">
+            Error loading import details. Please try again.
+          </div>
+        `;
+      });
+  }
+  
+  function retryImport(importId) {
+    // Show loading state
+    const retryBtn = document.getElementById('retry-import-btn');
+    retryBtn.disabled = true;
+    retryBtn.innerHTML = `
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      Retrying...
+    `;
+    
+    const resultDiv = document.getElementById('retry-result');
+    resultDiv.classList.add('d-none');
+    
+    // Make API call to retry import
+    fetch(`/api/import-history/${importId}/retry`, {
+      method: 'POST'
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
+      .then(result => {
+        retryBtn.disabled = false;
+        retryBtn.textContent = 'Retry Import';
+        
+        resultDiv.classList.remove('d-none');
+        
+        if (result.success) {
+          resultDiv.className = 'alert alert-success mt-2';
+          resultDiv.textContent = result.message;
+          
+          // Reload import history data
+          loadImportHistory();
+          
+          // Reload current import details if modal is open
+          if (currentImportId === importId) {
+            setTimeout(() => {
+              showImportDetails(importId);
+            }, 1000);
+          }
+        } else {
+          resultDiv.className = 'alert alert-danger mt-2';
+          resultDiv.textContent = result.message;
+        }
+      })
+      .catch(error => {
+        console.error('Error retrying import:', error);
+        retryBtn.disabled = false;
+        retryBtn.textContent = 'Retry Import';
+        
+        resultDiv.classList.remove('d-none');
+        resultDiv.className = 'alert alert-danger mt-2';
+        resultDiv.textContent = 'Error retrying import. Please try again.';
+      });
+  }
+  
+  function updateErrorResolution(errorId, resolved, notes = null) {
+    // Create request body
+    const body = { resolved };
+    if (notes) {
+      body.resolution_notes = notes;
+    }
+    
+    // Make API call to update error resolution
+    fetch(`/api/import-history/error/${errorId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
+      .then(updatedError => {
+        // Find the error record element
+        const errorElement = document.querySelector(`.save-resolution-btn[data-error-id="${errorId}"]`).closest('.error-record');
+        
+        // Update UI
+        if (resolved) {
+          errorElement.classList.add('resolved-record');
+          
+          // Show resolution notes or "Marked as resolved" message
+          let noteHtml = '';
+          if (notes) {
+            noteHtml = `
+              <div class="mt-2 p-2 border-start border-success border-3">
+                <small><em>Resolution: ${escapeHtml(notes)}</em></small>
+              </div>
+            `;
+          } else {
+            noteHtml = `
+              <div class="mt-2 p-2 border-start border-success border-3">
+                <small><em>Marked as resolved</em></small>
+              </div>
+            `;
+          }
+          
+          // Hide the resolution notes section
+          const resolutionSection = errorElement.querySelector('.resolution-notes-section');
+          if (resolutionSection) {
+            resolutionSection.insertAdjacentHTML('beforebegin', noteHtml);
+            resolutionSection.classList.add('d-none');
+          }
+        } else {
+          errorElement.classList.remove('resolved-record');
+          
+          // Remove any resolution notes or "Marked as resolved" message
+          const noteElements = errorElement.querySelectorAll('.border-success');
+          noteElements.forEach(el => el.remove());
+        }
+      })
+      .catch(error => {
+        console.error('Error updating error resolution:', error);
+        alert('Error updating resolution status. Please try again.');
+      });
+  }
+  
+  // Helper functions
+  function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString();
+  }
+  
+  function escapeHtml(unsafe) {
+    if (!unsafe) return '';
+    return unsafe
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+</script>
+{% endblock %}

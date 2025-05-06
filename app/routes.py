@@ -610,3 +610,165 @@ def calculate_adjusted_price(
             "group_discount": group_discount_factor
         }
     }
+
+
+# ── Import History endpoints ───────────────────────────────────────────────
+
+@router.get("/import-history/")
+def get_import_history(
+    status: Optional[str] = None,
+    data_type: Optional[str] = None,
+    limit: int = 50,
+    session: Session = Depends(get_session)
+):
+    """
+    Get the import history records with optional filtering.
+    
+    Args:
+        status: Optional filter by import status
+        data_type: Optional filter by data type
+        limit: Maximum number of records to return
+        
+    Returns:
+        List of ImportHistory records
+    """
+    query = select(ImportHistory).order_by(ImportHistory.timestamp.desc()).limit(limit)
+    
+    if status:
+        try:
+            import_status = ImportStatus(status)
+            query = query.where(ImportHistory.status == import_status)
+        except ValueError:
+            # Invalid status, ignore the filter
+            pass
+    
+    if data_type:
+        query = query.where(ImportHistory.data_type == data_type)
+    
+    return session.exec(query).all()
+
+@router.get("/import-history/{import_id}")
+def get_import_record(import_id: int, session: Session = Depends(get_session)):
+    """
+    Get a specific import history record with its error records.
+    
+    Args:
+        import_id: The ID of the import history record
+        
+    Returns:
+        ImportHistory record with related error records
+    """
+    import_record = session.get(ImportHistory, import_id)
+    if not import_record:
+        raise HTTPException(status_code=404, detail="Import record not found")
+    
+    # Get related error records
+    error_records = session.exec(
+        select(ImportErrorRecord)
+        .where(ImportErrorRecord.import_id == import_id)
+        .order_by(ImportErrorRecord.row_number)
+    ).all()
+    
+    # We'll return a dictionary instead of directly the model
+    # to add the error records and safely handle the JSON properties
+    return {
+        "id": import_record.id,
+        "file_name": import_record.file_name,
+        "data_type": import_record.data_type,
+        "timestamp": import_record.timestamp,
+        "imported_by": import_record.imported_by,
+        "status": import_record.status,
+        "rows_processed": import_record.rows_processed,
+        "rows_imported": import_record.rows_imported,
+        "rows_updated": import_record.rows_updated,
+        "rows_failed": import_record.rows_failed,
+        "summary": import_record.summary,
+        "retry_count": import_record.retry_count,
+        "last_retry": import_record.last_retry,
+        "data_hash": import_record.data_hash,
+        "errors": import_record.errors,
+        "warnings": import_record.warnings,
+        "error_records": [
+            {
+                "id": er.id,
+                "row_number": er.row_number,
+                "field_name": er.field_name,
+                "error_message": er.error_message,
+                "error_type": er.error_type,
+                "resolved": er.resolved,
+                "resolution_notes": er.resolution_notes,
+                "row_data": er.row_data
+            }
+            for er in error_records
+        ]
+    }
+
+@router.post("/import-history/{import_id}/retry")
+def retry_import_record(import_id: int, session: Session = Depends(get_session)):
+    """
+    Retry a failed import.
+    
+    Args:
+        import_id: The ID of the import history record to retry
+        
+    Returns:
+        Result of the retry operation
+    """
+    import_record = session.get(ImportHistory, import_id)
+    if not import_record:
+        raise HTTPException(status_code=404, detail="Import record not found")
+    
+    if import_record.status == ImportStatus.COMPLETED:
+        return {"success": False, "message": "Import already completed successfully"}
+    
+    # Call the retry function from bulk_load.py
+    from .bulk_load import retry_import
+    try:
+        summary = retry_import(import_id)
+        return {
+            "success": True, 
+            "message": f"Import retried successfully. Results: {summary}"
+        }
+    except Exception as e:
+        return {"success": False, "message": f"Error retrying import: {str(e)}"}
+
+@router.patch("/import-history/error/{error_id}")
+def resolve_import_error(
+    error_id: int, 
+    resolved: bool = True,
+    resolution_notes: Optional[str] = None,
+    session: Session = Depends(get_session)
+):
+    """
+    Mark an import error as resolved or unresolved.
+    
+    Args:
+        error_id: The ID of the error record
+        resolved: Whether the error is resolved (True) or not (False)
+        resolution_notes: Optional notes about the resolution
+        
+    Returns:
+        The updated error record
+    """
+    error_record = session.get(ImportErrorRecord, error_id)
+    if not error_record:
+        raise HTTPException(status_code=404, detail="Error record not found")
+    
+    error_record.resolved = resolved
+    if resolution_notes:
+        error_record.resolution_notes = resolution_notes
+    
+    session.commit()
+    session.refresh(error_record)
+    
+    return {
+        "id": error_record.id,
+        "import_id": error_record.import_id,
+        "row_number": error_record.row_number,
+        "field_name": error_record.field_name,
+        "error_message": error_record.error_message,
+        "error_type": error_record.error_type,
+        "resolved": error_record.resolved,
+        "resolution_notes": error_record.resolution_notes,
+        "row_data": error_record.row_data
+    }
