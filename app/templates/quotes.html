@@ -112,26 +112,43 @@
                                 </div>
                             </div>
                             
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label for="originCity" class="form-label">Origin City</label>
-                                    <select class="form-select" id="originCity" required>
-                                        <option value="" selected disabled>Select origin city</option>
-                                        {% for city in cities %}
-                                        <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
-                                        {% endfor %}
-                                    </select>
+                            <!-- First Segment (Required) -->
+                            <div class="card mb-3 bg-opacity-25">
+                                <div class="card-header">
+                                    <h6 class="mb-0">First Segment (Required)</h6>
                                 </div>
-                                <div class="col-md-6">
-                                    <label for="destinationCity" class="form-label">Destination City</label>
-                                    <select class="form-select" id="destinationCity" required>
-                                        <option value="" selected disabled>Select destination city</option>
-                                        {% for city in cities %}
-                                        <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
-                                        {% endfor %}
-                                    </select>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="originCity" class="form-label">Origin City</label>
+                                            <select class="form-select" id="originCity" required>
+                                                <option value="" selected disabled>Select origin city</option>
+                                                {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="destinationCity" class="form-label">Destination City</label>
+                                            <select class="form-select" id="destinationCity" required>
+                                                <option value="" selected disabled>Select destination city</option>
+                                                {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                            
+                            <!-- Additional Segments Container -->
+                            <div id="additionalSegments"></div>
+                            
+                            <!-- Add Segment Button -->
+                            <button type="button" class="btn btn-outline-primary mb-3" id="addSegmentButton">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-plus-circle me-1"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                Add Segment
+                            </button>
                             
                             <div class="mb-3">
                                 <label for="notes" class="form-label">Notes</label>
@@ -139,16 +156,33 @@
                             </div>
                             
                             <div class="alert alert-primary mb-3 quote-price-alert" style="display: none;">
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
                                     <div>
                                         <h5 class="mb-0">Quote Summary</h5>
-                                        <p class="mb-0">Transport from <span id="summaryOrigin"></span> to <span id="summaryDestination"></span></p>
-                                        <p class="mb-0">Distance: <span id="summaryDistance"></span> | Duration: <span id="summaryDuration"></span></p>
                                     </div>
                                     <div class="text-end">
-                                        <h5 class="mb-0">Total Price: <span id="summaryPrice"></span></h5>
+                                        <h5 class="mb-0">Total Price: <span id="summaryTotalPrice"></span></h5>
                                     </div>
                                 </div>
+                                
+                                <hr class="my-2">
+                                
+                                <!-- Main segment summary -->
+                                <div class="segment-summary mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <span class="badge bg-secondary me-2">Segment 1</span>
+                                            <strong><span id="summaryOrigin"></span> to <span id="summaryDestination"></span></strong>
+                                            <div class="text-muted small">Distance: <span id="summaryDistance"></span> | Duration: <span id="summaryDuration"></span></div>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fw-bold" id="summaryPrice"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Additional segments summary will be added here -->
+                                <div id="additionalSegmentsSummary"></div>
                             </div>
                             
                             <div class="text-end">

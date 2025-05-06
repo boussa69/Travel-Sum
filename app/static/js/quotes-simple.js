@@ -310,6 +310,7 @@ async function updateQuotePrice() {
     const vehicleType = document.getElementById('vehicleType');
     const paxCount = document.getElementById('paxCount');
     const priceAlert = document.querySelector('.quote-price-alert');
+    const additionalSegmentsSummary = document.getElementById('additionalSegmentsSummary');
     
     // Check if all elements exist
     if (!originCity || !destCity || !vehicleType || !paxCount || !priceAlert) {
@@ -354,26 +355,262 @@ async function updateQuotePrice() {
         }
         
         const prices = await priceResponse.json();
-        hideLoading();
         
         if (prices.length === 0) {
+            hideLoading();
             showToast('Warning', 'No price found for the selected route and vehicle.', 'warning');
             document.querySelector('.quote-price-alert').style.display = 'none';
             return;
         }
         
         const price = prices[0];
+        let totalPrice = price.net_cost;
+        
         document.getElementById('summaryOrigin').textContent = getCityNameById(parseInt(originId));
         document.getElementById('summaryDestination').textContent = getCityNameById(parseInt(destId));
         document.getElementById('summaryDistance').textContent = formatDistance(template.km_distance);
         document.getElementById('summaryDuration').textContent = formatDuration(template.default_duration);
         document.getElementById('summaryPrice').textContent = formatPrice(price.net_cost);
+        
+        // Process additional segments if any
+        const additionalSegmentContainers = document.querySelectorAll('.segment-container');
+        let additionalSegmentsHTML = '';
+        
+        for (let i = 0; i < additionalSegmentContainers.length; i++) {
+            const container = additionalSegmentContainers[i];
+            const segmentIndex = parseInt(container.id.split('-')[1]);
+            
+            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`);
+            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`);
+            
+            if (segmentOriginSelect && segmentDestSelect && 
+                segmentOriginSelect.value && segmentDestSelect.value) {
+                
+                const segmentOriginId = parseInt(segmentOriginSelect.value);
+                const segmentDestId = parseInt(segmentDestSelect.value);
+                
+                try {
+                    // Get segment template
+                    const segTemplateResponse = await fetch(`/api/segment-templates/?origin_id=${segmentOriginId}&dest_id=${segmentDestId}`);
+                    const segTemplates = await segTemplateResponse.json();
+                    
+                    if (segTemplates.length === 0) continue;
+                    
+                    const segTemplate = segTemplates[0];
+                    
+                    // Get price for this segment
+                    const segPriceResponse = await fetch(`/api/segment-prices/?template_id=${segTemplate.id}&vehicle_id=${vehicleId}`);
+                    const segPrices = await segPriceResponse.json();
+                    
+                    if (segPrices.length === 0) continue;
+                    
+                    const segPrice = segPrices[0];
+                    totalPrice += segPrice.net_cost;
+                    
+                    // Add to additional segments summary
+                    additionalSegmentsHTML += `
+                        <div class="segment-summary mb-2">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <span class="badge bg-secondary me-2">Segment ${i + 2}</span>
+                                    <strong>${getCityNameById(segmentOriginId)} to ${getCityNameById(segmentDestId)}</strong>
+                                    <div class="text-muted small">Distance: ${formatDistance(segTemplate.km_distance)} | Duration: ${formatDuration(segTemplate.default_duration)}</div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="fw-bold">${formatPrice(segPrice.net_cost)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } catch (segError) {
+                    console.error(`Error processing segment ${segmentIndex}:`, segError);
+                }
+            }
+        }
+        
+        // Update total price and additional segments
+        document.getElementById('summaryTotalPrice').textContent = formatPrice(totalPrice);
+        if (additionalSegmentsSummary) {
+            additionalSegmentsSummary.innerHTML = additionalSegmentsHTML;
+        }
+        
+        hideLoading();
         document.querySelector('.quote-price-alert').style.display = 'block';
         
     } catch (error) {
         console.error('Error updating price:', error);
         hideLoading();
         showToast('Error', 'Could not retrieve pricing information.', 'danger');
+    }
+}
+
+// Add an additional segment field to the form
+function addSegmentField() {
+    const additionalSegmentsContainer = document.getElementById('additionalSegments');
+    const segmentIndex = document.querySelectorAll('.segment-container').length + 1;
+    
+    const segmentHtml = `
+        <div class="card mb-3 segment-container" id="segment-${segmentIndex}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Segment ${segmentIndex + 1}</h6>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-segment-btn" data-segment="${segmentIndex}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-x"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="originCity-${segmentIndex}" class="form-label">Origin City</label>
+                        <select class="form-select origin-city" id="originCity-${segmentIndex}" required>
+                            <option value="" selected disabled>Select origin city</option>
+                            ${getCityOptions()}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="destinationCity-${segmentIndex}" class="form-label">Destination City</label>
+                        <select class="form-select destination-city" id="destinationCity-${segmentIndex}" required>
+                            <option value="" selected disabled>Select destination city</option>
+                            ${getCityOptions()}
+                        </select>
+                    </div>
+                </div>
+                <div class="segment-price-preview alert alert-info" style="display: none;"></div>
+            </div>
+        </div>
+    `;
+    
+    additionalSegmentsContainer.insertAdjacentHTML('beforeend', segmentHtml);
+    
+    // Add event listener to remove button
+    const removeButton = document.querySelector(`#segment-${segmentIndex} .remove-segment-btn`);
+    if (removeButton) {
+        removeButton.addEventListener('click', function() {
+            const segmentId = this.getAttribute('data-segment');
+            const segmentElement = document.getElementById(`segment-${segmentId}`);
+            segmentElement.remove();
+            updateSegmentNumbers();
+            // Update the main quote price summary after removing a segment
+            updateQuotePrice();
+        });
+    }
+    
+    // Add event listeners to the new selects for updating price
+    const originSelect = document.getElementById(`originCity-${segmentIndex}`);
+    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`);
+    
+    if (originSelect && destSelect) {
+        originSelect.addEventListener('change', () => {
+            updateSegmentPrice(segmentIndex);
+            // Also update the main quote summary
+            updateQuotePrice();
+        });
+        
+        destSelect.addEventListener('change', () => {
+            updateSegmentPrice(segmentIndex);
+            // Also update the main quote summary
+            updateQuotePrice();
+        });
+    }
+}
+
+// Get all city options as HTML
+function getCityOptions() {
+    const originCitySelect = document.getElementById('originCity');
+    if (!originCitySelect) return '';
+    
+    return Array.from(originCitySelect.options)
+        .map(option => {
+            if (option.disabled) return '';
+            return `<option value="${option.value}">${option.text}</option>`;
+        })
+        .join('');
+}
+
+// Update segment numbers after removal
+function updateSegmentNumbers() {
+    const segmentContainers = document.querySelectorAll('.segment-container');
+    segmentContainers.forEach((container, index) => {
+        const headerTitle = container.querySelector('.card-header h6');
+        if (headerTitle) {
+            headerTitle.textContent = `Segment ${index + 2}`;
+        }
+    });
+}
+
+// Update price preview for an additional segment
+async function updateSegmentPrice(segmentIndex) {
+    const originSelect = document.getElementById(`originCity-${segmentIndex}`);
+    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`);
+    const vehicleSelect = document.getElementById('vehicleType');
+    const pricePreview = document.querySelector(`#segment-${segmentIndex} .segment-price-preview`);
+    
+    if (!originSelect || !destSelect || !vehicleSelect || !pricePreview) {
+        return;
+    }
+    
+    const originId = originSelect.value;
+    const destId = destSelect.value;
+    const vehicleId = vehicleSelect.value;
+    
+    if (!originId || !destId || !vehicleId) {
+        pricePreview.style.display = 'none';
+        return;
+    }
+    
+    try {
+        // First get the segment template
+        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        
+        if (!templateResponse.ok) {
+            throw new Error(`HTTP error! Status: ${templateResponse.status}`);
+        }
+        
+        const templates = await templateResponse.json();
+        
+        if (templates.length === 0) {
+            pricePreview.innerHTML = '<div class="alert alert-warning">No route available for the selected cities.</div>';
+            pricePreview.style.display = 'block';
+            return;
+        }
+        
+        const template = templates[0]; // Take the first matching template
+        
+        // Now get the price for this template and vehicle
+        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        
+        if (!priceResponse.ok) {
+            throw new Error(`HTTP error! Status: ${priceResponse.status}`);
+        }
+        
+        const prices = await priceResponse.json();
+        
+        if (prices.length === 0) {
+            pricePreview.innerHTML = '<div class="alert alert-warning">No price found for the selected route and vehicle.</div>';
+            pricePreview.style.display = 'block';
+            return;
+        }
+        
+        const price = prices[0];
+        const originName = getCityNameById(parseInt(originId));
+        const destName = getCityNameById(parseInt(destId));
+        
+        pricePreview.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="mb-0">${originName} to ${destName}</p>
+                    <p class="mb-0">Distance: ${formatDistance(template.km_distance)} | Duration: ${formatDuration(template.default_duration)}</p>
+                </div>
+                <div class="text-end">
+                    <h6 class="mb-0">Price: ${formatPrice(price.net_cost)}</h6>
+                </div>
+            </div>
+        `;
+        pricePreview.style.display = 'block';
+        
+    } catch (error) {
+        console.error(`Error updating segment ${segmentIndex} price:`, error);
+        pricePreview.innerHTML = '<div class="alert alert-danger">Could not retrieve pricing information.</div>';
+        pricePreview.style.display = 'block';
     }
 }
 
@@ -388,7 +625,6 @@ async function createQuote() {
         const originCityEl = document.getElementById('originCity');
         const destCityEl = document.getElementById('destinationCity');
         const vehicleTypeEl = document.getElementById('vehicleType');
-        const priceAlertEl = document.querySelector('.quote-price-alert');
         
         // Check if required elements exist
         if (!customerNameEl || !paxCountEl || !travelDateEl || !originCityEl || !destCityEl || !vehicleTypeEl) {
@@ -415,21 +651,50 @@ async function createQuote() {
         // Show loading overlay
         showLoading();
         
+        // Collect segments
+        const segments = [
+            {
+                origin_id: originId,
+                dest_id: destId,
+                vehicle_id: vehicleId,
+                sequence: 1
+            }
+        ];
+        
+        // Add additional segments if any
+        const additionalSegmentContainers = document.querySelectorAll('.segment-container');
+        for (let i = 0; i < additionalSegmentContainers.length; i++) {
+            const container = additionalSegmentContainers[i];
+            const segmentIndex = parseInt(container.id.split('-')[1]);
+            
+            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`);
+            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`);
+            
+            if (segmentOriginSelect && segmentDestSelect) {
+                const segmentOriginId = parseInt(segmentOriginSelect.value);
+                const segmentDestId = parseInt(segmentDestSelect.value);
+                
+                if (segmentOriginId && segmentDestId) {
+                    segments.push({
+                        origin_id: segmentOriginId,
+                        dest_id: segmentDestId,
+                        vehicle_id: vehicleId, // Use the same vehicle for all segments
+                        sequence: i + 2 // Start from 2 for additional segments
+                    });
+                }
+            }
+        }
+        
         // Create quote data
         const quoteData = {
             customer_name: customerName,
             pax_count: paxCount,
             travel_date: travelDate,
             notes: notes,
-            segments: [
-                {
-                    origin_id: originId,
-                    dest_id: destId,
-                    vehicle_id: vehicleId,
-                    sequence: 1
-                }
-            ]
+            segments: segments
         };
+        
+        console.log('Creating quote with data:', quoteData);
         
         // Send request to create quote
         const response = await fetch('/api/quotes', {
@@ -456,6 +721,7 @@ async function createQuote() {
         document.getElementById('customerName').value = '';
         document.getElementById('notes').value = '';
         document.querySelector('.quote-price-alert').style.display = 'none';
+        document.getElementById('additionalSegments').innerHTML = '';
         
         // Reload recent quotes
         loadRecentQuotes();
@@ -899,6 +1165,12 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Load recent quotes
         loadRecentQuotes();
+        
+        // Add event listener for the "Add Segment" button
+        const addSegmentButton = document.getElementById('addSegmentButton');
+        if (addSegmentButton) {
+            addSegmentButton.addEventListener('click', addSegmentField);
+        }
         
         // Add event listeners to form fields if they exist
         const originCity = document.getElementById('originCity');
