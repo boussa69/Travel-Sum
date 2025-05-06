@@ -1,101 +1,56 @@
-// Utility functions for the application
+// Utility functions used across the application
 
 /**
- * Format a date to YYYY-MM-DD format
- * @param {Date} date - Date to format
+ * Get the base API URL
+ * @returns {string} The base API URL
+ */
+function getApiUrl() {
+    return '/api';
+}
+
+/**
+ * Format a date string
+ * @param {string} dateString - ISO date string
  * @returns {string} Formatted date string
  */
-function formatDate(date) {
-    if (!date) return '';
-    
-    if (typeof date === 'string') {
-        date = new Date(date);
-    }
-    
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    
-    return `${year}-${month}-${day}`;
-}
-
-/**
- * Format a date for display (human readable)
- * @param {string} dateString - ISO date string
- * @returns {string} Formatted date
- */
-function formatDisplayDate(dateString) {
+function formatDate(dateString) {
+    if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric'
-    });
+    return date.toLocaleString();
 }
 
 /**
- * Format a price with currency symbol
- * @param {number} price - Price to format
- * @returns {string} Formatted price
+ * Escape HTML special characters
+ * @param {string} text - Text to escape
+ * @returns {string} Escaped text
  */
-function formatPrice(price) {
-    return `$${parseFloat(price).toFixed(2)}`;
-}
-
-/**
- * Format duration in minutes to hours and minutes
- * @param {number} minutes - Duration in minutes
- * @returns {string} Formatted duration
- */
-function formatDuration(minutes) {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    
-    if (hours === 0) {
-        return `${mins} min`;
-    } else if (mins === 0) {
-        return `${hours} hr`;
-    } else {
-        return `${hours} hr ${mins} min`;
-    }
-}
-
-/**
- * Format distance in kilometers
- * @param {number} km - Distance in kilometers
- * @returns {string} Formatted distance
- */
-function formatDistance(km) {
-    return `${km} km`;
-}
-
-/**
- * Show loading spinner
- */
-function showLoading() {
-    document.getElementById('loadingOverlay').style.display = 'flex';
-}
-
-/**
- * Hide loading spinner
- */
-function hideLoading() {
-    document.getElementById('loadingOverlay').style.display = 'none';
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
 /**
  * Show a toast notification
- * @param {string} message - Message to display
- * @param {string} type - Bootstrap alert type (success, danger, warning, info)
+ * @param {string} message - The message to display
+ * @param {string} type - The type of toast (success, danger, warning, info)
+ * @param {number} duration - Duration in milliseconds
  */
-function showToast(message, type = 'info') {
+function showToast(message, type = 'info', duration = 5000) {
     const toastContainer = document.getElementById('toastContainer');
+    if (!toastContainer) {
+        console.error('Toast container not found');
+        return;
+    }
     
+    const toastId = 'toast-' + Date.now();
     const toast = document.createElement('div');
     toast.className = `toast align-items-center text-white bg-${type} border-0`;
     toast.setAttribute('role', 'alert');
     toast.setAttribute('aria-live', 'assertive');
     toast.setAttribute('aria-atomic', 'true');
+    toast.setAttribute('id', toastId);
     
     toast.innerHTML = `
         <div class="d-flex">
@@ -108,42 +63,112 @@ function showToast(message, type = 'info') {
     
     toastContainer.appendChild(toast);
     
-    const bsToast = new bootstrap.Toast(toast, {
+    const toastInstance = new bootstrap.Toast(toast, {
         autohide: true,
-        delay: 3000
+        delay: duration
     });
     
-    bsToast.show();
+    toastInstance.show();
     
-    // Clean up after toast is hidden
-    toast.addEventListener('hidden.bs.toast', () => {
-        toastContainer.removeChild(toast);
+    // Remove the toast from DOM after it's hidden
+    toast.addEventListener('hidden.bs.toast', function() {
+        document.getElementById(toastId)?.remove();
     });
 }
 
 /**
- * Handle fetch errors uniformly
- * @param {Error} error - The error from fetch
+ * Show loading overlay
  */
-function handleFetchError(error) {
-    console.error('Fetch Error:', error);
-    hideLoading();
-    showToast(`Error: ${error.message}`, 'danger');
+function showLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'flex';
+    }
 }
 
 /**
- * Format a status for display with proper coloring
- * @param {string} status - Status string (pending, confirmed, cancelled)
- * @returns {string} HTML for formatted status badge
+ * Hide loading overlay
  */
-function formatStatus(status) {
-    const statusMap = {
-        'pending': 'warning',
-        'confirmed': 'success',
-        'cancelled': 'danger'
-    };
+function hideLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'none';
+    }
+}
+
+/**
+ * Format a price number as currency
+ * @param {number} price - The price to format
+ * @param {string} locale - The locale to use
+ * @param {string} currency - The currency code
+ * @returns {string} Formatted price
+ */
+function formatPrice(price, locale = 'en-US', currency = 'USD') {
+    if (price === null || price === undefined) return '';
+    return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: currency
+    }).format(price);
+}
+
+/**
+ * Convert a form to JSON object
+ * @param {HTMLFormElement} form - The form element
+ * @returns {Object} Form data as JSON object
+ */
+function formToJson(form) {
+    const formData = new FormData(form);
+    const json = {};
     
-    const colorClass = statusMap[status] || 'secondary';
+    for (const [key, value] of formData.entries()) {
+        // Handle special cases like arrays by checking if key ends with []
+        if (key.endsWith('[]')) {
+            const actualKey = key.slice(0, -2);
+            if (!json[actualKey]) {
+                json[actualKey] = [];
+            }
+            json[actualKey].push(value);
+        } else {
+            json[key] = value;
+        }
+    }
     
-    return `<span class="badge bg-${colorClass}">${status.charAt(0).toUpperCase() + status.slice(1)}</span>`;
+    return json;
+}
+
+/**
+ * Make an API request with appropriate error handling
+ * @param {string} endpoint - API endpoint (without /api prefix)
+ * @param {Object} options - Fetch options
+ * @returns {Promise} Promise that resolves to the API response
+ */
+async function apiRequest(endpoint, options = {}) {
+    const url = `${getApiUrl()}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
+    
+    try {
+        showLoading();
+        const response = await fetch(url, options);
+        
+        if (!response.ok) {
+            let errorMsg = `Error: ${response.status} ${response.statusText}`;
+            try {
+                const errorData = await response.json();
+                if (errorData.detail) {
+                    errorMsg = errorData.detail;
+                }
+            } catch (e) {
+                // Unable to parse JSON error response, use default error message
+            }
+            
+            showToast(errorMsg, 'danger');
+            throw new Error(errorMsg);
+        }
+        
+        return await response.json();
+    } catch (error) {
+        console.error('API request failed:', error);
+        throw error;
+    } finally {
+        hideLoading();
+    }
 }

@@ -1,11 +1,4 @@
-/* Global styles for Travel Quote MVP */
-
-/* Basic setup */
-body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
+/* Global styles for TravelSum application */
 
 /* Loading overlay */
 .loading-overlay {
@@ -18,200 +11,106 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-direction: column;
     z-index: 9999;
+    color: white;
 }
 
-/* Card hover effect */
-.hover-card {
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.hover-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-}
-
-/* Feather Icon alignment in buttons and headers */
-button .feather,
-.card-header .feather,
-h1 .feather,
-h2 .feather,
-h3 .feather,
-h4 .feather,
-h5 .feather,
-.nav-link .feather {
-    vertical-align: text-bottom;
-}
-
-/* Nav link hover effect */
-.nav-link {
-    position: relative;
-    transition: color 0.3s;
-}
-
-/* Theme switcher background control */
-html[data-bs-theme="light"] .theme-switch-wrapper {
-    background-color: rgba(0, 0, 0, 0.2);
-    padding: 5px 10px;
-    border-radius: 20px;
-    margin-left: 10px;
-}
-
-/* Light mode navbar - when it shows light theme's toggle switch */
-html[data-bs-theme="light"] .theme-switch-wrapper .form-check-label .feather {
-    stroke: #ffffff !important; /* Make icons white for better contrast in dark navbar */
-    stroke-width: 2.5px; /* Make icon strokes thicker for better visibility */
-}
-
-html[data-bs-theme="light"] .theme-icon-dark {
-    stroke: #ffffff !important;
-    stroke-width: 2.5px;
-}
-
-/* Theme switcher styling */
+/* Theme switcher */
 .theme-switch-wrapper {
     display: flex;
     align-items: center;
-    background-color: rgba(255, 255, 255, 0.1);
-    padding: 6px 10px;
-    border-radius: 20px;
-    margin-left: 15px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-html[data-bs-theme="light"] .theme-switch-wrapper {
-    background-color: rgba(0, 0, 0, 0.1);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+.theme-icon-light,
+.theme-icon-dark {
+    margin-right: 0.5rem;
 }
 
-.form-check-input {
-    cursor: pointer;
-    height: 1.25rem;
-    width: 2.25rem;
-}
-
-/* Better visibility for theme icons */
-html[data-bs-theme="light"] .theme-icon-light,
-html[data-bs-theme="dark"] .theme-icon-dark {
+/* Default to dark theme */
+[data-bs-theme="dark"] .theme-icon-light {
     display: inline-block;
 }
 
-html[data-bs-theme="light"] .theme-icon-dark,
-html[data-bs-theme="dark"] .theme-icon-light {
+[data-bs-theme="dark"] .theme-icon-dark {
     display: none;
 }
 
-/* Improve styling for the switch */
-#themeSwitch {
-    background-color: rgba(0, 0, 0, 0.25);
-    border-color: rgba(255, 255, 255, 0.3);
+[data-bs-theme="light"] .theme-icon-light {
+    display: none;
 }
 
-html[data-bs-theme="light"] #themeSwitch {
-    background-color: rgba(255, 255, 255, 0.25);
-    border-color: rgba(0, 0, 0, 0.3);
+[data-bs-theme="light"] .theme-icon-dark {
+    display: inline-block;
 }
 
-/* Remove conflicting style */
-
-/* Navigation items in light mode */
-html[data-bs-theme="light"] .navbar-dark .navbar-nav .nav-link {
-    color: #fff !important;
-    /* Keep the white text for better contrast on dark navbar */
+/* Import history status colors */
+.status-pending {
+    color: #ffc107;
 }
 
-html[data-bs-theme="light"] .navbar-dark .navbar-brand {
-    color: #fff !important;
-    /* Keep the white brand text for better contrast on dark navbar */
+.status-completed {
+    color: #28a745;
 }
 
-/* Force the dark navbar in light mode to stay dark (overriding Bootstrap) */
-html[data-bs-theme="light"] .navbar-dark {
-    background-color: #343a40 !important;
-    /* Keep the dark navbar in light mode */
+.status-failed {
+    color: #dc3545;
 }
 
-.nav-link:hover:after {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 2px;
-    bottom: 0;
-    left: 0;
-    background-color: var(--bs-primary);
-    transform: scaleX(1);
-    transition: transform 0.3s;
+.status-partial {
+    color: #fd7e14;
 }
 
-/* Toast customization */
-.toast {
-    backdrop-filter: blur(10px);
-}
-
-/* Make footer stick to bottom */
-footer {
-    margin-top: auto;
-}
-
-/* Theme Switcher Styles */
-.theme-switch-wrapper .form-check-label {
-    display: flex;
-    align-items: center;
+/* Clickable rows */
+.clickable-row {
     cursor: pointer;
-    margin-left: 10px;
-    user-select: none;
+    transition: background-color 0.2s ease;
 }
 
-/* Make theme icons more visible */
-.theme-switch-wrapper .form-check-label svg {
-    stroke-width: 3px;
-    width: 18px;
-    height: 18px;
+.clickable-row:hover {
+    background-color: rgba(var(--bs-primary-rgb), 0.1);
 }
 
-/* Custom styles for light mode */
-html[data-bs-theme="light"] {
-    --background-color: #f8f9fa;
-    --text-color: #212529;
-    --navbar-bg: #f8f9fa;
-    --card-bg: #ffffff;
-    --border-color: #dee2e6;
+/* Error records */
+.error-record {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: 0.25rem;
+    background-color: rgba(248, 215, 218, 0.1);
+    border-left: 4px solid #dc3545;
 }
 
-html[data-bs-theme="light"] body {
-    color: var(--text-color);
-    background-color: var(--background-color);
+.resolved-record {
+    background-color: rgba(40, 167, 69, 0.1);
+    border-left: 4px solid #28a745;
 }
 
-html[data-bs-theme="light"] .card {
-    background-color: var(--card-bg);
-    border-color: var(--border-color);
+.error-record pre {
+    margin-top: 0.75rem;
+    max-height: 150px;
+    overflow-y: auto;
+    background-color: rgba(0, 0, 0, 0.1);
+    border-radius: 0.25rem;
+    padding: 0.5rem;
 }
 
-html[data-bs-theme="light"] .card-header {
-    background-color: rgba(0, 0, 0, 0.05);
-    border-bottom-color: var(--border-color);
+/* Toast container */
+.toast-container {
+    z-index: 9999;
 }
 
-html[data-bs-theme="dark"] {
-    --background-color: #212529;
-    --text-color: #f8f9fa;
-    --navbar-bg: #343a40;
-    --card-bg: #2b3035;
-    --border-color: #495057;
+/* Filter section */
+.filter-section {
+    margin-bottom: 1.5rem;
 }
 
-html[data-bs-theme="dark"] body {
-    color: var(--text-color);
-    background-color: var(--background-color);
+/* Import details modal */
+#importDetailModal .modal-xl {
+    max-width: 90%;
 }
 
-html[data-bs-theme="dark"] .card {
-    background-color: var(--card-bg);
-    border-color: var(--border-color);
-}
-
-html[data-bs-theme="dark"] .card-header {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-bottom-color: var(--border-color);
+@media (max-width: 768px) {
+    #importDetailModal .modal-xl {
+        max-width: 100%;
+    }
 }
