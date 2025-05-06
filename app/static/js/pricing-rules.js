@@ -4,9 +4,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const nextMonth = new Date(today);
     nextMonth.setMonth(nextMonth.getMonth() + 1);
     
-    document.getElementById('startDate').valueAsDate = today;
-    document.getElementById('endDate').valueAsDate = nextMonth;
-    document.getElementById('calcTravelDate').valueAsDate = today;
+    const startDateEl = document.getElementById('startDate');
+    const endDateEl = document.getElementById('endDate');
+    const calcTravelDateEl = document.getElementById('calcTravelDate');
+    
+    if (startDateEl) startDateEl.valueAsDate = today;
+    if (endDateEl) endDateEl.valueAsDate = nextMonth;
+    if (calcTravelDateEl) calcTravelDateEl.valueAsDate = today;
     
     // Load all data
     loadSeasons();
