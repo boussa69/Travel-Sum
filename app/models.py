@@ -1,9 +1,9 @@
 # app/models.py
-from typing import Optional, List, Literal
-from sqlmodel import SQLModel, Field, Relationship
+from typing import Optional, List, Literal, Dict, Any
+from sqlmodel import SQLModel, Field, Relationship, JSON
 from datetime import datetime, date, time
 from passlib.context import CryptContext
-import enum
+import enum, json
 
 # ---- Enum Types ----
 class SeasonType(str, enum.Enum):
@@ -23,6 +23,12 @@ class ResourceStatus(str, enum.Enum):
     BOOKED = "booked"
     MAINTENANCE = "maintenance"
     UNAVAILABLE = "unavailable"
+
+class ImportStatus(str, enum.Enum):
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    PARTIAL = "partial"
 
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -372,8 +378,8 @@ class ScheduleConflict(SQLModel, table=True):
     booking2_id: int = Field(foreign_key="resourcebooking.id")
     conflict_type: str                            # "overlap", "double_booking", etc.
     resolution_status: str = "unresolved"         # unresolved, resolved, ignored
-    resolution_notes: Optional[str] = None
     
+    # Relationships
     resource: Resource = Relationship()
     # SQLModel doesn't support foreign_keys parameter like SQLAlchemy does
     # We'll use sa_relationship_kwargs for more complex relationships like this
@@ -383,3 +389,88 @@ class ScheduleConflict(SQLModel, table=True):
     booking2: ResourceBooking = Relationship(
         sa_relationship_kwargs={"primaryjoin": "ScheduleConflict.booking2_id == ResourceBooking.id"}
     )
+    
+
+# ── Import History and Validation ───────────────────────────────────────────────
+class ImportHistory(SQLModel, table=True):
+    """Records of data import operations for tracking and retry purposes"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    timestamp: datetime = Field(default_factory=datetime.now)
+    file_name: str
+    data_type: str                               # cities, vehicles, segments, etc.
+    imported_by: Optional[str] = None            # User who initiated the import
+    status: ImportStatus = ImportStatus.PENDING
+    rows_processed: int = 0
+    rows_imported: int = 0
+    rows_updated: int = 0
+    rows_failed: int = 0
+    summary: str = ""
+    retry_count: int = 0
+    last_retry: Optional[datetime] = None
+    
+    # Use string JSON fields to store detailed information instead of Dict
+    errors_json: Optional[str] = Field(default=None)  # Detailed error info as JSON string
+    warnings_json: Optional[str] = Field(default=None)  # Warnings as JSON string
+    data_hash: Optional[str] = None              # Hash of imported file for tracking changes
+    
+    # Relationships
+    error_records: List["ImportErrorRecord"] = Relationship(back_populates="import_record", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    
+    # Property methods to handle JSON serialization/deserialization
+    @property
+    def errors(self) -> Optional[Dict[str, Any]]:
+        if not self.errors_json:
+            return None
+        return json.loads(self.errors_json)
+        
+    @errors.setter
+    def errors(self, value: Optional[Dict[str, Any]]) -> None:
+        if value is None:
+            self.errors_json = None
+        else:
+            self.errors_json = json.dumps(value)
+            
+    @property
+    def warnings(self) -> Optional[Dict[str, Any]]:
+        if not self.warnings_json:
+            return None
+        return json.loads(self.warnings_json)
+        
+    @warnings.setter
+    def warnings(self, value: Optional[Dict[str, Any]]) -> None:
+        if value is None:
+            self.warnings_json = None
+        else:
+            self.warnings_json = json.dumps(value)
+
+
+class ImportErrorRecord(SQLModel, table=True):
+    """Detailed records of individual errors during import"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    import_id: int = Field(foreign_key="importhistory.id")
+    row_number: Optional[int] = None
+    field_name: Optional[str] = None
+    error_message: str
+    error_type: str                              # validation, database, reference, etc.
+    resolved: bool = False
+    resolution_notes: Optional[str] = None
+    
+    # Store the raw data that caused the error as a JSON string
+    row_data_json: Optional[str] = Field(default=None)
+    
+    # Relationship
+    import_record: ImportHistory = Relationship(back_populates="error_records")
+    
+    # Property methods to handle JSON serialization/deserialization
+    @property
+    def row_data(self) -> Optional[Dict[str, Any]]:
+        if not self.row_data_json:
+            return None
+        return json.loads(self.row_data_json)
+        
+    @row_data.setter
+    def row_data(self, value: Optional[Dict[str, Any]]) -> None:
+        if value is None:
+            self.row_data_json = None
+        else:
+            self.row_data_json = json.dumps(value)

@@ -12,7 +12,8 @@ from .models import (
     SegmentTemplateRead, SegmentVehiclePriceRead,
     QuoteCreate, QuoteRead, QuoteUpdate, QuoteSegmentCreate,
     SeasonPeriod, SeasonalPriceAdjustment, GroupDiscountTier,
-    PackageDeal, PackageItem, SeasonType
+    PackageDeal, PackageItem, SeasonType,
+    ImportHistory, ImportErrorRecord, ImportStatus
 )
 
 router = APIRouter()

@@ -1,13 +1,15 @@
-import csv, sys
+import csv, sys, json, hashlib
 import logging
 from typing import Dict, List, Any, Optional, Type, Callable
 from sqlmodel import Session, select, SQLModel
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from datetime import datetime
 
 from app.database import engine
 from app.models import (
     City, VehicleType, SegmentTemplate, SegmentVehiclePrice,
-    Attraction, ServiceFee, Meal, Accommodation
+    Attraction, ServiceFee, Meal, Accommodation,
+    ImportHistory, ImportErrorRecord, ImportStatus
 )
 from app.validators import (
     ValidationError, ImportSummary, 
@@ -28,7 +30,147 @@ def vehicle_lookup(session):
     """Return a dictionary mapping vehicle names to vehicle IDs"""
     return {v.name: v.id for v in session.exec(select(VehicleType)).all()}
 
-def load_csv(file, fn, validator_factory=None, skip_validation=False):
+def create_import_record(file_name, data_type, user=None):
+    """
+    Create a new import history record
+    
+    Args:
+        file_name: Name of the file being imported
+        data_type: Type of data (cities, vehicles, etc.)
+        user: Username of the user performing the import (optional)
+        
+    Returns:
+        The created ImportHistory record
+    """
+    with Session(engine) as s:
+        import_record = ImportHistory(
+            file_name=file_name,
+            data_type=data_type,
+            imported_by=user,
+            status=ImportStatus.PENDING
+        )
+        s.add(import_record)
+        s.commit()
+        s.refresh(import_record)
+        return import_record
+
+def update_import_record(import_id, summary):
+    """
+    Update an import history record with results
+    
+    Args:
+        import_id: ID of the ImportHistory record to update
+        summary: ImportSummary object with import results
+    """
+    status = ImportStatus.COMPLETED
+    if summary.total_rows == 0:
+        status = ImportStatus.FAILED
+    elif summary.failed_rows > 0:
+        status = ImportStatus.PARTIAL
+    
+    with Session(engine) as s:
+        import_record = s.get(ImportHistory, import_id)
+        if import_record:
+            import_record.status = status
+            import_record.rows_processed = summary.total_rows
+            import_record.rows_imported = summary.successful_rows - summary.updated_rows
+            import_record.rows_updated = summary.updated_rows
+            import_record.rows_failed = summary.failed_rows
+            import_record.summary = str(summary)
+            
+            # Store errors and warnings using property methods
+            if summary.errors:
+                import_record.errors = {"errors": summary.errors[:100]}  # Limit to 100 errors
+            
+            if summary.warnings:
+                import_record.warnings = {"warnings": summary.warnings[:100]}  # Limit to 100 warnings
+            
+            # Record individual errors for more detailed tracking
+            for error in summary.errors[:100]:  # Limit to 100 detailed errors
+                # Create error record object and set properties
+                error_record = ImportErrorRecord(
+                    import_id=import_record.id,
+                    row_number=error.get("row_number"),
+                    field_name=error.get("field"),
+                    error_message=error.get("message", "Unknown error"),
+                    error_type="validation" if error.get("field") else "processing"
+                )
+                # Set the row_data property, which will handle JSON serialization
+                if "row_data" in error:
+                    error_record.row_data = error.get("row_data")
+                s.add(error_record)
+                
+            s.commit()
+            
+def calculate_file_hash(file_path):
+    """
+    Calculate a hash for a file to track changes
+    
+    Args:
+        file_path: Path to the file
+        
+    Returns:
+        A hash string for the file content
+    """
+    try:
+        with open(file_path, 'rb') as f:
+            file_hash = hashlib.md5(f.read()).hexdigest()
+        return file_hash
+    except:
+        return None
+
+def retry_import(import_id, user=None):
+    """
+    Retry a previously failed import
+    
+    Args:
+        import_id: ID of the import record to retry
+        user: Username of the user performing the retry (optional)
+        
+    Returns:
+        ImportSummary with the results of the retry
+    """
+    with Session(engine) as s:
+        import_record = s.get(ImportHistory, import_id)
+        if not import_record:
+            raise ValueError(f"Import record with ID {import_id} not found")
+        
+        # Get the file and data type
+        file_name = import_record.file_name
+        data_type = import_record.data_type
+        
+        # Update the retry information
+        import_record.retry_count += 1
+        import_record.last_retry = datetime.now()
+        import_record.status = ImportStatus.PENDING
+        s.commit()
+    
+    # Map data types to their validators and import functions
+    data_type_map = {
+        'cities': (create_city_validator, import_cities),
+        'vehicles': (create_vehicle_validator, import_vehicles),
+        'segments': (create_segment_validator, import_segments),
+        'segment_prices': (create_segment_price_validator, import_segment_prices),
+        'attractions': (create_attraction_validator, import_attractions),
+        'service_fees': (create_service_fee_validator, import_service_fees),
+        'meals': (create_meal_validator, import_meals),
+        'accommodations': (create_accommodation_validator, import_accommodations)
+    }
+    
+    if data_type not in data_type_map:
+        raise ValueError(f"Unknown data type: {data_type}")
+    
+    validator_factory, import_fn = data_type_map[data_type]
+    
+    # Run the import
+    summary = load_csv(file_name, import_fn, validator_factory)
+    
+    # Update the import record with the results
+    update_import_record(import_id, summary)
+    
+    return summary
+
+def load_csv(file, fn, validator_factory=None, skip_validation=False, user=None):
     """
     Load data from a CSV file using the provided function
     
@@ -37,13 +179,28 @@ def load_csv(file, fn, validator_factory=None, skip_validation=False):
         fn: Function to process the data
         validator_factory: Optional function to create a validator for the data
         skip_validation: If True, skip validation (not recommended)
+        user: Username of the user performing the import (optional)
         
     Returns:
         ImportSummary object with import statistics
     """
     summary = ImportSummary()
     
+    # Extract data type from file name
+    data_type = file.split('.')[0]  # e.g., 'cities.csv' -> 'cities'
+    
+    # Create an import history record
+    import_record = create_import_record(file, data_type, user)
+    
     try:
+        # Calculate file hash for tracking changes
+        file_hash = calculate_file_hash(file)
+        if file_hash:
+            with Session(engine) as s:
+                record = s.get(ImportHistory, import_record.id)
+                record.data_hash = file_hash
+                s.commit()
+        
         with open(file, newline='', encoding='utf-8') as f:
             reader = csv.DictReader(f)
             rows = list(reader)
@@ -59,6 +216,7 @@ def load_csv(file, fn, validator_factory=None, skip_validation=False):
                     logger.error(f"Validation error in {file}: {str(e)}")
                     print(f"✗ Validation error in {file}: {str(e)}")
                     summary.add_error(str(e))
+                    update_import_record(import_record.id, summary)
                     return summary
             
             # Process the data in a transaction
@@ -90,7 +248,10 @@ def load_csv(file, fn, validator_factory=None, skip_validation=False):
         logger.error(error_msg)
         print(f"✗ {error_msg}")
         summary.add_error(error_msg)
-        
+    
+    # Update the import record with the results
+    update_import_record(import_record.id, summary)
+    
     return summary
 
 def import_cities(rows, s, summary):
