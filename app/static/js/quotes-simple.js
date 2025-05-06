@@ -160,24 +160,117 @@ async function loadRecentQuotes() {
     }
 }
 
+// Cache for city and vehicle names
+let cityCache = {};
+let vehicleCache = {};
+
 // Get city name by ID
 function getCityNameById(cityId) {
+    // Check cache first
+    if (cityCache[cityId]) {
+        return cityCache[cityId];
+    }
+    
     // Use the select options to get city names
     const citySelect = document.getElementById('originCity');
-    if (!citySelect) return 'Unknown';
+    if (!citySelect) {
+        // Fetch city info from API if select doesn't exist
+        fetchCityName(cityId);
+        return 'Loading...';
+    }
     
     const option = Array.from(citySelect.options).find(opt => parseInt(opt.value) === cityId);
-    return option ? option.text : 'Unknown City';
+    if (option) {
+        // Cache the result
+        cityCache[cityId] = option.text;
+        return option.text;
+    }
+    
+    // Fallback to API fetch if not found in select
+    fetchCityName(cityId);
+    return 'Loading...';
+}
+
+// Fetch city name from API
+async function fetchCityName(cityId) {
+    // Only fetch if we don't already have it in cache
+    if (cityCache[cityId]) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/cities/${cityId}`);
+        if (response.ok) {
+            const cityData = await response.json();
+            // Cache the city name
+            cityCache[cityId] = cityData.name_en;
+            
+            // Update any elements that were waiting for this city name
+            const pendingElements = document.querySelectorAll(`[data-city-id="${cityId}"]`);
+            pendingElements.forEach(el => {
+                el.textContent = cityData.name_en;
+                el.classList.remove('text-muted');
+            });
+        }
+    } catch (error) {
+        console.error(`Error fetching city ${cityId}:`, error);
+        cityCache[cityId] = 'Unknown City';
+    }
 }
 
 // Get vehicle name by ID
 function getVehicleNameById(vehicleId) {
+    // Check cache first
+    if (vehicleCache[vehicleId]) {
+        return vehicleCache[vehicleId];
+    }
+    
     // Use the select options to get vehicle names
     const vehicleSelect = document.getElementById('vehicleType');
-    if (!vehicleSelect) return 'Unknown';
+    if (!vehicleSelect) {
+        // Fetch vehicle info from API if select doesn't exist
+        fetchVehicleName(vehicleId);
+        return 'Loading...';
+    }
     
     const option = Array.from(vehicleSelect.options).find(opt => parseInt(opt.value) === vehicleId);
-    return option ? option.text.split(' (')[0] : 'Unknown Vehicle';
+    if (option) {
+        // Cache the result
+        const vehicleName = option.text.split(' (')[0];
+        vehicleCache[vehicleId] = vehicleName;
+        return vehicleName;
+    }
+    
+    // Fallback to API fetch if not found in select
+    fetchVehicleName(vehicleId);
+    return 'Loading...';
+}
+
+// Fetch vehicle name from API
+async function fetchVehicleName(vehicleId) {
+    // Only fetch if we don't already have it in cache
+    if (vehicleCache[vehicleId]) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/vehicles/${vehicleId}`);
+        if (response.ok) {
+            const vehicleData = await response.json();
+            // Cache the vehicle name
+            vehicleCache[vehicleId] = vehicleData.name;
+            
+            // Update any elements that were waiting for this vehicle name
+            const pendingElements = document.querySelectorAll(`[data-vehicle-id="${vehicleId}"]`);
+            pendingElements.forEach(el => {
+                el.textContent = vehicleData.name;
+                el.classList.remove('text-muted');
+            });
+        }
+    } catch (error) {
+        console.error(`Error fetching vehicle ${vehicleId}:`, error);
+        vehicleCache[vehicleId] = 'Unknown Vehicle';
+    }
 }
 
 // Update the price preview
