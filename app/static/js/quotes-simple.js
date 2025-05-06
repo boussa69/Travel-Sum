@@ -99,18 +99,36 @@ async function loadRecentQuotes() {
     }
     
     try {
+        console.log('Starting to load recent quotes');
         showLoading();
-        const response = await fetch('/api/quotes');
+        
+        // Create a timeout promise to abort the fetch after 5 seconds
+        const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Request timed out')), 5000);
+        });
+        
+        // Race the fetch against the timeout
+        const response = await Promise.race([
+            fetch('/api/quotes'),
+            timeoutPromise
+        ]);
+        
+        console.log('Fetched quotes with status:', response.status);
         
         if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
         }
         
         const quotes = await response.json();
+        console.log('Quotes received:', quotes);
         hideLoading();
         
-        if (quotes.length === 0) {
-            recentQuotesDiv.innerHTML = '<div class="alert alert-info">No quotes found. Create your first quote using the form.</div>';
+        if (!quotes || quotes.length === 0) {
+            console.log('No quotes found');
+            recentQuotesDiv.innerHTML = 
+                '<div class="alert alert-info">' +
+                'No quotes found. Create your first quote using the form on the left.' +
+                '</div>';
             return;
         }
         
@@ -122,6 +140,7 @@ async function loadRecentQuotes() {
         
         let html = '';
         recentQuotes.forEach(quote => {
+            console.log('Processing quote:', quote.id);
             let origin = '';
             let destination = '';
             
@@ -156,7 +175,18 @@ async function loadRecentQuotes() {
     } catch (error) {
         console.error('Error loading quotes:', error);
         hideLoading();
-        recentQuotesDiv.innerHTML = '<div class="alert alert-danger">Error loading quotes. Please try again later.</div>';
+        
+        // Check for network issues
+        if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+            recentQuotesDiv.innerHTML = '<div class="alert alert-warning">Unable to connect to the server. Please check your internet connection.</div>';
+        } else if (error.message === 'Request timed out') {
+            recentQuotesDiv.innerHTML = '<div class="alert alert-warning">Request timed out. The server might be busy. Try again later.</div>';
+        } else {
+            // Create a simple message for the user
+            recentQuotesDiv.innerHTML = '<div class="alert alert-info">No recent quotes available. Create your first quote using the form on the left.</div>';
+            // Log the detailed error but don't show it to the user
+            console.error('Detailed error:', error);
+        }
     }
 }
 
