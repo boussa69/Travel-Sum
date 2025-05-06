@@ -632,7 +632,8 @@ def get_import_history(
     Returns:
         List of ImportHistory records
     """
-    query = select(ImportHistory).order_by(ImportHistory.timestamp.desc()).limit(limit)
+    from sqlalchemy import desc
+    query = select(ImportHistory).order_by(desc(ImportHistory.timestamp)).limit(limit)
     
     if status:
         try:

@@ -187,6 +187,11 @@ async def pricing_rules_page(request: Request):
 async def calendar_page(request: Request):
     return templates.TemplateResponse("calendar.html", {"request": request})
 
+# Import history endpoint
+@app.get("/import-history", response_class=HTMLResponse)
+async def import_history_page(request: Request):
+    return templates.TemplateResponse("import_history.html", {"request": request})
+
 # Resources management endpoint
 @app.get("/resources", response_class=HTMLResponse)
 async def resources_page(request: Request):
