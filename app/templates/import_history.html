@@ -1,19 +1,8 @@
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TravelSum - Import History</title>
-    
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
-    
-    <!-- Feather Icons -->
-    <script src="https://unpkg.com/feather-icons"></script>
-    
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="/static/css/styles.css">
+{% extends "base.html" %}
 
+{% block title %}TravelSum - Import History{% endblock %}
+
+{% block additional_styles %}
 <style>
   .status-pending {
     color: #ffc107;
@@ -51,697 +40,348 @@
     margin-bottom: 20px;
   }
 </style>
+{% endblock %}
 
-<!-- Loading Overlay -->
-<div id="loadingOverlay" class="loading-overlay">
-    <div class="spinner-border text-light" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
-</div>
+{% block content %}
+<h1 class="mb-4 border-bottom pb-2">
+    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity me-2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+    Import History
+</h1>
 
-<!-- Toast Container -->
-<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3"></div>
-
-<!-- Navigation -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="/">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map me-2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-            TravelSum
-        </a>
-        
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" href="/quotes">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-file-plus me-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-                        Create New Quote
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/tours">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar me-1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        Tours & Day Planner
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/calendar">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar me-1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        Calendar
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/resources">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-truck me-1"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-                        Resources
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/data-upload">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-database me-1"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-                        Data Management
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link active" href="/import-history">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity me-1"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                        Import History
-                    </a>
-                </li>
-            </ul>
-            <!-- Theme Switcher -->
-            <div class="theme-switch-wrapper">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="themeSwitch" onclick="window.toggleTheme(); return false;">
-                    <label class="form-check-label" for="themeSwitch">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-sun theme-icon-light"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-moon theme-icon-dark"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                    </label>
-                </div>
-            </div>
-        </div>
-    </div>
-</nav>
-
-<div class="container my-4">
-  <h1 class="mb-4">Import History</h1>
-
-  <div class="filter-section card mb-4">
+<!-- Filter Section -->
+<div class="card shadow-sm mb-4 filter-section">
     <div class="card-body">
-      <h5 class="card-title">Filters</h5>
-      <form id="filter-form" class="row g-3">
-        <div class="col-md-4">
-          <label for="status-filter" class="form-label">Status</label>
-          <select id="status-filter" class="form-select">
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-            <option value="partial">Partial</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label for="type-filter" class="form-label">Data Type</label>
-          <select id="type-filter" class="form-select">
-            <option value="">All Types</option>
-            <option value="cities">Cities</option>
-            <option value="vehicles">Vehicles</option>
-            <option value="segments">Segments</option>
-            <option value="segment_prices">Segment Prices</option>
-            <option value="attractions">Attractions</option>
-            <option value="service_fees">Service Fees</option>
-            <option value="meals">Meals</option>
-            <option value="accommodations">Accommodations</option>
-          </select>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-          <button type="submit" class="btn btn-primary">Apply Filters</button>
-          <button type="button" id="reset-filters" class="btn btn-outline-secondary ms-2">Reset</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div class="table-responsive">
-    <table class="table table-hover" id="import-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>File Name</th>
-          <th>Data Type</th>
-          <th>Date</th>
-          <th>Status</th>
-          <th>Rows</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody id="import-history-body">
-        <!-- Data will be populated here via JavaScript -->
-      </tbody>
-    </table>
-  </div>
-
-  <div id="loading" class="text-center my-4 d-none">
-    <div class="spinner-border" role="status">
-      <span class="visually-hidden">Loading...</span>
-    </div>
-    <p class="mt-2">Loading import history...</p>
-  </div>
-
-  <div id="no-records" class="alert alert-info d-none" role="alert">
-    No import history records found.
-  </div>
-
-  <!-- Import Details Modal -->
-  <div class="modal fade" id="importDetailModal" tabindex="-1" aria-labelledby="importDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="importDetailModalLabel">Import Details</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div id="import-details">
-            <div class="row">
-              <div class="col-md-6">
-                <div class="mb-3">
-                  <strong>File Name:</strong> <span id="detail-file-name"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Data Type:</strong> <span id="detail-data-type"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Timestamp:</strong> <span id="detail-timestamp"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Status:</strong> <span id="detail-status"></span>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="mb-3">
-                  <strong>Rows Processed:</strong> <span id="detail-rows-processed"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Rows Imported:</strong> <span id="detail-rows-imported"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Rows Updated:</strong> <span id="detail-rows-updated"></span>
-                </div>
-                <div class="mb-3">
-                  <strong>Rows Failed:</strong> <span id="detail-rows-failed"></span>
-                </div>
-              </div>
+        <h5 class="card-title mb-3">Filter Records</h5>
+        <form id="filterForm" class="row g-3">
+            <div class="col-md-3">
+                <label for="dataType" class="form-label">Data Type</label>
+                <select class="form-select" id="dataType" name="data_type">
+                    <option value="">All Types</option>
+                    <option value="cities" {% if filters.data_type == 'cities' %}selected{% endif %}>Cities</option>
+                    <option value="vehicles" {% if filters.data_type == 'vehicles' %}selected{% endif %}>Vehicles</option>
+                    <option value="segments" {% if filters.data_type == 'segments' %}selected{% endif %}>Segments</option>
+                    <option value="segment_prices" {% if filters.data_type == 'segment_prices' %}selected{% endif %}>Segment Prices</option>
+                    <option value="attractions" {% if filters.data_type == 'attractions' %}selected{% endif %}>Attractions</option>
+                    <option value="service_fees" {% if filters.data_type == 'service_fees' %}selected{% endif %}>Service Fees</option>
+                    <option value="meals" {% if filters.data_type == 'meals' %}selected{% endif %}>Meals</option>
+                    <option value="accommodations" {% if filters.data_type == 'accommodations' %}selected{% endif %}>Accommodations</option>
+                </select>
             </div>
-            
-            <div class="mb-3" id="retry-section">
-              <button id="retry-import-btn" class="btn btn-primary">Retry Import</button>
-              <div id="retry-result" class="mt-2 d-none"></div>
+            <div class="col-md-3">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="failed" {% if filters.status == 'failed' %}selected{% endif %}>Failed</option>
+                    <option value="partial" {% if filters.status == 'partial' %}selected{% endif %}>Partial</option>
+                </select>
             </div>
-
-            <h5 class="mt-4">Error Records</h5>
-            <div id="error-records-list">
-              <!-- Error records will be loaded here -->
-              <div class="alert alert-info" id="no-errors-message">No errors found for this import.</div>
+            <div class="col-md-3">
+                <label for="dateRange" class="form-label">Date Range</label>
+                <select class="form-select" id="dateRange" name="date_range">
+                    <option value="">All Time</option>
+                    <option value="today" {% if filters.date_range == 'today' %}selected{% endif %}>Today</option>
+                    <option value="yesterday" {% if filters.date_range == 'yesterday' %}selected{% endif %}>Yesterday</option>
+                    <option value="last7days" {% if filters.date_range == 'last7days' %}selected{% endif %}>Last 7 Days</option>
+                    <option value="last30days" {% if filters.date_range == 'last30days' %}selected{% endif %}>Last 30 Days</option>
+                </select>
             </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        </div>
-      </div>
+            <div class="col-md-3">
+                <label for="showErrors" class="form-label">Show Errors</label>
+                <select class="form-select" id="showErrors" name="show_errors">
+                    <option value="all" {% if filters.show_errors == 'all' %}selected{% endif %}>All Records</option>
+                    <option value="with_errors" {% if filters.show_errors == 'with_errors' %}selected{% endif %}>With Errors Only</option>
+                    <option value="without_errors" {% if filters.show_errors == 'without_errors' %}selected{% endif %}>Without Errors Only</option>
+                </select>
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-filter me-1"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    Apply Filters
+                </button>
+                <button type="reset" class="btn btn-secondary" id="resetFilters">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-x-circle me-1"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                    Reset
+                </button>
+            </div>
+        </form>
     </div>
-  </div>
 </div>
 
-<!-- Footer -->
-<footer class="bg-dark py-4 mt-auto border-top">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-6">
-                <p class="mb-0 text-muted">TravelSum &copy; 2025</p>
-            </div>
-            <div class="col-md-6 text-md-end">
-                <p class="mb-0 text-muted">Smart tour planning and pricing for travel professionals</p>
-            </div>
-        </div>
-    </div>
-</footer>
+{% if records %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Data Type</th>
+                <th>File Name</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Results</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr class="clickable-row" data-id="{{ record.id }}">
+                <td>{{ record.id }}</td>
+                <td>{{ record.data_type | capitalize }}</td>
+                <td>{{ record.file_name }}</td>
+                <td>
+                    {% if record.status == 'completed' %}
+                    <span class="status-completed">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check-circle me-1"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Completed
+                    </span>
+                    {% elif record.status == 'failed' %}
+                    <span class="status-failed">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-x-circle me-1"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                        Failed
+                    </span>
+                    {% elif record.status == 'partial' %}
+                    <span class="status-partial">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle me-1"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        Partial
+                    </span>
+                    {% else %}
+                    <span class="status-pending">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-clock me-1"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Pending
+                    </span>
+                    {% endif %}
+                </td>
+                <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    {% if record.records_processed %}
+                    <span class="badge bg-info me-1">{{ record.records_processed }} Processed</span>
+                    {% endif %}
+                    {% if record.records_added %}
+                    <span class="badge bg-success me-1">{{ record.records_added }} Added</span>
+                    {% endif %}
+                    {% if record.records_updated %}
+                    <span class="badge bg-primary me-1">{{ record.records_updated }} Updated</span>
+                    {% endif %}
+                    {% if record.records_failed %}
+                    <span class="badge bg-danger me-1">{{ record.records_failed }} Failed</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if record.status == 'failed' or record.status == 'partial' %}
+                    <button class="btn btn-sm btn-outline-primary retry-import" data-id="{{ record.id }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-refresh-cw me-1"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                        Retry
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr class="detail-row" id="detail-{{ record.id }}" data-parent="{{ record.id }}">
+                <td colspan="7">
+                    <div class="card shadow-sm bg-dark bg-opacity-25 mt-2 mb-2">
+                        <div class="card-body">
+                            <h5 class="card-title">Import Details</h5>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Summary</h6>
+                                    <ul class="list-group list-group-flush bg-transparent">
+                                        <li class="list-group-item bg-transparent">Total Records: {{ record.records_processed or 0 }}</li>
+                                        <li class="list-group-item bg-transparent">Added: {{ record.records_added or 0 }}</li>
+                                        <li class="list-group-item bg-transparent">Updated: {{ record.records_updated or 0 }}</li>
+                                        <li class="list-group-item bg-transparent">Failed: {{ record.records_failed or 0 }}</li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Import Information</h6>
+                                    <ul class="list-group list-group-flush bg-transparent">
+                                        <li class="list-group-item bg-transparent">Imported By: {{ record.user or 'System' }}</li>
+                                        <li class="list-group-item bg-transparent">Date: {{ record.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</li>
+                                        <li class="list-group-item bg-transparent">File Hash: {{ record.file_hash[:8] }}...</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            {% if record.errors %}
+                            <h6 class="mt-3">Errors ({{ record.errors|length }})</h6>
+                            <div class="errors-container">
+                                {% for error in record.errors %}
+                                <div class="error-record {% if error.resolved %}resolved-record{% endif %}" data-error-id="{{ error.id }}">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <strong>Row {{ error.row_number }}</strong>: {{ error.message }}
+                                            {% if error.context %}<pre><code>{{ error.context }}</code></pre>{% endif %}
+                                        </div>
+                                        <div>
+                                            {% if not error.resolved %}
+                                            <button class="btn btn-sm btn-outline-success mark-resolved" data-error-id="{{ error.id }}">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check me-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                Mark Resolved
+                                            </button>
+                                            {% else %}
+                                            <span class="badge bg-success">Resolved</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-info me-2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    No import records found matching your filters.
+</div>
+{% endif %}
+{% endblock %}
 
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-<!-- Initialize Feather Icons -->
+{% block scripts %}
 <script>
-    feather.replace();
-</script>
-
-<!-- App Scripts -->
-<script src="/static/js/utils.js"></script>
-<script src="/static/js/theme.js"></script>
-<script src="/static/js/import_history.js"></script>
-
-<script>
-  // Helper functions
-  let importHistoryData = [];
-  let currentImportId = null;
-  
-  // Document ready
   document.addEventListener('DOMContentLoaded', function() {
-    loadImportHistory();
-    setupEventListeners();
+    // Toggle record details
+    const rows = document.querySelectorAll('.clickable-row');
+    rows.forEach(row => {
+      row.addEventListener('click', function(e) {
+        if (e.target.closest('.retry-import') || e.target.closest('.mark-resolved')) {
+          return; // Don't toggle when clicking action buttons
+        }
+        
+        const id = this.getAttribute('data-id');
+        const detailRow = document.getElementById(`detail-${id}`);
+        
+        if (detailRow.style.display === 'table-row') {
+          detailRow.style.display = 'none';
+          this.classList.remove('table-active');
+        } else {
+          // Hide all other open detail rows
+          document.querySelectorAll('.detail-row').forEach(row => {
+            row.style.display = 'none';
+          });
+          document.querySelectorAll('.clickable-row').forEach(row => {
+            row.classList.remove('table-active');
+          });
+          
+          detailRow.style.display = 'table-row';
+          this.classList.add('table-active');
+        }
+      });
+    });
+    
+    // Handle "Mark Resolved" buttons
+    const resolveButtons = document.querySelectorAll('.mark-resolved');
+    resolveButtons.forEach(button => {
+      button.addEventListener('click', function() {
+        const errorId = this.getAttribute('data-error-id');
+        markErrorResolved(errorId, this);
+      });
+    });
+    
+    // Handle "Retry Import" buttons
+    const retryButtons = document.querySelectorAll('.retry-import');
+    retryButtons.forEach(button => {
+      button.addEventListener('click', function() {
+        const importId = this.getAttribute('data-id');
+        retryImport(importId, this);
+      });
+    });
+    
+    // Reset filters button
+    const resetButton = document.getElementById('resetFilters');
+    if (resetButton) {
+      resetButton.addEventListener('click', function() {
+        window.location.href = '/import-history';
+      });
+    }
   });
   
-  function setupEventListeners() {
-    // Setup filter form submission
-    document.getElementById('filter-form').addEventListener('submit', function(e) {
-      e.preventDefault();
-      loadImportHistory();
-    });
+  async function markErrorResolved(errorId, button) {
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
     
-    // Reset filters
-    document.getElementById('reset-filters').addEventListener('click', function() {
-      document.getElementById('status-filter').value = '';
-      document.getElementById('type-filter').value = '';
-      loadImportHistory();
-    });
-    
-    // Setup retry button in modal
-    document.getElementById('retry-import-btn').addEventListener('click', function() {
-      retryImport(currentImportId);
-    });
-  }
-  
-  function loadImportHistory() {
-    const statusFilter = document.getElementById('status-filter').value;
-    const typeFilter = document.getElementById('type-filter').value;
-    
-    // Show loading state
-    document.getElementById('loading').classList.remove('d-none');
-    document.getElementById('import-history-body').innerHTML = '';
-    document.getElementById('no-records').classList.add('d-none');
-    
-    // Build query parameters
-    let url = '/api/import-history/';
-    const params = [];
-    
-    if (statusFilter) {
-      params.push(`status=${encodeURIComponent(statusFilter)}`);
-    }
-    
-    if (typeFilter) {
-      params.push(`data_type=${encodeURIComponent(typeFilter)}`);
-    }
-    
-    if (params.length > 0) {
-      url += '?' + params.join('&');
-    }
-    
-    // Fetch import history data
-    fetch(url)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
+    try {
+      const response = await fetch(`/api/import-errors/${errorId}/resolve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
         }
-        return response.json();
-      })
-      .then(data => {
-        // Store data globally
-        importHistoryData = data;
-        
-        // Hide loading state
-        document.getElementById('loading').classList.add('d-none');
-        
-        if (data.length === 0) {
-          document.getElementById('no-records').classList.remove('d-none');
-          return;
-        }
-        
-        // Render data
-        renderImportHistoryTable(data);
-      })
-      .catch(error => {
-        console.error('Error fetching import history:', error);
-        document.getElementById('loading').classList.add('d-none');
-        document.getElementById('import-history-body').innerHTML = `
-          <tr>
-            <td colspan="7" class="text-center text-danger">
-              Error loading import history. Please try again.
-            </td>
-          </tr>
-        `;
       });
-  }
-  
-  function renderImportHistoryTable(data) {
-    const tableBody = document.getElementById('import-history-body');
-    tableBody.innerHTML = '';
-    
-    data.forEach(import_record => {
-      const row = document.createElement('tr');
-      row.setAttribute('data-import-id', import_record.id);
-      row.classList.add('clickable-row');
       
-      const statusClass = `status-${import_record.status.toLowerCase()}`;
+      const result = await response.json();
       
-      row.innerHTML = `
-        <td>${import_record.id}</td>
-        <td>${escapeHtml(import_record.file_name)}</td>
-        <td>${escapeHtml(import_record.data_type)}</td>
-        <td>${formatDate(import_record.timestamp)}</td>
-        <td><span class="${statusClass}">${import_record.status}</span></td>
-        <td>${import_record.rows_processed} (${import_record.rows_imported} new, ${import_record.rows_updated} updated, ${import_record.rows_failed} failed)</td>
-        <td>
-          <button class="btn btn-sm btn-info view-details-btn" data-import-id="${import_record.id}">
-            View Details
-          </button>
-          ${import_record.status !== 'COMPLETED' ? 
-            `<button class="btn btn-sm btn-primary retry-btn ms-1" data-import-id="${import_record.id}">
-              Retry
-            </button>` : ''}
-        </td>
-      `;
-      
-      tableBody.appendChild(row);
-    });
-    
-    // Add event listeners to view details buttons
-    document.querySelectorAll('.view-details-btn').forEach(btn => {
-      btn.addEventListener('click', function(e) {
-        e.stopPropagation();  // Prevent row click
-        const importId = this.getAttribute('data-import-id');
-        showImportDetails(importId);
-      });
-    });
-    
-    // Add event listeners to retry buttons
-    document.querySelectorAll('.retry-btn').forEach(btn => {
-      btn.addEventListener('click', function(e) {
-        e.stopPropagation();  // Prevent row click
-        const importId = this.getAttribute('data-import-id');
-        retryImport(importId);
-      });
-    });
-    
-    // Add event listeners to rows for details view
-    document.querySelectorAll('.clickable-row').forEach(row => {
-      row.addEventListener('click', function() {
-        const importId = this.getAttribute('data-import-id');
-        showImportDetails(importId);
-      });
-    });
-  }
-  
-  function showImportDetails(importId) {
-    currentImportId = importId;
-    
-    // Show loading state in modal
-    document.getElementById('import-details').innerHTML = `
-      <div class="text-center my-4">
-        <div class="spinner-border" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="mt-2">Loading import details...</p>
-      </div>
-    `;
-    
-    // Show modal
-    const modal = new bootstrap.Modal(document.getElementById('importDetailModal'));
-    modal.show();
-    
-    // Fetch import details
-    fetch(`/api/import-history/${importId}`)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-        return response.json();
-      })
-      .then(importDetail => {
-        // Populate modal with import details
-        document.getElementById('detail-file-name').textContent = importDetail.file_name;
-        document.getElementById('detail-data-type').textContent = importDetail.data_type;
-        document.getElementById('detail-timestamp').textContent = formatDate(importDetail.timestamp);
-        
-        const statusClass = `status-${importDetail.status.toLowerCase()}`;
-        document.getElementById('detail-status').innerHTML = `<span class="${statusClass}">${importDetail.status}</span>`;
-        
-        document.getElementById('detail-rows-processed').textContent = importDetail.rows_processed;
-        document.getElementById('detail-rows-imported').textContent = importDetail.rows_imported;
-        document.getElementById('detail-rows-updated').textContent = importDetail.rows_updated;
-        document.getElementById('detail-rows-failed').textContent = importDetail.rows_failed;
-        
-        // Show/hide retry button based on status
-        const retrySection = document.getElementById('retry-section');
-        if (importDetail.status === 'COMPLETED') {
-          retrySection.classList.add('d-none');
-        } else {
-          retrySection.classList.remove('d-none');
-          document.getElementById('retry-result').classList.add('d-none');
-        }
-        
-        // Populate error records
-        const errorRecordsList = document.getElementById('error-records-list');
-        const noErrorsMessage = document.getElementById('no-errors-message');
-        
-        if (importDetail.error_records && importDetail.error_records.length > 0) {
-          errorRecordsList.innerHTML = '';
-          noErrorsMessage.classList.add('d-none');
-          
-          importDetail.error_records.forEach(error => {
-            const errorDiv = document.createElement('div');
-            errorDiv.classList.add('error-record');
-            if (error.resolved) {
-              errorDiv.classList.add('resolved-record');
-            }
-            
-            // Create error record HTML
-            errorDiv.innerHTML = `
-              <div class="d-flex justify-content-between align-items-start">
-                <div>
-                  <strong>${error.error_type.toUpperCase()} ERROR</strong>
-                  ${error.row_number ? ` (Row ${error.row_number})` : ''}
-                  ${error.field_name ? ` - Field: ${error.field_name}` : ''}
-                </div>
-                <div>
-                  <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" role="switch" 
-                           id="resolved-switch-${error.id}" ${error.resolved ? 'checked' : ''}>
-                    <label class="form-check-label" for="resolved-switch-${error.id}">Resolved</label>
-                  </div>
-                </div>
-              </div>
-              <div class="mt-2">
-                <p class="mb-1">${escapeHtml(error.error_message)}</p>
-                
-                ${error.resolution_notes ? `
-                <div class="mt-2 p-2 border-start border-success border-3">
-                  <small><em>Resolution: ${escapeHtml(error.resolution_notes)}</em></small>
-                </div>
-                ` : ''}
-                
-                ${error.resolved && !error.resolution_notes ? `
-                <div class="mt-2 p-2 border-start border-success border-3">
-                  <small><em>Marked as resolved</em></small>
-                </div>
-                ` : ''}
-                
-                ${!error.resolved ? `
-                <div class="mt-2 d-none resolution-notes-section">
-                  <textarea class="form-control resolution-notes" placeholder="Add resolution notes (optional)"></textarea>
-                  <button class="btn btn-sm btn-success mt-2 save-resolution-btn" data-error-id="${error.id}">Save</button>
-                </div>
-                ` : ''}
-              </div>
-              
-              ${error.row_data ? `
-              <div class="mt-2">
-                <button class="btn btn-sm btn-outline-secondary toggle-row-data">Show Row Data</button>
-                <pre class="d-none">${JSON.stringify(error.row_data, null, 2)}</pre>
-              </div>
-              ` : ''}
-            `;
-            
-            errorRecordsList.appendChild(errorDiv);
-          });
-          
-          // Add event listeners to resolution switches
-          document.querySelectorAll('.form-check-input[type="checkbox"]').forEach(checkbox => {
-            checkbox.addEventListener('change', function() {
-              const errorId = this.id.replace('resolved-switch-', '');
-              const isResolved = this.checked;
-              const resolutionSection = this.closest('.error-record').querySelector('.resolution-notes-section');
-              
-              if (isResolved && resolutionSection) {
-                resolutionSection.classList.remove('d-none');
-              } else if (resolutionSection) {
-                resolutionSection.classList.add('d-none');
-              }
-              
-              // If user unchecks, update the record without notes
-              if (!isResolved) {
-                updateErrorResolution(errorId, false);
-              }
-            });
-          });
-          
-          // Add event listeners to save resolution buttons
-          document.querySelectorAll('.save-resolution-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-              const errorId = this.getAttribute('data-error-id');
-              const notesTextarea = this.closest('.resolution-notes-section').querySelector('.resolution-notes');
-              const resolutionNotes = notesTextarea.value.trim();
-              
-              updateErrorResolution(errorId, true, resolutionNotes);
-            });
-          });
-          
-          // Add event listeners to toggle row data buttons
-          document.querySelectorAll('.toggle-row-data').forEach(btn => {
-            btn.addEventListener('click', function() {
-              const pre = this.nextElementSibling;
-              if (pre.classList.contains('d-none')) {
-                pre.classList.remove('d-none');
-                this.textContent = 'Hide Row Data';
-              } else {
-                pre.classList.add('d-none');
-                this.textContent = 'Show Row Data';
-              }
-            });
-          });
-        } else {
-          errorRecordsList.innerHTML = '';
-          noErrorsMessage.classList.remove('d-none');
-        }
-      })
-      .catch(error => {
-        console.error('Error fetching import details:', error);
-        document.getElementById('import-details').innerHTML = `
-          <div class="alert alert-danger">
-            Error loading import details. Please try again.
-          </div>
-        `;
-      });
-  }
-  
-  function retryImport(importId) {
-    // Show loading state
-    const retryBtn = document.getElementById('retry-import-btn');
-    retryBtn.disabled = true;
-    retryBtn.innerHTML = `
-      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      Retrying...
-    `;
-    
-    const resultDiv = document.getElementById('retry-result');
-    resultDiv.classList.add('d-none');
-    
-    // Make API call to retry import
-    fetch(`/api/import-history/${importId}/retry`, {
-      method: 'POST'
-    })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-        return response.json();
-      })
-      .then(result => {
-        retryBtn.disabled = false;
-        retryBtn.textContent = 'Retry Import';
-        
-        resultDiv.classList.remove('d-none');
-        
-        if (result.success) {
-          resultDiv.className = 'alert alert-success mt-2';
-          resultDiv.textContent = result.message;
-          
-          // Reload import history data
-          loadImportHistory();
-          
-          // Reload current import details if modal is open
-          if (currentImportId === importId) {
-            setTimeout(() => {
-              showImportDetails(importId);
-            }, 1000);
-          }
-        } else {
-          resultDiv.className = 'alert alert-danger mt-2';
-          resultDiv.textContent = result.message;
-        }
-      })
-      .catch(error => {
-        console.error('Error retrying import:', error);
-        retryBtn.disabled = false;
-        retryBtn.textContent = 'Retry Import';
-        
-        resultDiv.classList.remove('d-none');
-        resultDiv.className = 'alert alert-danger mt-2';
-        resultDiv.textContent = 'Error retrying import. Please try again.';
-      });
-  }
-  
-  function updateErrorResolution(errorId, resolved, notes = null) {
-    // Create request body
-    const body = { resolved };
-    if (notes) {
-      body.resolution_notes = notes;
-    }
-    
-    // Make API call to update error resolution
-    fetch(`/api/import-history/error/${errorId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body)
-    })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-        return response.json();
-      })
-      .then(updatedError => {
-        // Find the error record element
-        const errorElement = document.querySelector(`.save-resolution-btn[data-error-id="${errorId}"]`).closest('.error-record');
-        
+      if (response.ok) {
         // Update UI
-        if (resolved) {
-          errorElement.classList.add('resolved-record');
-          
-          // Show resolution notes or "Marked as resolved" message
-          let noteHtml = '';
-          if (notes) {
-            noteHtml = `
-              <div class="mt-2 p-2 border-start border-success border-3">
-                <small><em>Resolution: ${escapeHtml(notes)}</em></small>
-              </div>
-            `;
-          } else {
-            noteHtml = `
-              <div class="mt-2 p-2 border-start border-success border-3">
-                <small><em>Marked as resolved</em></small>
-              </div>
-            `;
-          }
-          
-          // Hide the resolution notes section
-          const resolutionSection = errorElement.querySelector('.resolution-notes-section');
-          if (resolutionSection) {
-            resolutionSection.insertAdjacentHTML('beforebegin', noteHtml);
-            resolutionSection.classList.add('d-none');
-          }
-        } else {
-          errorElement.classList.remove('resolved-record');
-          
-          // Remove any resolution notes or "Marked as resolved" message
-          const noteElements = errorElement.querySelectorAll('.border-success');
-          noteElements.forEach(el => el.remove());
+        const errorRecord = button.closest('.error-record');
+        errorRecord.classList.add('resolved-record');
+        button.parentNode.innerHTML = '<span class="badge bg-success">Resolved</span>';
+        
+        // Show success toast
+        showToast('Success', 'Error marked as resolved', 'success');
+      } else {
+        showToast('Error', result.detail || 'Failed to mark error as resolved', 'error');
+        button.disabled = false;
+        button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check me-1"><polyline points="20 6 9 17 4 12"></polyline></svg> Mark Resolved';
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      showToast('Error', 'An unexpected error occurred', 'error');
+      button.disabled = false;
+      button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check me-1"><polyline points="20 6 9 17 4 12"></polyline></svg> Mark Resolved';
+    }
+  }
+  
+  async function retryImport(importId, button) {
+    // Show loading state
+    button.disabled = true;
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Retrying...';
+    
+    try {
+      const response = await fetch(`/api/imports/${importId}/retry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
         }
-      })
-      .catch(error => {
-        console.error('Error updating error resolution:', error);
-        alert('Error updating resolution status. Please try again.');
       });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        showToast('Success', 'Import has been queued for retry', 'success');
+        // Refresh the page after a short delay
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+      } else {
+        showToast('Error', result.detail || 'Failed to retry import', 'error');
+        button.disabled = false;
+        button.innerHTML = originalHTML;
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      showToast('Error', 'An unexpected error occurred', 'error');
+      button.disabled = false;
+      button.innerHTML = originalHTML;
+    }
   }
   
-  // Helper functions
-  function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleString();
-  }
-  
-  function escapeHtml(unsafe) {
-    if (!unsafe) return '';
-    return unsafe
+  function showToast(title, message, type = 'info') {
+    // Helper function to safely escape HTML
+    function escapeHtml(unsafe) {
+      return unsafe
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
+    }
   }
 </script>
+{% endblock %}
