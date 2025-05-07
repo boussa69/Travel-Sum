@@ -57,14 +57,14 @@
                 <label for="dataType" class="form-label">Data Type</label>
                 <select class="form-select" id="dataType" name="data_type">
                     <option value="">All Types</option>
-                    <option value="cities" {% if filters.data_type == 'cities' %}selected{% endif %}>Cities</option>
-                    <option value="vehicles" {% if filters.data_type == 'vehicles' %}selected{% endif %}>Vehicles</option>
-                    <option value="segments" {% if filters.data_type == 'segments' %}selected{% endif %}>Segments</option>
-                    <option value="segment_prices" {% if filters.data_type == 'segment_prices' %}selected{% endif %}>Segment Prices</option>
-                    <option value="attractions" {% if filters.data_type == 'attractions' %}selected{% endif %}>Attractions</option>
-                    <option value="service_fees" {% if filters.data_type == 'service_fees' %}selected{% endif %}>Service Fees</option>
-                    <option value="meals" {% if filters.data_type == 'meals' %}selected{% endif %}>Meals</option>
-                    <option value="accommodations" {% if filters.data_type == 'accommodations' %}selected{% endif %}>Accommodations</option>
+                    <option value="cities" {% if filters and filters.data_type == 'cities' %}selected{% endif %}>Cities</option>
+                    <option value="vehicles" {% if filters and filters.data_type == 'vehicles' %}selected{% endif %}>Vehicles</option>
+                    <option value="segments" {% if filters and filters.data_type == 'segments' %}selected{% endif %}>Segments</option>
+                    <option value="segment_prices" {% if filters and filters.data_type == 'segment_prices' %}selected{% endif %}>Segment Prices</option>
+                    <option value="attractions" {% if filters and filters.data_type == 'attractions' %}selected{% endif %}>Attractions</option>
+                    <option value="service_fees" {% if filters and filters.data_type == 'service_fees' %}selected{% endif %}>Service Fees</option>
+                    <option value="meals" {% if filters and filters.data_type == 'meals' %}selected{% endif %}>Meals</option>
+                    <option value="accommodations" {% if filters and filters.data_type == 'accommodations' %}selected{% endif %}>Accommodations</option>
                 </select>
             </div>
             <div class="col-md-3">

@@ -189,10 +189,41 @@ async def calendar_page(request: Request):
 
 # Import history endpoint
 @app.get("/import-history", response_class=HTMLResponse)
-async def import_history_page(request: Request):
-    return templates.TemplateResponse("import_history.html", {"request": request})
+async def import_history_page(
+    request: Request,
+    data_type: str = "",
+    status: str = "",
+    date_range: str = "",
+    show_errors: str = ""
+):
+    filters = {
+        "data_type": data_type if data_type else None,
+        "status": status if status else None,
+        "date_range": date_range if date_range else None,
+        "show_errors": show_errors if show_errors else "all"
+    }
+    # TODO: Get actual import records based on filters
+    records = []  # This will be populated with database records
+    
+    return templates.TemplateResponse(
+        "import_history.html", 
+        {
+            "request": request,
+            "filters": filters,
+            "records": records
+        }
+    )
 
 # Resources management endpoint
 @app.get("/resources", response_class=HTMLResponse)
 async def resources_page(request: Request):
-    return templates.TemplateResponse("resources.html", {"request": request})
+    # TODO: Get actual resources from database
+    resources = []  # This will be populated with database records
+    
+    return templates.TemplateResponse(
+        "resources.html", 
+        {
+            "request": request,
+            "resources": resources
+        }
+    )
