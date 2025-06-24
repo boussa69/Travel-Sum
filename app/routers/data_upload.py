@@ -206,9 +206,14 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
         last_import_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
         # Use summary information for detailed response
-        processed_count = result_summary.records_processed if result_summary else row_count
-        created_count = result_summary.records_created if result_summary else 0
-        updated_count = result_summary.records_updated if result_summary else 0
+        if result_summary:
+            processed_count = getattr(result_summary, 'total_rows', row_count)
+            created_count = getattr(result_summary, 'successful_rows', 0)
+            updated_count = getattr(result_summary, 'updated_rows', 0)
+        else:
+            processed_count = row_count
+            created_count = 0
+            updated_count = 0
         
         import_logs.append(f"Successfully processed {processed_count} rows from {file.filename}")
         if created_count > 0:
