@@ -194,18 +194,37 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
         buffer.seek(0)
         reader = csv.DictReader(buffer)
         
-        # Use the appropriate import function
-        import_function(reader, session)
+        # Create a summary object to track import progress
+        from ..validators import ImportSummary
+        summary = ImportSummary()
+        
+        # Use the appropriate import function with correct parameters
+        result_summary = import_function(list(reader), session, summary)
         
         # Update import status
         import_status = "Complete"
         last_import_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        import_logs.append(f"Successfully processed {row_count} rows from {file.filename}")
+        
+        # Use summary information for detailed response
+        processed_count = result_summary.records_processed if result_summary else row_count
+        created_count = result_summary.records_created if result_summary else 0
+        updated_count = result_summary.records_updated if result_summary else 0
+        
+        import_logs.append(f"Successfully processed {processed_count} rows from {file.filename}")
+        if created_count > 0:
+            import_logs.append(f"Created {created_count} new records")
+        if updated_count > 0:
+            import_logs.append(f"Updated {updated_count} existing records")
         
         return {
             "detail": f"Successfully uploaded {file.filename}",
-            "message": f"Processed {row_count} rows",
-            "status": import_status
+            "message": f"Processed {processed_count} rows ({created_count} created, {updated_count} updated)",
+            "status": import_status,
+            "summary": {
+                "processed": processed_count,
+                "created": created_count,
+                "updated": updated_count
+            }
         }
         
     except HTTPException:
