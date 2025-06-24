@@ -89,7 +89,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             populateResourceSelect(resources);
         } catch (error) {
             console.error('Error loading resources:', error);
-            showToast('Error loading resources', error.message, 'danger');
+            // Show a user-friendly message without throwing an error
+            const grid = document.getElementById('resourcesGrid');
+            if (grid) {
+                grid.innerHTML = '<div class="col-12"><div class="alert alert-info">No resources found. Use the "Add Resource" button to create your first resource.</div></div>';
+            }
         }
     }
     

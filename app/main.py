@@ -216,9 +216,9 @@ async def import_history_page(
 
 # Resources management endpoint
 @app.get("/resources", response_class=HTMLResponse)
-async def resources_page(request: Request):
-    # TODO: Get actual resources from database
-    resources = []  # This will be populated with database records
+async def resources_page(request: Request, session: Session = Depends(get_session)):
+    # Get actual resources from database
+    resources = session.exec(select(Resource)).all()
     
     return templates.TemplateResponse(
         "resources.html", 
