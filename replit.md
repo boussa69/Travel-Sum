@@ -91,7 +91,10 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - Environment-based database URL configuration
 
 ## Changelog
-- June 24, 2025. Initial setup
+- June 24, 2025: Initial setup
+- June 24, 2025: Fixed file upload functionality in data management section
+- June 24, 2025: Removed theme switching, converted to dark-mode-only interface
+- June 24, 2025: Fixed JavaScript errors in resources page and connected to database
 
 ## User Preferences
 
