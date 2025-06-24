@@ -44,39 +44,7 @@ footer {
     color: var(--custom-link-dark);
 }
 
-/* Light Theme Adjustments */
-[data-bs-theme="light"] {
-    background-color: var(--custom-bg-light);
-    color: #212529;
-}
-
-[data-bs-theme="light"] .card {
-    background-color: #ffffff;
-    border-color: var(--custom-border-light);
-}
-
-[data-bs-theme="light"] .border {
-    border-color: var(--custom-border-light) !important;
-}
-
-[data-bs-theme="light"] .table {
-    --bs-table-bg: #ffffff;
-    --bs-table-border-color: var(--custom-border-light);
-}
-
-[data-bs-theme="light"] a {
-    color: var(--custom-link-light);
-}
-
-/* Theme Switch Styles */
-.theme-switch-wrapper {
-    display: flex;
-    align-items: center;
-}
-
-.theme-icon-light, .theme-icon-dark {
-    margin-right: 0.25rem;
-}
+/* Application uses dark theme only */
 
 /* Navigation Styles */
 .navbar-brand svg {

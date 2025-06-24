@@ -24,51 +24,7 @@ function initApp() {
     }
 }
 
-/**
- * Set up theme switcher functionality
- */
-function setupThemeSwitcher() {
-    const themeSwitch = document.getElementById('themeSwitch');
-    const htmlElement = document.getElementById('htmlRoot');
-    
-    // Check if the elements exist
-    if (!htmlElement) {
-        console.warn('HTML root element with ID "htmlRoot" not found for theme switching');
-        return;
-    }
-    
-    // Check for saved theme preference or respect OS setting
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
-    // Set initial theme based on saved preference or OS setting
-    if (savedTheme === 'light') {
-        htmlElement.setAttribute('data-bs-theme', 'light');
-        if (themeSwitch) themeSwitch.checked = false;
-    } else if (savedTheme === 'dark') {
-        htmlElement.setAttribute('data-bs-theme', 'dark');
-        if (themeSwitch) themeSwitch.checked = true;
-    } else {
-        // No saved preference, use OS setting
-        htmlElement.setAttribute('data-bs-theme', prefersDarkMode ? 'dark' : 'light');
-        if (themeSwitch) themeSwitch.checked = prefersDarkMode;
-    }
-    
-    // Add theme switch event handler if the element exists
-    if (themeSwitch) {
-        themeSwitch.addEventListener('change', function() {
-            if (this.checked) {
-                // Switch to dark theme
-                htmlElement.setAttribute('data-bs-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                // Switch to light theme
-                htmlElement.setAttribute('data-bs-theme', 'light');
-                localStorage.setItem('theme', 'light');
-            }
-        });
-    }
-}
+// Theme switching functionality removed - application now uses dark mode only
 
 /**
  * Set up navigation handlers
