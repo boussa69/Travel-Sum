@@ -1,0 +1,98 @@
+# Travel Quote Application
+
+## Overview
+
+The Travel Quote Application is a comprehensive tour pricing and planning software built for travel operators. It provides functionality to create multi-city itineraries, manage transportation quotes, and generate professional PDF documents. The application features a FastAPI backend with PostgreSQL database and a React frontend with drag-and-drop day planning capabilities.
+
+## System Architecture
+
+### Backend Architecture
+- **Framework**: FastAPI (Python) with SQLModel ORM
+- **Database**: PostgreSQL with schema-per-tenant support for future multi-tenancy
+- **Authentication**: JWT-based authentication with role-based access control
+- **File Processing**: CSV bulk import capabilities for catalog data
+- **PDF Generation**: Server-side PDF generation using Jinja2 templates and pdfkit
+
+### Frontend Architecture
+- **Framework**: React 18+ with Vite build system
+- **UI Library**: Bootstrap 5 with dark theme support
+- **State Management**: React hooks with local state
+- **Drag & Drop**: @dnd-kit library for interactive day planning
+- **HTTP Client**: Axios for API communication
+- **Routing**: React Router for navigation
+
+## Key Components
+
+### Data Models
+- **Reference Data**: Cities, vehicle types, segment templates, pricing
+- **Tour Management**: Tours, city stays, day segments with flexible itinerary building
+- **Cost Calculation**: Automatic vehicle selection and pricing based on passenger count
+- **User Management**: Authentication with role-based permissions (admin, manager, agent)
+
+### Core Features
+1. **Tour Creation**: Multi-city itinerary builder with automatic vehicle selection
+2. **Day Planner**: Drag-and-drop interface for organizing daily activities
+3. **Live Pricing**: Real-time cost calculations with margin application
+4. **PDF Export**: Professional quote generation with company branding
+5. **Bulk Import**: CSV-based data import for catalog management
+
+### API Structure
+- **Authentication**: `/login` endpoint with OAuth2 password flow
+- **Tours**: CRUD operations for tour management
+- **Planning**: Day planner endpoints for segment management
+- **Catalog**: Reference data endpoints for cities, vehicles, attractions
+- **Export**: PDF generation endpoints
+
+## Data Flow
+
+1. **User Authentication**: JWT token-based session management
+2. **Tour Creation**: Users create tours with passenger count and margin settings
+3. **Itinerary Building**: Add city stays with accommodation and activity planning
+4. **Cost Calculation**: Automatic vehicle selection and pricing based on passenger count
+5. **Live Updates**: Real-time cost recalculation as segments are modified
+6. **Export**: Professional PDF quote generation
+
+## External Dependencies
+
+### Python Dependencies
+- FastAPI for web framework
+- SQLModel for database ORM
+- Passlib for password hashing
+- Python-JOSE for JWT handling
+- PDFKit for PDF generation
+- Gunicorn with Uvicorn workers for deployment
+
+### Node.js Dependencies
+- React ecosystem (React, React-DOM, React Router)
+- @dnd-kit for drag-and-drop functionality
+- Axios for HTTP requests
+- Bootstrap for UI components
+
+### System Dependencies
+- PostgreSQL 16 for database
+- wkhtmltopdf for PDF generation (provided by deployment environment)
+
+## Deployment Strategy
+
+### Development Environment
+- Replit-based development with hot reload
+- Environment variables for database connection
+- Dual-port setup (5000 for API, 3000 for frontend)
+
+### Production Deployment
+- Gunicorn WSGI server with Uvicorn workers
+- PostgreSQL database with connection pooling
+- Static file serving for templates and assets
+- Autoscaling deployment target configured
+
+### Configuration
+- `.replit` file defines Python 3.11, Node.js 20, and PostgreSQL modules
+- Parallel workflow execution for development
+- Environment-based database URL configuration
+
+## Changelog
+- June 24, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.

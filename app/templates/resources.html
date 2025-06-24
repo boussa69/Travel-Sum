@@ -65,9 +65,9 @@
                 <h5 class="card-title mb-3">Filter Resources</h5>
                 <form id="resourceFilterForm" class="row g-3">
                     <div class="col-md-3">
-                        <label for="resourceType" class="form-label">Resource Type</label>
-                        <select class="form-select" id="resourceType">
-                            <option value="all">All Types</option>
+                        <label for="resourceTypeFilter" class="form-label">Resource Type</label>
+                        <select class="form-select" id="resourceTypeFilter">
+                            <option value="">All Types</option>
                             <option value="vehicle">Vehicles</option>
                             <option value="guide">Guides</option>
                             <option value="driver">Drivers</option>
@@ -75,9 +75,9 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label for="resourceStatus" class="form-label">Status</label>
-                        <select class="form-select" id="resourceStatus">
-                            <option value="all">All Statuses</option>
+                        <label for="resourceStatusFilter" class="form-label">Status</label>
+                        <select class="form-select" id="resourceStatusFilter">
+                            <option value="">All Statuses</option>
                             <option value="available">Available</option>
                             <option value="booked">Booked</option>
                             <option value="maintenance">Maintenance</option>
@@ -98,7 +98,7 @@
 </div>
 
 <!-- Resource Grid -->
-<div class="row g-4" id="resourceGrid">
+<div class="row g-4" id="resourcesGrid">
     <!-- Resource cards will be populated here -->
     {% if resources %}
         {% for resource in resources %}
@@ -176,8 +176,8 @@
             <div class="modal-body">
                 <form id="addResourceForm">
                     <div class="mb-3">
-                        <label for="resourceTypeSelect" class="form-label">Resource Type</label>
-                        <select class="form-select" id="resourceTypeSelect" required>
+                        <label for="resourceType" class="form-label">Resource Type</label>
+                        <select class="form-select" id="resourceType" required>
                             <option value="">Select Type</option>
                             <option value="vehicle">Vehicle</option>
                             <option value="guide">Guide</option>

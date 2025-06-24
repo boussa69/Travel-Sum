@@ -5,13 +5,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     let resources = [];
     let vehicleTypes = [];
     
-    // Initialize event listeners
-    document.getElementById('resourceType').addEventListener('change', handleResourceTypeChange);
-    document.getElementById('saveResourceBtn').addEventListener('click', saveResource);
+    // Initialize event listeners with null checks
+    const resourceTypeEl = document.getElementById('resourceType');
+    const saveResourceBtn = document.getElementById('saveResourceBtn');
+    
+    if (resourceTypeEl) resourceTypeEl.addEventListener('change', handleResourceTypeChange);
+    if (saveResourceBtn) saveResourceBtn.addEventListener('click', saveResource);
+    
     document.getElementById('saveUnavailabilityBtn')?.addEventListener('click', saveUnavailability);
     document.getElementById('resourceTypeFilter')?.addEventListener('change', filterResources);
     document.getElementById('resourceStatusFilter')?.addEventListener('change', filterResources);
     document.getElementById('resourceSearch')?.addEventListener('input', filterResources);
+    document.getElementById('applyResourceFilters')?.addEventListener('click', filterResources);
     document.getElementById('allDayCheck')?.addEventListener('change', function() {
         document.getElementById('timeFields').style.display = this.checked ? 'none' : 'block';
     });
@@ -33,25 +38,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     function handleResourceTypeChange() {
         const resourceType = this.value;
         const vehicleFields = document.getElementById('vehicleFields');
-        const guideFields = document.getElementById('guideFields');
+        const personFields = document.getElementById('personFields');
+        const equipmentFields = document.getElementById('equipmentFields');
         
         // Show/hide fields based on resource type
-        if (resourceType === 'vehicle') {
-            vehicleFields.style.display = 'block';
-            guideFields.style.display = 'none';
-        } else if (resourceType === 'guide' || resourceType === 'driver') {
-            vehicleFields.style.display = 'none';
-            guideFields.style.display = 'block';
-        } else {
-            vehicleFields.style.display = 'none';
-            guideFields.style.display = 'none';
-        }
+        if (vehicleFields) vehicleFields.style.display = resourceType === 'vehicle' ? 'block' : 'none';
+        if (personFields) personFields.style.display = (resourceType === 'guide' || resourceType === 'driver') ? 'block' : 'none';
+        if (equipmentFields) equipmentFields.style.display = resourceType === 'equipment' ? 'block' : 'none';
     }
     
     function filterResources() {
-        const typeFilter = document.getElementById('resourceTypeFilter').value;
-        const statusFilter = document.getElementById('resourceStatusFilter').value;
-        const searchTerm = document.getElementById('resourceSearch').value.toLowerCase();
+        const typeFilterEl = document.getElementById('resourceTypeFilter');
+        const statusFilterEl = document.getElementById('resourceStatusFilter');
+        const searchEl = document.getElementById('resourceSearch');
+        
+        const typeFilter = typeFilterEl ? typeFilterEl.value : '';
+        const statusFilter = statusFilterEl ? statusFilterEl.value : '';
+        const searchTerm = searchEl ? searchEl.value.toLowerCase() : '';
         
         const filteredResources = resources.filter(resource => {
             // Filter by type
@@ -106,6 +109,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Display functions
     function displayResources(resourcesList) {
         const grid = document.getElementById('resourcesGrid');
+        
+        if (!grid) {
+            console.warn('Resources grid element not found');
+            return;
+        }
         
         // Clear the grid first
         grid.innerHTML = '';
