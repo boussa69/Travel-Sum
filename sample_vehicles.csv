@@ -1,0 +1,6 @@
+name,pax_min,pax_max
+Sedan,1,3
+Minivan,4,6
+Microbus,7,12
+Bus,13,25
+Large Bus,26,45

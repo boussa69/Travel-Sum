@@ -179,10 +179,14 @@ class MealImport(CSVImportModel):
     
     @validator('meal_type')
     def validate_meal_type(cls, v):
-        valid_types = [None, 'Breakfast', 'Lunch', 'Dinner', 'Snack']
-        if v and v not in valid_types:
-            raise ValueError(f"Meal type must be one of: {', '.join(valid_types[1:])} or left blank")
-        return v
+        if not v or v.strip() == '':
+            return None
+        # Convert to title case for consistency
+        v_clean = v.strip().title()
+        valid_types = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
+        if v_clean not in valid_types:
+            raise ValueError(f"Meal type must be one of: {', '.join(valid_types)} (case insensitive)")
+        return v_clean
     
     @validator('net_pp')
     def validate_net_pp(cls, v):
@@ -202,10 +206,12 @@ class ServiceFeeImport(CSVImportModel):
     
     @validator('basis')
     def validate_basis(cls, v):
-        valid_bases = ['per_person', 'per_group']
-        if v not in valid_bases:
-            raise ValueError(f"Basis must be one of: {', '.join(valid_bases)}")
-        return v
+        # Convert to lowercase and replace spaces with underscores
+        v_clean = v.strip().lower().replace(' ', '_')
+        valid_bases = ['per_person', 'per_group', 'per_day', 'per_trip', 'fixed']
+        if v_clean not in valid_bases:
+            raise ValueError(f"Basis must be one of: {', '.join(valid_bases)} (spaces will be converted to underscores)")
+        return v_clean
     
     @validator('net_cost')
     def validate_net_cost(cls, v):
@@ -231,12 +237,10 @@ class AccommodationImport(CSVImportModel):
     
     @validator('category')
     def validate_category(cls, v):
-        valid_categories = ['3-star', '4-star', '5-star', 'Boutique', 'Budget', 'Luxury', 'Resort']
         if not v or v.strip() == "":
             raise ValueError("Category cannot be empty")
-        if v not in valid_categories:
-            raise ValueError(f"Category should be one of: {', '.join(valid_categories)}")
-        return v
+        # Allow any non-empty category for flexibility
+        return v.strip()
     
     @validator('net_per_room')
     def validate_net_per_room(cls, v):

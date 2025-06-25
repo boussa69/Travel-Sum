@@ -1,0 +1,6 @@
+city_code,name_en,category,net_per_room,breakfast_included
+CAI,Marriott Cairo,5-star,150.00,true
+CAI,Steigenberger Pyramids,4-star,120.00,true
+LXR,Sonesta St. George,4-star,110.00,true
+LXR,Sofitel Winter Palace,5-star,180.00,false
+ASW,Movenpick Aswan,5-star,160.00,true
