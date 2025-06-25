@@ -243,6 +243,10 @@ def process_csv_upload(file: UploadFile, import_function, session: Session):
         error_message = str(e)
         import_logs.append(f"Error processing {file.filename}: {error_message}")
         
+        # Log more details for debugging
+        import traceback
+        import_logs.append(f"Full error traceback: {traceback.format_exc()}")
+        
         # Re-raise the exception with a friendly message
         raise HTTPException(status_code=500, detail=f"Import failed: {error_message}")
     
