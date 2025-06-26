@@ -292,46 +292,18 @@
                 </div>
             </div>
             
-            <!-- Segments Upload Card -->
+
+            
+            <!-- Route Pricing Upload Card (Consolidated) -->
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 shadow-sm border-0 upload-card">
                     <div class="card-header bg-success bg-opacity-75 d-flex align-items-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-navigation"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-                        <h5 class="card-title mb-0 ms-2">Segments</h5>
+                        <h5 class="card-title mb-0 ms-2">Route Pricing</h5>
                     </div>
                     <div class="card-body">
-                        <p class="card-text">Upload segment templates for routes between cities.</p>
-                        <p class="text-muted small">Format: origin_code, dest_code, km, duration_min</p>
-                        <form action="/api/data-upload/segments" method="post" enctype="multipart/form-data" class="upload-form">
-                            <div class="mb-3">
-                                <label for="segmentsFile" class="form-label">Select CSV file</label>
-                                <input class="form-control" type="file" id="segmentsFile" name="file" accept=".csv" required>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <a href="/api/data-upload/sample/segments" class="sample-link">Download sample</a>
-                                <button type="submit" class="btn btn-success">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-upload me-1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                    Upload
-                                </button>
-                            </div>
-                            <div class="progress mt-3 d-none">
-                                <div class="progress-bar bg-success" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Segment Prices Upload Card -->
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100 shadow-sm border-0 upload-card">
-                    <div class="card-header bg-warning bg-opacity-75 text-dark d-flex align-items-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-tag"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                        <h5 class="card-title mb-0 ms-2">Segment Prices</h5>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-text">Upload pricing for vehicle types on specific routes.</p>
-                        <p class="text-muted small">Format: origin_code, dest_code, vehicle_name, net_cost</p>
+                        <p class="card-text">Upload all route pricing - intercity and intra-city routes with vehicle costs.</p>
+                        <p class="text-muted small">Format: origin_code, dest_code, vehicle_name, net_cost, description</p>
                         <form action="/api/data-upload/segment-prices" method="post" enctype="multipart/form-data" class="upload-form">
                             <div class="mb-3">
                                 <label for="pricesFile" class="form-label">Select CSV file</label>
@@ -339,13 +311,13 @@
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <a href="/api/data-upload/sample/segment_prices" class="sample-link">Download sample</a>
-                                <button type="submit" class="btn btn-warning text-dark">
+                                <button type="submit" class="btn btn-success">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-upload me-1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                                     Upload
                                 </button>
                             </div>
                             <div class="progress mt-3 d-none">
-                                <div class="progress-bar bg-warning" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
                             </div>
                         </form>
                     </div>
