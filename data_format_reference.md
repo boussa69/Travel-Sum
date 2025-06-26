@@ -47,21 +47,29 @@ ASW,ABU,280,240
 - `km`: Must be a positive integer
 - `duration_min`: Must be a positive integer
 
-## Segment Prices CSV Format
+## Segment Prices CSV Format (Consolidated Routes)
 **Required columns:** `origin_code`, `dest_code`, `vehicle_name`, `net_cost`
+**Optional columns:** `description`
 
 ```csv
-origin_code,dest_code,vehicle_name,net_cost
-CAI,LXR,Sedan,120.00
-CAI,LXR,Minivan,180.00
-LXR,ASW,Bus,250.00
+origin_code,dest_code,vehicle_name,net_cost,description
+CAI,LXR,Sedan,250.00,Cairo to Luxor intercity transfer
+CAI,LXR,Minivan,350.00,Cairo to Luxor intercity transfer
+CAI,CAI,Sedan,45.00,Airport to hotel transfer
+CAI,CAI,Minivan,60.00,Hotel to Pyramids half-day
+LXR,LXR,Sedan,30.00,Hotel to Valley of Kings
 ```
 
 **Validation rules:**
 - `origin_code`: Must be exactly 3 uppercase letters
-- `dest_code`: Must be exactly 3 uppercase letters, different from origin_code
+- `dest_code`: Must be exactly 3 uppercase letters (can be same as origin for intra-city routes)
 - `vehicle_name`: Cannot be empty
 - `net_cost`: Must be a positive number
+- `description`: Optional route description, especially useful for intra-city routes
+
+**Route Types:**
+- **Intercity routes**: Different origin and destination codes (CAI,LXR)
+- **Intra-city routes**: Same origin and destination codes (CAI,CAI) with descriptive text
 
 ## Attractions CSV Format
 **Required columns:** `city_code`, `name_en`, `net_pp`, `duration`

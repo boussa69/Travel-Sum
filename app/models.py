@@ -58,6 +58,7 @@ class SegmentVehiclePrice(SQLModel, table=True):
     template_id: int = Field(foreign_key="segmenttemplate.id", primary_key=True)
     vehicle_id: int = Field(foreign_key="vehicletype.id", primary_key=True)
     net_cost: float
+    description: Optional[str] = None  # Route description for identification
 
 
 # Quote-related models
@@ -120,6 +121,7 @@ class SegmentVehiclePriceRead(SQLModel):
     template_id: int
     vehicle_id: int
     net_cost: float
+    description: Optional[str] = None
 
 
 class QuoteSegmentCreate(SQLModel):

@@ -438,6 +438,7 @@ def import_segment_prices(rows, s, summary):
             if existing:
                 # Update existing price
                 existing.net_cost = r['net_cost']
+                existing.description = r.get('description', None)
                 summary.record_success(is_update=True)
                 logger.debug(f"Updated segment price: {origin_code}→{dest_code} with {vehicle_name}")
             else:
@@ -445,7 +446,8 @@ def import_segment_prices(rows, s, summary):
                 s.add(SegmentVehiclePrice(
                     template_id=tmpl.id,
                     vehicle_id=veh_id[vehicle_name],
-                    net_cost=r['net_cost']
+                    net_cost=r['net_cost'],
+                    description=r.get('description', None)
                 ))
                 summary.record_success()
                 logger.debug(f"Added new segment price: {origin_code}→{dest_code} with {vehicle_name}")

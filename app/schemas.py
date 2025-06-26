@@ -71,6 +71,8 @@ class VehicleImport(CSVImportModel):
         return pax_max
 
 # Segment template import model
+# Note: SegmentImport is deprecated - we now use only SegmentPriceImport
+# Keeping this for backward compatibility during transition
 class SegmentImport(CSVImportModel):
     origin_code: str
     dest_code: str
@@ -82,14 +84,9 @@ class SegmentImport(CSVImportModel):
         return cls.validate_code(v)
     
     @validator('dest_code')
-    def validate_dest_code(cls, v, values):
-        dest_code = cls.validate_code(v)
-        
-        # Check that origin and destination are different
-        if 'origin_code' in values and dest_code == values['origin_code']:
-            raise ValueError("Origin and destination cannot be the same")
-        
-        return dest_code
+    def validate_dest_code(cls, v):
+        # Allow same origin and destination
+        return cls.validate_code(v)
     
     @validator('km')
     def validate_km(cls, v):
@@ -107,20 +104,16 @@ class SegmentPriceImport(CSVImportModel):
     dest_code: str
     vehicle_name: str
     net_cost: float
+    description: Optional[str] = None  # For route identification, especially intra-city routes
     
     @validator('origin_code')
     def validate_origin_code(cls, v):
         return cls.validate_code(v)
     
     @validator('dest_code')
-    def validate_dest_code(cls, v, values):
-        dest_code = cls.validate_code(v)
-        
-        # Check that origin and destination are different
-        if 'origin_code' in values and dest_code == values['origin_code']:
-            raise ValueError("Origin and destination cannot be the same")
-        
-        return dest_code
+    def validate_dest_code(cls, v):
+        # Allow same origin and destination for intra-city routes
+        return cls.validate_code(v)
     
     @validator('vehicle_name')
     def validate_vehicle_name(cls, v):
@@ -131,6 +124,12 @@ class SegmentPriceImport(CSVImportModel):
     @validator('net_cost')
     def validate_net_cost(cls, v):
         return cls.validate_numeric(v, "Net cost")
+    
+    @validator('description')
+    def validate_description(cls, v):
+        if v and len(v.strip()) > 0:
+            return v.strip()
+        return None
 
 # Attraction import model
 class AttractionImport(CSVImportModel):

@@ -1,0 +1,11 @@
+origin_code,dest_code,vehicle_name,net_cost,description
+CAI,LXR,Sedan,250.00,Cairo to Luxor intercity transfer
+CAI,LXR,Minivan,350.00,Cairo to Luxor intercity transfer
+LXR,ASW,Sedan,120.00,Luxor to Aswan intercity transfer
+LXR,ASW,Minivan,160.00,Luxor to Aswan intercity transfer
+CAI,CAI,Sedan,45.00,Airport to hotel transfer
+CAI,CAI,Minivan,60.00,Airport to hotel transfer
+CAI,CAI,Sedan,25.00,Hotel to Pyramids half-day
+CAI,CAI,Minivan,35.00,Hotel to Pyramids half-day
+LXR,LXR,Sedan,30.00,Hotel to Valley of Kings
+LXR,LXR,Minivan,40.00,Hotel to Valley of Kings

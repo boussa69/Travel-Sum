@@ -263,7 +263,7 @@ def get_expected_headers(import_function):
     elif import_function == import_segments:
         return ["origin_code", "dest_code", "km", "duration_min"]
     elif import_function == import_segment_prices:
-        return ["origin_code", "dest_code", "vehicle_name", "net_cost"]
+        return ["origin_code", "dest_code", "vehicle_name", "net_cost", "description"]
     elif import_function == import_attractions:
         return ["city_code", "name_en", "net_pp", "duration"]
     elif import_function == import_meals:
