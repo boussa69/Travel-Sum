@@ -95,6 +95,8 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - June 24, 2025: Fixed file upload functionality in data management section
 - June 24, 2025: Removed theme switching, converted to dark-mode-only interface
 - June 24, 2025: Fixed JavaScript errors in resources page and connected to database
+- June 25, 2025: Consolidated routing system - eliminated separate segments table, now using segment prices only
+- June 25, 2025: Added support for intra-city routes with same origin/destination codes and optional description field
 
 ## User Preferences
 

@@ -417,7 +417,7 @@ def import_segment_prices(rows, s, summary):
                 summary.add_error(f"Vehicle name not found: {vehicle_name}", i, 'vehicle_name', r)
                 continue
                 
-            # Find the template first
+            # Find or create the template
             tmpl = s.exec(
                 select(SegmentTemplate).where(
                     SegmentTemplate.origin_id == city_id[origin_code],
@@ -426,8 +426,26 @@ def import_segment_prices(rows, s, summary):
             ).first()
             
             if not tmpl:
-                summary.add_error(f"Segment template not found for {origin_code}→{dest_code}", i, None, r)
-                continue
+                # Create a new template for this route
+                # For intra-city routes, use minimal distance/duration defaults
+                if origin_code == dest_code:
+                    # Intra-city route defaults
+                    default_km = 15  # Default 15km for intra-city
+                    default_duration = 30  # Default 30 minutes
+                else:
+                    # Intercity route - you may want to set these manually later
+                    default_km = 100  # Placeholder for intercity
+                    default_duration = 120  # Placeholder 2 hours
+                
+                tmpl = SegmentTemplate(
+                    origin_id=city_id[origin_code],
+                    dest_id=city_id[dest_code],
+                    km_distance=default_km,
+                    default_duration=default_duration
+                )
+                s.add(tmpl)
+                s.flush()  # Get the ID
+                logger.debug(f"Created new segment template: {origin_code}→{dest_code}")
                 
             # Check if price for this template and vehicle already exists
             existing = s.exec(select(SegmentVehiclePrice).where(
