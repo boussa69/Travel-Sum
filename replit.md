@@ -35,6 +35,7 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 3. **Live Pricing**: Real-time cost calculations with margin application
 4. **PDF Export**: Professional quote generation with company branding
 5. **Bulk Import**: CSV-based data import for catalog management
+6. **Guide Services Control**: Optional guide fee management with customizable rates and days
 
 ### API Structure
 - **Authentication**: `/login` endpoint with OAuth2 password flow
@@ -97,6 +98,8 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - June 24, 2025: Fixed JavaScript errors in resources page and connected to database
 - June 25, 2025: Consolidated routing system - eliminated separate segments table, now using segment prices only
 - June 25, 2025: Added support for intra-city routes with same origin/destination codes and optional description field
+- July 16, 2025: Added comprehensive guide services control system with optional inclusion/exclusion per tour
+- July 16, 2025: Updated segment naming from "Sightseeing" to "Entrance Fees" for better clarity
 
 ## User Preferences
 

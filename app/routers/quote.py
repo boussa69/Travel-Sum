@@ -483,6 +483,45 @@ def add_fee(tour_id: int, data: FeeAdd,
     session.commit()
     return {"detail": "Fee added", "item_id": item.id}
 
+class FeeRemove(BaseModel):
+    name: str
+    basis: str
+
+@router.delete("/{tour_id}/fee/remove")
+def remove_fee(tour_id: int, data: FeeRemove,
+               session: Session = Depends(get_session),
+               user: AppUser = Depends(get_current_user)):
+    """Remove a specific fee by name and basis"""
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        raise HTTPException(404, detail="Tour not found")
+    
+    # Find miscellaneous segments for this tour
+    misc_segments = session.exec(
+        select(DaySegment)
+        .where(DaySegment.stay_id == None,
+               DaySegment.segment_type == "misc",
+               DaySegment.tour_id == tour_id)
+    ).all()
+    
+    removed_count = 0
+    # Check all cost items in these segments
+    for seg in misc_segments:
+        items_to_remove = []
+        for item in seg.cost_items:
+            if item.basis == data.basis and item.name == data.name:
+                items_to_remove.append(item)
+        
+        for item in items_to_remove:
+            session.delete(item)
+            removed_count += 1
+    
+    if removed_count == 0:
+        raise HTTPException(404, detail=f"No {data.basis} fee named '{data.name}' found for this tour")
+    
+    session.commit()
+    return {"detail": f"Removed {removed_count} fee(s)", "removed_count": removed_count}
+
 
 @router.patch("/fee/{item_id}")
 def update_fee(item_id: int, 

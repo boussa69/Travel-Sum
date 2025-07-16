@@ -443,6 +443,47 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- Guide Services Section -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Guide Services</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Daily Guide Rate (€)</label>
+                                                    <input type="number" class="form-control" id="guideRate" value="40" min="0" step="0.01">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Guide Days</label>
+                                                    <input type="number" class="form-control" id="guideDays" value="{{ days_count }}" min="0" max="{{ days_count }}">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-success" id="addGuideBtn">
+                                                <i data-feather="plus"></i> Add Guide Services
+                                            </button>
+                                            <button class="btn btn-outline-danger" id="removeGuideBtn">
+                                                <i data-feather="trash-2"></i> Remove Guide Services
+                                            </button>
+                                        </div>
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                Guide services are charged per group, not per person. 
+                                                Total cost: €<span id="guideTotalCost">{{ (days_count * 40)|int }}</span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="small text-muted mt-2">
                             <strong>Tip:</strong> First add cities to your tour, then add transport segments between them. After adding segments, you can drag and drop them between days.
                         </div>
@@ -1732,6 +1773,103 @@
             if(refreshButton) {
                 refreshButton.addEventListener('click', refreshCostData);
             }
+            
+            // Guide Services functionality
+            const guideRateInput = document.getElementById('guideRate');
+            const guideDaysInput = document.getElementById('guideDays');
+            const guideTotalCostSpan = document.getElementById('guideTotalCost');
+            const addGuideBtn = document.getElementById('addGuideBtn');
+            const removeGuideBtn = document.getElementById('removeGuideBtn');
+            
+            // Update guide total cost when rate or days change
+            function updateGuideTotalCost() {
+                const rate = parseFloat(guideRateInput.value) || 0;
+                const days = parseInt(guideDaysInput.value) || 0;
+                const totalCost = rate * days;
+                guideTotalCostSpan.textContent = totalCost.toFixed(0);
+            }
+            
+            guideRateInput.addEventListener('input', updateGuideTotalCost);
+            guideDaysInput.addEventListener('input', updateGuideTotalCost);
+            
+            // Add Guide Services
+            addGuideBtn.addEventListener('click', function() {
+                const rate = parseFloat(guideRateInput.value) || 0;
+                const days = parseInt(guideDaysInput.value) || 0;
+                
+                if (rate <= 0 || days <= 0) {
+                    alert('Please enter valid guide rate and days');
+                    return;
+                }
+                
+                const totalCost = rate * days;
+                
+                fetch(`/api/tours/{{ tour.id }}/fee`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: 'Guide Services',
+                        basis: 'per_group',
+                        net_cost: totalCost
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.detail || 'Failed to add guide services');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Added guide services:', data);
+                    alert('Guide services added successfully!');
+                    refreshCostData();
+                })
+                .catch(error => {
+                    console.error('Error adding guide services:', error);
+                    if (error.message.includes('already exists')) {
+                        alert('Guide services already exist for this tour. Remove them first if you want to change the rate.');
+                    } else {
+                        alert('Error adding guide services: ' + error.message);
+                    }
+                });
+            });
+            
+            // Remove Guide Services
+            removeGuideBtn.addEventListener('click', function() {
+                if (!confirm('Are you sure you want to remove all guide services from this tour?')) {
+                    return;
+                }
+                
+                fetch(`/api/tours/{{ tour.id }}/fee/remove`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: 'Guide Services',
+                        basis: 'per_group'
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to remove guide services');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Removed guide services:', data);
+                    alert('Guide services removed successfully!');
+                    refreshCostData();
+                })
+                .catch(error => {
+                    console.error('Error removing guide services:', error);
+                    alert('Error removing guide services: ' + error.message);
+                });
+            });
             
             // Handle fee presets dropdown
             const feePresets = document.getElementById('feePresets');
