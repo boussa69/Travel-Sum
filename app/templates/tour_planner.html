@@ -112,6 +112,22 @@
             color: #e0e0e0;
         }
         
+        /* Segment remove button styling */
+        .segment-remove-btn {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            border: none;
+            padding: 2px 4px;
+        }
+        
+        .segment-card:hover .segment-remove-btn {
+            opacity: 1;
+        }
+        
+        .segment-remove-btn:hover {
+            background-color: rgba(220, 53, 69, 0.1);
+        }
+        
         html[data-bs-theme="dark"] .meal-card {
             background-color: rgba(253, 126, 20, 0.15);
             border-left: 4px solid var(--meal-color);
@@ -532,21 +548,28 @@
                                  id="segment-{{ segment.id }}" 
                                  data-segment-id="{{ segment.id }}" 
                                  data-type="{{ segment.type }}">
-                                <div class="d-flex justify-content-between">
+                                <div class="d-flex justify-content-between align-items-center">
                                     <strong>{{ segment.name }}</strong>
-                                    {% if segment.type == 'guide' %}
-                                        <span class="badge bg-success">Guide</span>
-                                    {% elif segment.type == 'transport' %}
-                                        <span class="badge bg-primary">Transport</span>
-                                    {% elif segment.type == 'entrance' %}
-                                        <span class="badge bg-info">Entrance</span>
-                                    {% elif segment.type == 'meal' %}
-                                        <span class="badge bg-warning">Meal</span>
-                                    {% elif segment.type == 'accommodation' %}
-                                        <span class="badge bg-secondary">Stay</span>
-                                    {% else %}
-                                        <span class="badge bg-dark">{{ segment.type }}</span>
-                                    {% endif %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if segment.type == 'guide' %}
+                                            <span class="badge bg-success">Guide</span>
+                                        {% elif segment.type == 'transport' %}
+                                            <span class="badge bg-primary">Transport</span>
+                                        {% elif segment.type == 'entrance' %}
+                                            <span class="badge bg-info">Entrance</span>
+                                        {% elif segment.type == 'meal' %}
+                                            <span class="badge bg-warning">Meal</span>
+                                        {% elif segment.type == 'accommodation' %}
+                                            <span class="badge bg-secondary">Stay</span>
+                                        {% else %}
+                                            <span class="badge bg-dark">{{ segment.type }}</span>
+                                        {% endif %}
+                                        <button class="btn btn-sm btn-outline-danger segment-remove-btn" 
+                                                data-segment-id="{{ segment.id }}" 
+                                                title="Remove this segment">
+                                            <i data-feather="x" style="width: 12px; height: 12px;"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             {% endfor %}
@@ -1887,6 +1910,49 @@
                 }
                 return null;
             }
+            
+            // Function to remove a segment
+            function removeSegment(segmentId) {
+                fetch(`/api/quote/segment/${segmentId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.detail || 'Failed to remove segment');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Segment removed:', data);
+                    // Remove the segment card from the DOM
+                    const segmentCard = document.getElementById(`segment-${segmentId}`);
+                    if (segmentCard) {
+                        segmentCard.remove();
+                    }
+                    // Refresh cost data
+                    refreshCostData();
+                })
+                .catch(error => {
+                    console.error('Error removing segment:', error);
+                    alert('Error removing segment: ' + error.message);
+                });
+            }
+            
+            // Add event listeners for segment removal buttons
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.segment-remove-btn')) {
+                    const button = e.target.closest('.segment-remove-btn');
+                    const segmentId = button.dataset.segmentId;
+                    const segmentCard = button.closest('.segment-card');
+                    const segmentName = segmentCard.querySelector('strong').textContent;
+                    
+                    if (confirm(`Are you sure you want to remove "${segmentName}"?`)) {
+                        removeSegment(segmentId);
+                    }
+                }
+            });
             
             // Handle fee presets dropdown
             const feePresets = document.getElementById('feePresets');

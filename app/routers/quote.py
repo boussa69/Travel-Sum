@@ -644,6 +644,27 @@ def update_day_segment_order(tour_id: int,
     }
 
 
+@router.delete("/segment/{segment_id}")
+def delete_segment(segment_id: int,
+                   session: Session = Depends(get_session)):
+    """
+    Delete a specific segment by ID.
+    """
+    segment = session.get(DaySegment, segment_id)
+    if not segment:
+        raise HTTPException(404, "Segment not found")
+    
+    # Delete all associated cost items first
+    for cost_item in segment.cost_items:
+        session.delete(cost_item)
+    
+    # Delete the segment
+    session.delete(segment)
+    session.commit()
+    
+    return {"detail": "Segment deleted successfully"}
+
+
 @router.delete("/{tour_id}/day/{day_offset}")
 def delete_day(tour_id: int, 
               day_offset: int,
