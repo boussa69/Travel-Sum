@@ -100,6 +100,7 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - June 25, 2025: Added support for intra-city routes with same origin/destination codes and optional description field
 - July 16, 2025: Added comprehensive guide services control system with optional inclusion/exclusion per tour
 - July 16, 2025: Updated segment naming from "Sightseeing" to "Entrance Fees" for better clarity
+- July 16, 2025: Major architectural change: converted guide services from tour-level fees to day-specific segments that appear within individual days like other segments
 
 ## User Preferences
 

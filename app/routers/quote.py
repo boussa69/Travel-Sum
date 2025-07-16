@@ -190,22 +190,36 @@ def add_entrance_fees(data: EntranceFeesAdd, session: Session = Depends(get_sess
     if not stay:
         raise HTTPException(404, "Stay not found")
 
+    # Check if this is a guide service
+    is_guide_service = data.name == "Guide Service"
+    
     # Create the segment
     seg = DaySegment(
         stay_id=data.stay_id,
-        segment_type="entrance",
+        segment_type="guide" if is_guide_service else "entrance",
         date_offset=data.date_offset
     )
     session.add(seg)
     session.flush()  # ensures seg.id exists
 
-    # Create the cost item (per person)
-    cost = CostItem(
-        segment_id=seg.id,
-        name=f"{data.name} ({data.duration} min)",
-        basis="per_person",
-        net_cost=data.price_pp
-    )
+    # Create the cost item
+    if is_guide_service:
+        # Guide services are per group, not per person
+        cost = CostItem(
+            segment_id=seg.id,
+            name=f"{data.name} ({data.duration} min)",
+            basis="per_group",
+            net_cost=data.price_pp  # This is actually per group for guide services
+        )
+    else:
+        # Regular entrance fees are per person
+        cost = CostItem(
+            segment_id=seg.id,
+            name=f"{data.name} ({data.duration} min)",
+            basis="per_person",
+            net_cost=data.price_pp
+        )
+    
     session.add(cost)
     session.commit()
     session.refresh(seg)
