@@ -1547,13 +1547,23 @@
                             const priceElement = document.getElementById('entrancePrice') || document.querySelector('#entrancePrice');
                             
                             // Debug: log all available elements with similar IDs
-                            console.log('All elements with entrance in ID:', document.querySelectorAll('[id*="entrance"]'));
+                            const allEntranceElements = document.querySelectorAll('[id*="entrance"]');
+                            console.log('All elements with entrance in ID:', allEntranceElements);
+                            allEntranceElements.forEach(el => console.log('Found element:', el.id, el.tagName, el.type));
+                            
                             console.log('Looking for specific elements:', {
                                 dayElement: dayElement,
                                 nameElement: nameElement,
                                 durationElement: durationElement,
                                 priceElement: priceElement
                             });
+                            
+                            // Log element details
+                            console.log('Element details:');
+                            console.log('- entranceDay:', dayElement ? dayElement.value : 'NOT FOUND');
+                            console.log('- entranceName:', nameElement ? nameElement.value : 'NOT FOUND');
+                            console.log('- entranceDuration:', durationElement ? durationElement.value : 'NOT FOUND');
+                            console.log('- entrancePrice:', priceElement ? priceElement.value : 'NOT FOUND');
                             
                             // Check if all elements exist
                             if (!dayElement || !nameElement || !durationElement || !priceElement) {
