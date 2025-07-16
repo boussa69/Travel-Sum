@@ -42,7 +42,7 @@ class TransportAdd(BaseModel):
     template_id: int
     date_offset: int
     
-class SightseeingAdd(BaseModel):
+class EntranceFeesAdd(BaseModel):
     stay_id: int
     name: str
     date_offset: int
@@ -184,8 +184,8 @@ def add_transport_seg(data: TransportAdd, session: Session = Depends(get_session
     return seg
 
 
-@router.post("/segment/sight", response_model=DaySegment)
-def add_sightseeing(data: SightseeingAdd, session: Session = Depends(get_session)):
+@router.post("/segment/entrance", response_model=DaySegment)
+def add_entrance_fees(data: EntranceFeesAdd, session: Session = Depends(get_session)):
     stay = session.get(CityStay, data.stay_id)
     if not stay:
         raise HTTPException(404, "Stay not found")
@@ -193,7 +193,7 @@ def add_sightseeing(data: SightseeingAdd, session: Session = Depends(get_session
     # Create the segment
     seg = DaySegment(
         stay_id=data.stay_id,
-        segment_type="sight",
+        segment_type="entrance",
         date_offset=data.date_offset
     )
     session.add(seg)

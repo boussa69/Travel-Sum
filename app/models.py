@@ -209,7 +209,7 @@ class DaySegment(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     stay_id: Optional[int] = Field(default=None, foreign_key="citystay.id")
     tour_id: Optional[int] = Field(default=None, foreign_key="tour.id")
-    segment_type: str                              # transport | sight | meal | misc
+    segment_type: str                              # transport | entrance | meal | misc
     template_id: Optional[int] = Field(default=None, foreign_key="segmenttemplate.id")
     date_offset: int                               # 0 = first day
 
