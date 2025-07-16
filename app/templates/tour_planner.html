@@ -114,10 +114,16 @@
         
         /* Segment remove button styling */
         .segment-remove-btn {
-            opacity: 0;
+            opacity: 0.3;
             transition: opacity 0.2s ease;
             border: none;
             padding: 2px 4px;
+            z-index: 10;
+            position: relative;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1;
         }
         
         .segment-card:hover .segment-remove-btn {
@@ -567,7 +573,7 @@
                                         <button class="btn btn-sm btn-outline-danger segment-remove-btn" 
                                                 data-segment-id="{{ segment.id }}" 
                                                 title="Remove this segment">
-                                            <i data-feather="x" style="width: 12px; height: 12px;"></i>
+                                            ×
                                         </button>
                                     </div>
                                 </div>
@@ -1943,10 +1949,15 @@
             // Add event listeners for segment removal buttons
             document.addEventListener('click', function(e) {
                 if (e.target.closest('.segment-remove-btn')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
                     const button = e.target.closest('.segment-remove-btn');
                     const segmentId = button.dataset.segmentId;
                     const segmentCard = button.closest('.segment-card');
                     const segmentName = segmentCard.querySelector('strong').textContent;
+                    
+                    console.log('Remove button clicked for segment:', segmentId);
                     
                     if (confirm(`Are you sure you want to remove "${segmentName}"?`)) {
                         removeSegment(segmentId);
