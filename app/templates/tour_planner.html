@@ -1538,23 +1538,24 @@
                         });
                         
                     } else if (selectedType === 'entrance') {
-                        // Entrance fees segment
-                        const dayElement = document.getElementById('entranceDay');
-                        const nameElement = document.getElementById('entranceName');
-                        const durationElement = document.getElementById('entranceDuration');
-                        const priceElement = document.getElementById('entrancePrice');
-                        
-                        // Check if all elements exist
-                        if (!dayElement || !nameElement || !durationElement || !priceElement) {
-                            console.error('Missing form elements for entrance fees:', {
-                                dayElement: !!dayElement,
-                                nameElement: !!nameElement,
-                                durationElement: !!durationElement,
-                                priceElement: !!priceElement
-                            });
-                            alert('Form elements are missing. Please try refreshing the page.');
-                            return;
-                        }
+                        // Entrance fees segment - use a small delay to ensure DOM is ready
+                        setTimeout(() => {
+                            const dayElement = document.getElementById('entranceDay');
+                            const nameElement = document.getElementById('entranceName');
+                            const durationElement = document.getElementById('entranceDuration');
+                            const priceElement = document.getElementById('entrancePrice');
+                            
+                            // Check if all elements exist
+                            if (!dayElement || !nameElement || !durationElement || !priceElement) {
+                                console.error('Missing form elements for entrance fees:', {
+                                    dayElement: !!dayElement,
+                                    nameElement: !!nameElement,
+                                    durationElement: !!durationElement,
+                                    priceElement: !!priceElement
+                                });
+                                alert('Form elements are missing. Please try refreshing the page.');
+                                return;
+                            }
                         
                         const dayOffset = parseInt(dayElement.value);
                         const entranceName = nameElement.value;
@@ -1625,6 +1626,7 @@
                                   '\nDuration: ' + duration +
                                   '\nPrice: ' + price);
                         });
+                        }, 100); // Close the setTimeout function
                         
                     } else if (selectedType === 'meal') {
                         // Meal segment
