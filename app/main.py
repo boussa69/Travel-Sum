@@ -95,8 +95,7 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
     draft_quote = quote.get_draft_quote(tour_id, session)
     
     # Get planner data
-    user = session.exec(select(AppUser).where(AppUser.role == "admin")).first()
-    planner_data = quote.get_planner(tour_id, session, user)
+    planner_data = quote.get_planner(tour_id, session)
     
     # Convert days structure to template-friendly format
     day_segments = {}
