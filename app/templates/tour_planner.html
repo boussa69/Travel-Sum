@@ -1446,6 +1446,18 @@
                     // Get selected segment type
                     const selectedType = document.querySelector('input[name="segmentType"]:checked').value;
                     console.log('Selected segment type:', selectedType);
+                    
+                    // Debug: check if entrance form is visible and force it to show
+                    if (selectedType === 'entrance') {
+                        const entranceForm = document.getElementById('entranceForm');
+                        console.log('Entrance form visibility:', entranceForm ? entranceForm.style.display : 'Form not found');
+                        
+                        // Force the entrance form to be visible
+                        if (entranceForm) {
+                            entranceForm.style.display = 'block';
+                            console.log('Forced entrance form to be visible');
+                        }
+                    }
                     let requestData = {};
                     
                     // Get stay ID for the current city stay
@@ -1527,10 +1539,27 @@
                         
                     } else if (selectedType === 'entrance') {
                         // Entrance fees segment
-                        const dayOffset = parseInt(document.getElementById('entranceDay').value);
-                        const entranceName = document.getElementById('entranceName').value;
-                        const duration = parseInt(document.getElementById('entranceDuration').value) * 60; // Convert to minutes
-                        const price = parseFloat(document.getElementById('entrancePrice').value);
+                        const dayElement = document.getElementById('entranceDay');
+                        const nameElement = document.getElementById('entranceName');
+                        const durationElement = document.getElementById('entranceDuration');
+                        const priceElement = document.getElementById('entrancePrice');
+                        
+                        // Check if all elements exist
+                        if (!dayElement || !nameElement || !durationElement || !priceElement) {
+                            console.error('Missing form elements for entrance fees:', {
+                                dayElement: !!dayElement,
+                                nameElement: !!nameElement,
+                                durationElement: !!durationElement,
+                                priceElement: !!priceElement
+                            });
+                            alert('Form elements are missing. Please try refreshing the page.');
+                            return;
+                        }
+                        
+                        const dayOffset = parseInt(dayElement.value);
+                        const entranceName = nameElement.value;
+                        const duration = parseInt(durationElement.value) * 60; // Convert to minutes
+                        const price = parseFloat(priceElement.value);
                         
                         // Validate
                         if (!entranceName || entranceName.trim() === '') {
