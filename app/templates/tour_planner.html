@@ -37,7 +37,7 @@
     <style>
         :root {
             --transport-color: #0d6efd;
-            --sight-color: #198754;
+            --entrance-color: #198754;
             --meal-color: #fd7e14;
             --accommodation-color: #6610f2;
         }
@@ -100,9 +100,9 @@
             color: #e0e0e0;
         }
         
-        html[data-bs-theme="dark"] .sight-card {
+        html[data-bs-theme="dark"] .entrance-card {
             background-color: rgba(25, 135, 84, 0.15);
-            border-left: 4px solid var(--sight-color);
+            border-left: 4px solid var(--entrance-color);
             color: #e0e0e0;
         }
         
@@ -208,7 +208,7 @@
         }
         
         .entrance-indicator {
-            background-color: var(--sight-color);
+            background-color: var(--entrance-color);
         }
         
         .meal-indicator {
@@ -429,8 +429,8 @@
                                         <small>Transport</small>
                                     </div>
                                     <div class="legend-item">
-                                        <span class="segment-type-indicator sight-indicator"></span>
-                                        <small>Sightseeing</small>
+                                        <span class="segment-type-indicator entrance-indicator"></span>
+                                        <small>Entrance Fees</small>
                                     </div>
                                     <div class="legend-item">
                                         <span class="segment-type-indicator meal-indicator"></span>
@@ -557,9 +557,9 @@
                                 <span class="segment-type-indicator transport-indicator"></span> Transport
                             </label>
                             
-                            <input type="radio" class="btn-check" name="segmentType" id="typeSight" value="sight" autocomplete="off">
-                            <label class="btn btn-outline-success" for="typeSight">
-                                <span class="segment-type-indicator sight-indicator"></span> Sightseeing
+                            <input type="radio" class="btn-check" name="segmentType" id="typeEntrance" value="entrance" autocomplete="off">
+                            <label class="btn btn-outline-success" for="typeEntrance">
+                                <span class="segment-type-indicator entrance-indicator"></span> Entrance Fees
                             </label>
                             
                             <input type="radio" class="btn-check" name="segmentType" id="typeMeal" value="meal" autocomplete="off">
@@ -634,16 +634,16 @@
                         </div>
                     </div>
                     
-                    <!-- Sightseeing Form -->
-                    <div id="sightForm" class="segment-form" style="display: none;">
+                    <!-- Entrance Fees Form -->
+                    <div id="entranceForm" class="segment-form" style="display: none;">
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label">Sightseeing Name</label>
-                                <input type="text" class="form-control" id="sightName" value="Pyramids of Giza Tour">
+                                <label class="form-label">Attraction Name</label>
+                                <input type="text" class="form-control" id="entranceName" value="Pyramids of Giza Entry">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Day</label>
-                                <select class="form-select" id="sightDay">
+                                <select class="form-select" id="entranceDay">
                                     {% for day_num in range(days_count) %}
                                     <option value="{{ day_num }}">Day {{ day_num + 1 }}</option>
                                     {% endfor %}
@@ -653,11 +653,11 @@
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label class="form-label">Duration (hours)</label>
-                                <input type="number" class="form-control" id="sightDuration" min="1" max="12" value="3">
+                                <input type="number" class="form-control" id="entranceDuration" min="1" max="12" value="3">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Price per person (€)</label>
-                                <input type="number" class="form-control" id="sightPrice" min="0" step="0.1" value="45.00">
+                                <label class="form-label">Entry fee per person (€)</label>
+                                <input type="number" class="form-control" id="entrancePrice" min="0" step="0.1" value="45.00">
                             </div>
                         </div>
                     </div>
@@ -916,10 +916,10 @@
                         url = `/api/catalog/transfers?origin_id=${stayId}`;
                         selectElement = document.getElementById('transportDestination');
                         break;
-                    case 'sight':
+                    case 'entrance':
                         url = `/api/catalog/attractions?city_id=${stayId}`;
-                        // We'll populate a new select for sightseeing options
-                        selectElement = document.getElementById('sightName');
+                        // We'll populate a new select for entrance fees options
+                        selectElement = document.getElementById('entranceName');
                         break;
                     case 'meal':
                         url = `/api/catalog/meals?city_id=${stayId}`;
@@ -964,7 +964,7 @@
                                 updateVehicleOptions();
                                 selectElement.addEventListener('change', updateVehicleOptions);
                             }
-                        } else if (type === 'sight' && selectElement) {
+                        } else if (type === 'entrance' && selectElement) {
                             // Convert the input field to a select
                             const container = selectElement.parentElement;
                             const label = container.querySelector('label');
@@ -972,7 +972,7 @@
                             // Create a new select element
                             const select = document.createElement('select');
                             select.className = 'form-select';
-                            select.id = 'sightSelect';
+                            select.id = 'entranceSelect';
                             
                             // Add options from the catalog
                             data.forEach(attraction => {
@@ -994,8 +994,8 @@
                                 const duration = selectedOption.dataset.duration;
                                 
                                 // Update the price and duration fields
-                                document.getElementById('sightPrice').value = price;
-                                document.getElementById('sightDuration').value = Math.ceil(duration / 60); // Convert minutes to hours
+                                document.getElementById('entrancePrice').value = price;
+                                document.getElementById('entranceDuration').value = Math.ceil(duration / 60); // Convert minutes to hours
                             });
                             
                             // Trigger the change event for the first option
@@ -1435,16 +1435,16 @@
                                   '\nDay Offset: ' + dayOffset);
                         });
                         
-                    } else if (selectedType === 'sight') {
-                        // Sightseeing segment
-                        const dayOffset = parseInt(document.getElementById('sightDay').value);
-                        const sightName = document.getElementById('sightName').value;
-                        const duration = parseInt(document.getElementById('sightDuration').value) * 60; // Convert to minutes
-                        const price = parseFloat(document.getElementById('sightPrice').value);
+                    } else if (selectedType === 'entrance') {
+                        // Entrance fees segment
+                        const dayOffset = parseInt(document.getElementById('entranceDay').value);
+                        const entranceName = document.getElementById('entranceName').value;
+                        const duration = parseInt(document.getElementById('entranceDuration').value) * 60; // Convert to minutes
+                        const price = parseFloat(document.getElementById('entrancePrice').value);
                         
                         // Validate
-                        if (!sightName || sightName.trim() === '') {
-                            alert('Please enter a sightseeing name');
+                        if (!entranceName || entranceName.trim() === '') {
+                            alert('Please enter an attraction name');
                             return;
                         }
                         
@@ -1453,40 +1453,40 @@
                             return;
                         }
                         
-                        console.log('Submitting sightseeing segment with:', {
+                        console.log('Submitting entrance fees segment with:', {
                             stay_id: stayId,
-                            name: sightName,
+                            name: entranceName,
                             date_offset: dayOffset,
                             duration: duration,
                             price_pp: price
                         });
                         
-                        // Create API request to add sightseeing segment
-                        fetch('/api/tours/segment/sight', {
+                        // Create API request to add entrance fees segment
+                        fetch('/api/tours/segment/entrance', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
                                 stay_id: stayId,
-                                name: sightName,
+                                name: entranceName,
                                 date_offset: dayOffset,
                                 duration: duration,
                                 price_pp: price
                             })
                         })
                         .then(response => {
-                            if (!response.ok) throw new Error('Failed to add sightseeing segment');
+                            if (!response.ok) throw new Error('Failed to add entrance fees segment');
                             return response.json();
                         })
                         .then(data => {
-                            console.log('Added sightseeing segment:', data);
+                            console.log('Added entrance fees segment:', data);
                             // Reload the page to show the new segment
                             window.location.reload();
                         })
                         .catch(error => {
-                            console.error('Error adding sightseeing segment:', error);
-                            alert('Error adding sightseeing segment: ' + error.message);
+                            console.error('Error adding entrance fees segment:', error);
+                            alert('Error adding entrance fees segment: ' + error.message);
                         });
                         
                     } else if (selectedType === 'meal') {
