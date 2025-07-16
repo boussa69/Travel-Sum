@@ -1856,7 +1856,9 @@
                 })
                 .then(response => {
                     if (!response.ok) {
-                        throw new Error('Failed to remove guide services');
+                        return response.json().then(errorData => {
+                            throw new Error(errorData.detail || 'Failed to remove guide services');
+                        });
                     }
                     return response.json();
                 })
