@@ -1442,8 +1442,10 @@
             const addSegmentModalButton = document.getElementById('addSegmentModalButton');
             if (addSegmentModalButton) {
                 addSegmentModalButton.addEventListener('click', function() {
+                    console.log('Add Segment button clicked');
                     // Get selected segment type
                     const selectedType = document.querySelector('input[name="segmentType"]:checked').value;
+                    console.log('Selected segment type:', selectedType);
                     let requestData = {};
                     
                     // Get stay ID for the current city stay
@@ -1564,7 +1566,19 @@
                             })
                         })
                         .then(response => {
-                            if (!response.ok) throw new Error('Failed to add entrance fees segment');
+                            if (!response.ok) {
+                                // First try to get error details from the response
+                                return response.text().then(text => {
+                                    try {
+                                        // Try to parse as JSON
+                                        const errorData = JSON.parse(text);
+                                        throw new Error(`Failed to add entrance fees segment: ${errorData.detail || JSON.stringify(errorData)}`);
+                                    } catch (e) {
+                                        // If parsing fails, use the text directly
+                                        throw new Error(`Failed to add entrance fees segment: ${text || response.statusText}`);
+                                    }
+                                });
+                            }
                             return response.json();
                         })
                         .then(data => {
@@ -1574,7 +1588,13 @@
                         })
                         .catch(error => {
                             console.error('Error adding entrance fees segment:', error);
-                            alert('Error adding entrance fees segment: ' + error.message);
+                            alert('Error adding entrance fees segment: ' + error.message + 
+                                  '\nUsing URL: /api/tours/segment/entrance' +
+                                  '\nStay ID: ' + stayId +
+                                  '\nName: ' + entranceName +
+                                  '\nDay Offset: ' + dayOffset +
+                                  '\nDuration: ' + duration +
+                                  '\nPrice: ' + price);
                         });
                         
                     } else if (selectedType === 'meal') {
