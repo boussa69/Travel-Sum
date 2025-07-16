@@ -1877,7 +1877,11 @@
             // Helper function to get the first stay ID
             function getFirstStayId() {
                 // Get stay IDs from the city stays data
-                const cityStays = {{ city_stays | tojson }};
+                const cityStays = [
+                    {% for stay in city_stays %}
+                    {id: {{ stay.id }}, city_id: {{ stay.city_id }}, days: {{ stay.days }}}{% if not loop.last %},{% endif %}
+                    {% endfor %}
+                ];
                 if (cityStays && cityStays.length > 0) {
                     return cityStays[0].id;
                 }
