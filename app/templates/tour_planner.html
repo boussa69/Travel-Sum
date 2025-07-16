@@ -1540,10 +1540,20 @@
                     } else if (selectedType === 'entrance') {
                         // Entrance fees segment - use a small delay to ensure DOM is ready
                         setTimeout(() => {
-                            const dayElement = document.getElementById('entranceDay');
-                            const nameElement = document.getElementById('entranceName');
-                            const durationElement = document.getElementById('entranceDuration');
-                            const priceElement = document.getElementById('entrancePrice');
+                            // Try both getElementById and querySelector
+                            const dayElement = document.getElementById('entranceDay') || document.querySelector('#entranceDay');
+                            const nameElement = document.getElementById('entranceName') || document.querySelector('#entranceName');
+                            const durationElement = document.getElementById('entranceDuration') || document.querySelector('#entranceDuration');
+                            const priceElement = document.getElementById('entrancePrice') || document.querySelector('#entrancePrice');
+                            
+                            // Debug: log all available elements with similar IDs
+                            console.log('All elements with entrance in ID:', document.querySelectorAll('[id*="entrance"]'));
+                            console.log('Looking for specific elements:', {
+                                dayElement: dayElement,
+                                nameElement: nameElement,
+                                durationElement: durationElement,
+                                priceElement: priceElement
+                            });
                             
                             // Check if all elements exist
                             if (!dayElement || !nameElement || !durationElement || !priceElement) {
