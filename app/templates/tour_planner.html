@@ -1782,23 +1782,31 @@
             function initializeSegmentDrag(card) {
                 card.setAttribute('draggable', true);
                 
-                card.addEventListener('dragstart', function() {
+                card.addEventListener('dragstart', function(e) {
+                    console.log('Drag started for segment:', this.dataset.segmentId);
                     this.classList.add('dragging');
                     draggedItem = this;
-                    setTimeout(() => this.style.display = 'none', 0);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/html', this.outerHTML);
+                    e.dataTransfer.setData('text/plain', this.dataset.segmentId);
+                    // Don't hide the element during drag
+                    // setTimeout(() => this.style.display = 'none', 0);
                 });
                 
-                card.addEventListener('dragend', function() {
+                card.addEventListener('dragend', function(e) {
+                    console.log('Drag ended for segment:', this.dataset.segmentId);
                     this.classList.remove('dragging');
-                    setTimeout(() => this.style.display = 'block', 0);
+                    this.style.display = 'block';
                     draggedItem = null;
                 });
             }
             
+            // Global variable for drag and drop
+            let draggedItem = null;
+            
             function initializeDragAndDrop() {
                 const segmentCards = document.querySelectorAll('.segment-card');
                 const dayContainers = document.querySelectorAll('.day-container');
-                let draggedItem = null;
                 
                 // Add drag functionality to segment cards
                 segmentCards.forEach(card => {
@@ -1809,17 +1817,25 @@
                 dayContainers.forEach(container => {
                     container.addEventListener('dragover', function(e) {
                         e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
                         this.classList.add('drag-over');
+                        console.log('Drag over day container:', this.dataset.day);
                     });
                     
-                    container.addEventListener('dragleave', function() {
-                        this.classList.remove('drag-over');
+                    container.addEventListener('dragleave', function(e) {
+                        // Only remove drag-over if we're actually leaving the container
+                        if (!this.contains(e.relatedTarget)) {
+                            this.classList.remove('drag-over');
+                        }
                     });
                     
                     container.addEventListener('drop', function(e) {
                         e.preventDefault();
                         this.classList.remove('drag-over');
+                        console.log('Drop event on day container:', this.dataset.day);
+                        
                         if(draggedItem) {
+                            console.log('Moving segment from day', draggedItem.closest('.day-container').dataset.day, 'to day', this.dataset.day);
                             this.appendChild(draggedItem);
                             
                             // Call API to update segment position
@@ -1827,6 +1843,7 @@
                             const newDayOffset = this.dataset.day;
                             
                             if (segmentId && segmentId !== 'undefined') {
+                                console.log('Updating segment position via API:', segmentId, 'to day', newDayOffset);
                                 fetch(`/api/tours/segment/${segmentId}/move`, {
                                     method: 'PATCH',
                                     headers: {
@@ -1838,8 +1855,10 @@
                                 })
                                 .then(response => {
                                     if(response.ok) {
+                                        console.log('Segment position updated successfully');
                                         refreshCostData();
                                     } else {
+                                        console.error('Failed to update segment position');
                                         alert('Failed to update segment position');
                                     }
                                 })
