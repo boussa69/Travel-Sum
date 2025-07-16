@@ -20,4 +20,5 @@ dependencies = [
     "sqlmodel>=0.0.24",
     "uvicorn>=0.34.2",
     "flask-wtf>=1.2.2",
+    "weasyprint>=65.1",
 ]

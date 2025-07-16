@@ -1,187 +1,132 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <style>
-    @page {
-      margin: 1.5cm;
-    }
-    
-    body {
-      font-family: 'Helvetica', 'Arial', sans-serif;
-      font-size: 13px;
-      margin: 0;
-      padding: 0;
-      color: #333333;
-      line-height: 1.4;
-    }
-    
-    .header {
-      padding-bottom: 20px;
-      border-bottom: 1px solid #e1e1e1;
-      margin-bottom: 25px;
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-    }
-    
-    .logo {
-      max-width: 200px;
-      height: auto;
-    }
-    
-    .company-info {
-      text-align: right;
-      font-size: 11px;
-      color: #777;
-    }
-    
-    .quote-title {
-      margin-top: 30px;
-      margin-bottom: 5px;
-      color: #0D6EFD;
-      font-size: 24px;
-      font-weight: bold;
-    }
-    
-    .quote-details {
-      margin-bottom: 25px;
-      font-size: 14px;
-      color: #555;
-    }
-    
-    .quote-ref {
-      font-weight: bold;
-      color: #333;
-    }
-    
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 25px 0;
-    }
-    
-    th {
-      background-color: #0D6EFD;
-      color: white;
-      font-weight: normal;
-      padding: 12px 8px;
-      text-align: left;
-      font-size: 13px;
-    }
-    
-    td {
-      padding: 10px 8px;
-      text-align: left;
-      border-bottom: 1px solid #e1e1e1;
-    }
-    
-    tr:nth-child(even) {
-      background-color: #f7f9fc;
-    }
-    
-    .total-section {
-      margin-top: 30px;
-      text-align: right;
-      padding: 15px;
-      background-color: #f7f9fc;
-      border-radius: 6px;
-    }
-    
-    .total-price {
-      font-size: 18px;
-      font-weight: bold;
-      color: #0D6EFD;
-    }
-    
-    .footer {
-      margin-top: 30px;
-      padding-top: 15px;
-      border-top: 1px solid #e1e1e1;
-      font-size: 11px;
-      color: #777;
-      text-align: center;
-    }
-    
-    .note {
-      font-style: italic;
-      margin-top: 20px;
-      font-size: 12px;
-      color: #666;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Quote - {{ tour.title }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.4;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .quote-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        .quote-details {
+            margin-bottom: 20px;
+        }
+        .quote-details table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .quote-details td {
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .quote-details td:first-child {
+            font-weight: bold;
+            width: 30%;
+        }
+        .breakdown-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .breakdown-table th,
+        .breakdown-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .breakdown-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .total-row {
+            font-weight: bold;
+            background-color: #f9f9f9;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 9pt;
+            color: #666;
+        }
+    </style>
 </head>
 <body>
-  <div class="header">
-    {% if include_logo %}
-    <div>
-      <img class="logo" src="/app/static/images/logo.svg" alt="Travel Quotes Logo">
+    <div class="quote-header">
+        <h1>Travel Quote</h1>
+        <h2>{{ tour.title }}</h2>
+        <p>Generated on {{ now.strftime('%B %d, %Y') }}</p>
+    </div>
+
+    <div class="quote-details">
+        <table>
+            <tr>
+                <td>Tour:</td>
+                <td>{{ tour.title }}</td>
+            </tr>
+            <tr>
+                <td>Passengers:</td>
+                <td>{{ tour.pax_count }}</td>
+            </tr>
+            <tr>
+                <td>Margin:</td>
+                <td>{{ pct }}%</td>
+            </tr>
+            <tr>
+                <td>Price per person:</td>
+                <td>€{{ "%.2f"|format(sell) }}</td>
+            </tr>
+            <tr>
+                <td>Total price:</td>
+                <td>€{{ "%.2f"|format(sell * tour.pax_count) }}</td>
+            </tr>
+        </table>
+    </div>
+
+    {% if rows %}
+    <div class="breakdown-section">
+        <h3>Cost Breakdown</h3>
+        <table class="breakdown-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Basis</th>
+                    <th>Net Cost (€)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.basis }}</td>
+                    <td>{{ "%.2f"|format(row.net) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
     {% endif %}
-    <div class="company-info">
-      <p>Travel Quotes Ltd.<br>
-      123 Booking Street<br>
-      Tourism City, TC 12345<br>
-      +1 (234) 567-8901<br>
-      info@travelquotes.example</p>
-    </div>
-  </div>
 
-  <h1 class="quote-title">{{ tour.title }}</h1>
-  <div class="quote-details">
-    <p><span class="quote-ref">Quote ID:</span> TQ-{{ tour.id }}-{{ '%04d' % tour.pax_count }}</p>
-    <p><span class="quote-ref">Date:</span> {{ now.strftime('%B %d, %Y') }}</p>
-    <p><span class="quote-ref">Number of Passengers:</span> {{ tour.pax_count }}</p>
-    <p><span class="quote-ref">Quote Validity:</span> 30 days from issue</p>
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th style="width: 60%;">Service Description</th>
-        <th style="width: 20%;">Basis</th>
-        <th style="width: 20%;">Net Price (€)</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for row in rows %}
-      <tr>
-        <td>{{ row.name }}</td>
-        <td>{% if row.basis == "per_person" %}Per Person{% else %}Per Group{% endif %}</td>
-        <td>{{ "%.2f"|format(row.net) }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-
-  <div class="total-section">
-    {% if has_fees %}
-    <p style="border-top: 1px dashed #ccc; padding-top: 10px; margin-top: 10px;">
-      <strong>Misc. services:</strong> €{{ "%.2f"|format(fee_pp_total) }} per person {% if tour.pax_count > 1 %}(split across {{ tour.pax_count }} pax){% endif %}
-    </p>
-    {% endif %}
-    <p>Margin: {{ pct }}%</p>
-    <p class="total-price">Sell price per person: € {{ "%.2f"|format(sell) }}</p>
-  </div>
-
-  <div class="note">
-    <p>This quote includes all transportation, {% if not has_client_hotel %}accommodations, {% endif %}and activities as listed above. Prices are subject to change based on availability at the time of booking. A 25% deposit is required to confirm the reservation.</p>
-    
     {% if has_client_hotel %}
-    <p><strong>Special Note:</strong> This quote assumes that clients will book their own accommodation in 
-      {% if client_hotel_cities|length == 1 %}
-        {{ client_hotel_cities[0] }}.
-      {% else %}
-        {% for city in client_hotel_cities[:-1] %}{{ city }}, {% endfor %}and {{ client_hotel_cities[-1] }}.
-      {% endif %}
-      These costs are NOT included in the quote.
-    </p>
+    <div class="client-hotel-notice">
+        <h3>Hotel Booking Notice</h3>
+        <p><strong>Note:</strong> Client will book their own accommodation in: {{ client_hotel_cities|join(', ') }}</p>
+    </div>
     {% endif %}
-  </div>
 
-  <div class="footer">
-    <p>Thank you for choosing Travel Quotes for your journey. We look forward to creating unforgettable experiences for you!</p>
-  </div>
+    <div class="footer">
+        <p>This quote is valid for 30 days from the date of issue.</p>
+        <p>Travel Quote System - Professional Tour Pricing</p>
+    </div>
 </body>
 </html>

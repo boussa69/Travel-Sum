@@ -419,8 +419,11 @@ def get_planner(tour_id: int, session: Session = Depends(get_session),
 
 from fastapi.responses import FileResponse
 from jinja2 import Environment, FileSystemLoader
-import pdfkit, uuid, os, tempfile, pathlib
+import uuid, os, tempfile, pathlib
 from datetime import datetime
+from weasyprint import HTML, CSS
+from weasyprint.text.fonts import FontConfiguration
+import io
 
 templates = Environment(loader=FileSystemLoader("app/templates"))
 
@@ -731,21 +734,51 @@ def export_pdf(tour_id: int, include_logo: bool = True, include_breakdown: bool 
         client_hotel_cities=client_hotel_cities
     )
 
-    # Create PDF options with proper styling and support for SVG images
-    options = {
-        'page-size': 'A4',
-        'margin-top': '0.75in',
-        'margin-right': '0.75in',
-        'margin-bottom': '0.75in',
-        'margin-left': '0.75in',
-        'encoding': 'UTF-8',
-        'enable-local-file-access': True
-    }
+    # Create PDF using WeasyPrint with proper styling
+    # Add basic CSS for PDF layout
+    pdf_css = CSS(string="""
+        @page {
+            size: A4;
+            margin: 0.75in;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.4;
+        }
+        .quote-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .quote-details {
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f5f5;
+        }
+        .total-row {
+            font-weight: bold;
+            background-color: #f9f9f9;
+        }
+    """)
 
     # write temp PDF
     tmp_dir = tempfile.gettempdir()
     file_path = pathlib.Path(tmp_dir) / f"{uuid.uuid4()}.pdf"
-    pdfkit.from_string(html, str(file_path), options=options)
+    
+    # Create PDF from HTML string
+    html_doc = HTML(string=html)
+    html_doc.write_pdf(str(file_path), stylesheets=[pdf_css])
 
     # Generate a meaningful filename for the PDF
     filename = f"{tour.title.replace(' ', '_')}_Quote_{current_date.strftime('%Y-%m-%d')}.pdf"

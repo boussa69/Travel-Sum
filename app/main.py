@@ -153,6 +153,11 @@ def login(data: OAuth2PasswordRequestForm = Depends(),
         raise HTTPException(status_code=401, detail="Bad credentials")
     return {"access_token": create_token(user.id), "token_type": "bearer"}
 
+@app.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request):
+    """Login page"""
+    return templates.TemplateResponse("login.html", {"request": request})
+
 # Include tour/quote routes
 from .routers import quote
 app.include_router(quote.router, prefix="/api")
