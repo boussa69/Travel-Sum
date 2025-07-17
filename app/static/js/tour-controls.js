@@ -52,7 +52,7 @@ function setupCityControls() {
         }
         
         // Make API call to add the city
-        fetch(`/api/tours/${tourId}/city-stay`, {
+        fetch(`/api/tours/${tourId}/cities`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
