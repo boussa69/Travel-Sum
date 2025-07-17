@@ -1651,8 +1651,17 @@
                         }, 100); // Close the setTimeout function
                         
                     } else if (selectedType === 'meal') {
-                        // Meal segment - add delay to ensure DOM is ready
+                        // Meal segment - add delay to ensure DOM is ready and form is visible
                         setTimeout(() => {
+                            // First check if the meal form is visible
+                            const mealForm = document.getElementById('mealForm');
+                            console.log('Meal form visibility:', mealForm ? mealForm.style.display : 'Form not found');
+                            
+                            // Debug: log all available elements with meal in ID
+                            const allMealElements = document.querySelectorAll('[id*="meal"]');
+                            console.log('All elements with meal in ID:', allMealElements);
+                            allMealElements.forEach(el => console.log('Found element:', el.id, el.tagName, el.type, 'visible:', el.offsetParent !== null));
+                            
                             const dayElement = document.getElementById('mealDay');
                             const mealTypeElement = document.getElementById('mealType');
                             const venueElement = document.getElementById('mealVenue');
@@ -1746,7 +1755,7 @@
                                       '\nDay Offset: ' + dayOffset +
                                       '\nPrice: ' + price);
                             });
-                        }, 100); // Close the setTimeout function
+                        }, 300); // Close the setTimeout function
                         
                     } else if (selectedType === 'accommodation') {
                         // Accommodation segment
