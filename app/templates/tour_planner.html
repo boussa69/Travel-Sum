@@ -1542,7 +1542,7 @@
                         setTimeout(() => {
                             // Try both getElementById and querySelector
                             const dayElement = document.getElementById('entranceDay') || document.querySelector('#entranceDay');
-                            const nameElement = document.getElementById('entranceName') || document.querySelector('#entranceName');
+                            const nameElement = document.getElementById('entranceSelect') || document.querySelector('#entranceSelect');
                             const durationElement = document.getElementById('entranceDuration') || document.querySelector('#entranceDuration');
                             const priceElement = document.getElementById('entrancePrice') || document.querySelector('#entrancePrice');
                             
@@ -1561,7 +1561,7 @@
                             // Log element details
                             console.log('Element details:');
                             console.log('- entranceDay:', dayElement ? dayElement.value : 'NOT FOUND');
-                            console.log('- entranceName:', nameElement ? nameElement.value : 'NOT FOUND');
+                            console.log('- entranceSelect:', nameElement ? nameElement.value : 'NOT FOUND');
                             console.log('- entranceDuration:', durationElement ? durationElement.value : 'NOT FOUND');
                             console.log('- entrancePrice:', priceElement ? priceElement.value : 'NOT FOUND');
                             
@@ -1578,7 +1578,9 @@
                             }
                         
                         const dayOffset = parseInt(dayElement.value);
-                        const entranceName = nameElement.value;
+                        // Get the selected attraction name from the dropdown
+                        const selectedOption = nameElement.options[nameElement.selectedIndex];
+                        const entranceName = selectedOption ? selectedOption.textContent : '';
                         const duration = parseInt(durationElement.value) * 60; // Convert to minutes
                         const price = parseFloat(priceElement.value);
                         
