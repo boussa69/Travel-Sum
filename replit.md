@@ -103,6 +103,7 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - July 16, 2025: Major architectural change: converted guide services from tour-level fees to day-specific segments that appear within individual days like other segments
 - July 16, 2025: Removed duplicate guide services interface - cleaned up old section and moved guide service creation into segments modal for consistency
 - July 16, 2025: Added segment deletion functionality with hover-triggered "×" buttons and proper API endpoints
+- July 17, 2025: Fixed entrance fees form submission - resolved dynamic element replacement issue where entranceName input was being replaced with entranceSelect dropdown
 
 ## User Preferences
 
