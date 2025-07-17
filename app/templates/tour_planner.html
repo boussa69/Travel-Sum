@@ -1651,68 +1651,33 @@
                         }, 100); // Close the setTimeout function
                         
                     } else if (selectedType === 'meal') {
-                        // Meal segment - add delay to ensure DOM is ready and form is visible
-                        setTimeout(() => {
-                            // First ensure the modal is fully visible
-                            const modal = document.getElementById('addSegmentModal');
-                            const mealForm = document.getElementById('mealForm');
+                        // Meal segment - wait for Bootstrap modal to be fully shown
+                        const modal = document.getElementById('addSegmentModal');
+                        const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                        
+                        // Wait for modal to be completely shown
+                        modal.addEventListener('shown.bs.modal', function handleMealForm() {
+                            console.log('Modal fully shown, accessing meal form elements...');
                             
-                            console.log('Modal and form visibility:', {
-                                modal: modal ? modal.style.display : 'Modal not found',
-                                mealForm: mealForm ? mealForm.style.display : 'Form not found'
-                            });
+                            // Remove the event listener to prevent multiple calls
+                            modal.removeEventListener('shown.bs.modal', handleMealForm);
                             
-                            // Force the form to be visible if it exists
-                            if (mealForm) {
-                                mealForm.style.display = 'block';
-                            }
-                            
-                            // Wait a bit more for the form to be rendered
+                            // Wait a bit more to ensure form is rendered
                             setTimeout(() => {
-                                // Try multiple ways to find the elements
-                                let dayElement = document.getElementById('mealDay') || 
-                                               document.querySelector('#mealDay') || 
-                                               document.querySelector('#mealForm select[id="mealDay"]');
+                                // Get the meal form elements directly
+                                const dayElement = modal.querySelector('#mealDay');
+                                const mealTypeElement = modal.querySelector('#mealType');
+                                const venueElement = modal.querySelector('#mealVenue');
+                                const priceElement = modal.querySelector('#mealPrice');
                                 
-                                let mealTypeElement = document.getElementById('mealType') || 
-                                                    document.querySelector('#mealType') || 
-                                                    document.querySelector('#mealForm select[id="mealType"]');
-                                
-                                let venueElement = document.getElementById('mealVenue') || 
-                                                 document.querySelector('#mealVenue') || 
-                                                 document.querySelector('#mealForm input[id="mealVenue"]');
-                                
-                                let priceElement = document.getElementById('mealPrice') || 
-                                                 document.querySelector('#mealPrice') || 
-                                                 document.querySelector('#mealForm input[id="mealPrice"]');
-                                
-                                // Debug: check if elements exist and are accessible
-                                console.log('Meal form elements after forced visibility:', {
+                                console.log('Meal form elements found:', {
                                     dayElement: dayElement,
                                     mealTypeElement: mealTypeElement,
                                     venueElement: venueElement,
                                     priceElement: priceElement
                                 });
                                 
-                                // Try to find the elements within the modal specifically
-                                if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
-                                    console.log('Elements not found, searching within modal...');
-                                    const modal = document.getElementById('addSegmentModal');
-                                    if (modal) {
-                                        dayElement = modal.querySelector('#mealDay');
-                                        mealTypeElement = modal.querySelector('#mealType');
-                                        venueElement = modal.querySelector('#mealVenue');
-                                        priceElement = modal.querySelector('#mealPrice');
-                                        
-                                        console.log('Elements found in modal:', {
-                                            dayElement: dayElement,
-                                            mealTypeElement: mealTypeElement,
-                                            venueElement: venueElement,
-                                            priceElement: priceElement
-                                        });
-                                    }
-                                }
-                                
+                                // Check if all elements exist
                                 if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
                                     console.error('Missing meal form elements:', {
                                         dayElement: !!dayElement,
@@ -1720,6 +1685,12 @@
                                         venueElement: !!venueElement,
                                         priceElement: !!priceElement
                                     });
+                                    
+                                    // Try to find all elements in the modal for debugging
+                                    const allInputs = modal.querySelectorAll('input, select');
+                                    console.log('All form elements in modal:', allInputs);
+                                    allInputs.forEach(el => console.log('Found:', el.id, el.tagName, el.type));
+                                    
                                     alert('Meal form elements are missing. Please try refreshing the page.');
                                     return;
                                 }
@@ -1793,8 +1764,13 @@
                                           '\nDay Offset: ' + dayOffset +
                                           '\nPrice: ' + price);
                                 });
-                            }, 100); // Close the inner setTimeout function
-                        }, 300); // Close the outer setTimeout function
+                            }, 200); // Close the setTimeout function
+                        });
+                        
+                        // If the modal is already shown, trigger the event manually
+                        if (modal.classList.contains('show')) {
+                            modal.dispatchEvent(new Event('shown.bs.modal'));
+                        }
                         
                     } else if (selectedType === 'accommodation') {
                         // Accommodation segment
