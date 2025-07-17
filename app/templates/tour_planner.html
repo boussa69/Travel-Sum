@@ -1653,109 +1653,117 @@
                     } else if (selectedType === 'meal') {
                         // Meal segment - add delay to ensure DOM is ready and form is visible
                         setTimeout(() => {
-                            // First check if the meal form is visible
+                            // First ensure the modal is fully visible
+                            const modal = document.getElementById('addSegmentModal');
                             const mealForm = document.getElementById('mealForm');
-                            console.log('Meal form visibility:', mealForm ? mealForm.style.display : 'Form not found');
                             
-                            // Debug: log all available elements with meal in ID
-                            const allMealElements = document.querySelectorAll('[id*="meal"]');
-                            console.log('All elements with meal in ID:', allMealElements);
-                            allMealElements.forEach(el => console.log('Found element:', el.id, el.tagName, el.type, 'visible:', el.offsetParent !== null));
-                            
-                            const dayElement = document.getElementById('mealDay');
-                            const mealTypeElement = document.getElementById('mealType');
-                            const venueElement = document.getElementById('mealVenue');
-                            const priceElement = document.getElementById('mealPrice');
-                            
-                            // Debug: check if elements exist
-                            console.log('Meal form elements:', {
-                                dayElement: dayElement,
-                                mealTypeElement: mealTypeElement,
-                                venueElement: venueElement,
-                                priceElement: priceElement
+                            console.log('Modal and form visibility:', {
+                                modal: modal ? modal.style.display : 'Modal not found',
+                                mealForm: mealForm ? mealForm.style.display : 'Form not found'
                             });
                             
-                            if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
-                                console.error('Missing meal form elements:', {
-                                    dayElement: !!dayElement,
-                                    mealTypeElement: !!mealTypeElement,
-                                    venueElement: !!venueElement,
-                                    priceElement: !!priceElement
+                            // Force the form to be visible if it exists
+                            if (mealForm) {
+                                mealForm.style.display = 'block';
+                            }
+                            
+                            // Wait a bit more for the form to be rendered
+                            setTimeout(() => {
+                                const dayElement = document.getElementById('mealDay');
+                                const mealTypeElement = document.getElementById('mealType');
+                                const venueElement = document.getElementById('mealVenue');
+                                const priceElement = document.getElementById('mealPrice');
+                                
+                                // Debug: check if elements exist and are accessible
+                                console.log('Meal form elements after forced visibility:', {
+                                    dayElement: dayElement,
+                                    mealTypeElement: mealTypeElement,
+                                    venueElement: venueElement,
+                                    priceElement: priceElement
                                 });
-                                alert('Meal form elements are missing. Please try refreshing the page.');
-                                return;
-                            }
+                                
+                                if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
+                                    console.error('Missing meal form elements:', {
+                                        dayElement: !!dayElement,
+                                        mealTypeElement: !!mealTypeElement,
+                                        venueElement: !!venueElement,
+                                        priceElement: !!priceElement
+                                    });
+                                    alert('Meal form elements are missing. Please try refreshing the page.');
+                                    return;
+                                }
                             
-                            const dayOffset = parseInt(dayElement.value);
-                            const mealType = mealTypeElement.value;
-                            const venue = venueElement.value;
-                            const price = parseFloat(priceElement.value);
-                        
-                            // Validate
-                            if (!venue || venue.trim() === '') {
-                                alert('Please enter a venue name');
-                                return;
-                            }
+                                const dayOffset = parseInt(dayElement.value);
+                                const mealType = mealTypeElement.value;
+                                const venue = venueElement.value;
+                                const price = parseFloat(priceElement.value);
                             
-                            if (stayId <= 0) {
-                                alert('No city stays added yet. Please add a city first.');
-                                return;
-                            }
-                            
-                            console.log('Submitting meal segment with:', {
-                                stay_id: stayId,
-                                meal_type: mealType,
-                                venue: venue,
-                                date_offset: dayOffset,
-                                price_pp: price
-                            });
-                            
-                            // Create API request to add meal segment
-                            fetch('/api/tours/segment/meal', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify({
+                                // Validate
+                                if (!venue || venue.trim() === '') {
+                                    alert('Please enter a venue name');
+                                    return;
+                                }
+                                
+                                if (stayId <= 0) {
+                                    alert('No city stays added yet. Please add a city first.');
+                                    return;
+                                }
+                                
+                                console.log('Submitting meal segment with:', {
                                     stay_id: stayId,
                                     meal_type: mealType,
                                     venue: venue,
                                     date_offset: dayOffset,
                                     price_pp: price
+                                });
+                                
+                                // Create API request to add meal segment
+                                fetch('/api/tours/segment/meal', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        stay_id: stayId,
+                                        meal_type: mealType,
+                                        venue: venue,
+                                        date_offset: dayOffset,
+                                        price_pp: price
+                                    })
                                 })
-                            })
-                            .then(response => {
-                                if (!response.ok) {
-                                    // First try to get error details from the response
-                                    return response.text().then(text => {
-                                        try {
-                                            // Try to parse as JSON
-                                            const errorData = JSON.parse(text);
-                                            throw new Error(`Failed to add meal segment: ${errorData.detail || JSON.stringify(errorData)}`);
-                                        } catch (e) {
-                                            // If parsing fails, use the text directly
-                                            throw new Error(`Failed to add meal segment: ${text || response.statusText}`);
-                                        }
-                                    });
-                                }
-                                return response.json();
-                            })
-                            .then(data => {
-                                console.log('Added meal segment:', data);
-                                // Reload the page to show the new segment
-                                window.location.reload();
-                            })
-                            .catch(error => {
-                                console.error('Error adding meal segment:', error);
-                                alert('Error adding meal segment: ' + error.message + 
-                                      '\nUsing URL: /api/tours/segment/meal' +
-                                      '\nStay ID: ' + stayId +
-                                      '\nMeal Type: ' + mealType +
-                                      '\nVenue: ' + venue +
-                                      '\nDay Offset: ' + dayOffset +
-                                      '\nPrice: ' + price);
-                            });
-                        }, 300); // Close the setTimeout function
+                                .then(response => {
+                                    if (!response.ok) {
+                                        // First try to get error details from the response
+                                        return response.text().then(text => {
+                                            try {
+                                                // Try to parse as JSON
+                                                const errorData = JSON.parse(text);
+                                                throw new Error(`Failed to add meal segment: ${errorData.detail || JSON.stringify(errorData)}`);
+                                            } catch (e) {
+                                                // If parsing fails, use the text directly
+                                                throw new Error(`Failed to add meal segment: ${text || response.statusText}`);
+                                            }
+                                        });
+                                    }
+                                    return response.json();
+                                })
+                                .then(data => {
+                                    console.log('Added meal segment:', data);
+                                    // Reload the page to show the new segment
+                                    window.location.reload();
+                                })
+                                .catch(error => {
+                                    console.error('Error adding meal segment:', error);
+                                    alert('Error adding meal segment: ' + error.message + 
+                                          '\nUsing URL: /api/tours/segment/meal' +
+                                          '\nStay ID: ' + stayId +
+                                          '\nMeal Type: ' + mealType +
+                                          '\nVenue: ' + venue +
+                                          '\nDay Offset: ' + dayOffset +
+                                          '\nPrice: ' + price);
+                                });
+                            }, 100); // Close the inner setTimeout function
+                        }, 300); // Close the outer setTimeout function
                         
                     } else if (selectedType === 'accommodation') {
                         // Accommodation segment
