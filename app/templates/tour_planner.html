@@ -1669,10 +1669,22 @@
                             
                             // Wait a bit more for the form to be rendered
                             setTimeout(() => {
-                                const dayElement = document.getElementById('mealDay');
-                                const mealTypeElement = document.getElementById('mealType');
-                                const venueElement = document.getElementById('mealVenue');
-                                const priceElement = document.getElementById('mealPrice');
+                                // Try multiple ways to find the elements
+                                let dayElement = document.getElementById('mealDay') || 
+                                               document.querySelector('#mealDay') || 
+                                               document.querySelector('#mealForm select[id="mealDay"]');
+                                
+                                let mealTypeElement = document.getElementById('mealType') || 
+                                                    document.querySelector('#mealType') || 
+                                                    document.querySelector('#mealForm select[id="mealType"]');
+                                
+                                let venueElement = document.getElementById('mealVenue') || 
+                                                 document.querySelector('#mealVenue') || 
+                                                 document.querySelector('#mealForm input[id="mealVenue"]');
+                                
+                                let priceElement = document.getElementById('mealPrice') || 
+                                                 document.querySelector('#mealPrice') || 
+                                                 document.querySelector('#mealForm input[id="mealPrice"]');
                                 
                                 // Debug: check if elements exist and are accessible
                                 console.log('Meal form elements after forced visibility:', {
@@ -1681,6 +1693,25 @@
                                     venueElement: venueElement,
                                     priceElement: priceElement
                                 });
+                                
+                                // Try to find the elements within the modal specifically
+                                if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
+                                    console.log('Elements not found, searching within modal...');
+                                    const modal = document.getElementById('addSegmentModal');
+                                    if (modal) {
+                                        dayElement = modal.querySelector('#mealDay');
+                                        mealTypeElement = modal.querySelector('#mealType');
+                                        venueElement = modal.querySelector('#mealVenue');
+                                        priceElement = modal.querySelector('#mealPrice');
+                                        
+                                        console.log('Elements found in modal:', {
+                                            dayElement: dayElement,
+                                            mealTypeElement: mealTypeElement,
+                                            venueElement: venueElement,
+                                            priceElement: priceElement
+                                        });
+                                    }
+                                }
                                 
                                 if (!dayElement || !mealTypeElement || !venueElement || !priceElement) {
                                     console.error('Missing meal form elements:', {
