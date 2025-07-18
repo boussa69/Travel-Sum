@@ -45,6 +45,9 @@ function generateCalendar(year, month) {
     const calendar = document.getElementById('calendar-body');
     if (!calendar) return;
     
+    // Update calendar header with current month/year
+    updateCalendarHeader(year, month);
+    
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
     const startDate = new Date(firstDay);
@@ -65,8 +68,8 @@ function generateCalendar(year, month) {
             if (!isCurrentMonth) cellClass += ' text-muted';
             if (isToday) cellClass += ' bg-primary text-white';
             
-            html += `<td class="${cellClass}" data-date="${currentDate.toISOString().split('T')[0]}">`;
-            html += `<div class="calendar-date">${currentDate.getDate()}</div>`;
+            html += `<td class="${cellClass}" data-date="${currentDate.toISOString().split('T')[0]}" style="vertical-align: top; padding: 8px;">`;
+            html += `<div class="calendar-date mb-1" style="font-weight: 500;">${currentDate.getDate()}</div>`;
             html += `<div class="calendar-bookings" id="bookings-${currentDate.toISOString().split('T')[0]}"></div>`;
             html += '</td>';
             
@@ -80,6 +83,52 @@ function generateCalendar(year, month) {
     
     // Load bookings for the visible month
     loadCalendarBookings(year, month);
+}
+
+function updateCalendarHeader(year, month) {
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    // Add navigation to calendar if it doesn't exist
+    let calendarContainer = document.getElementById('calendar-container');
+    if (calendarContainer) {
+        const existingNav = calendarContainer.querySelector('.calendar-nav');
+        if (!existingNav) {
+            const navHtml = `
+                <div class="calendar-nav d-flex justify-content-between align-items-center mb-3">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="navigateMonth(-1)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"/>
+                        </svg>
+                    </button>
+                    <h5 class="mb-0" id="calendar-month-year">${monthNames[month]} ${year}</h5>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="navigateMonth(1)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18l6-6-6-6"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            calendarContainer.insertAdjacentHTML('afterbegin', navHtml);
+        } else {
+            document.getElementById('calendar-month-year').textContent = `${monthNames[month]} ${year}`;
+        }
+    }
+}
+
+let currentCalendarMonth = new Date().getMonth();
+let currentCalendarYear = new Date().getFullYear();
+
+function navigateMonth(direction) {
+    currentCalendarMonth += direction;
+    if (currentCalendarMonth < 0) {
+        currentCalendarMonth = 11;
+        currentCalendarYear--;
+    } else if (currentCalendarMonth > 11) {
+        currentCalendarMonth = 0;
+        currentCalendarYear++;
+    }
+    generateCalendar(currentCalendarYear, currentCalendarMonth);
 }
 
 async function loadCalendarBookings(year, month) {
@@ -143,24 +192,38 @@ function switchView(view) {
 }
 
 function showMonthView() {
-    const today = new Date();
-    generateCalendar(today.getFullYear(), today.getMonth());
+    if (!currentCalendarYear) currentCalendarYear = new Date().getFullYear();
+    if (!currentCalendarMonth) currentCalendarMonth = new Date().getMonth();
+    generateCalendar(currentCalendarYear, currentCalendarMonth);
 }
 
 function showWeekView() {
     const container = document.getElementById('calendar-container');
     const today = new Date();
-    const startOfWeek = new Date(today);
-    startOfWeek.setDate(today.getDate() - today.getDay());
+    const startOfWeek = currentWeekStart || new Date(today);
+    if (!currentWeekStart) {
+        startOfWeek.setDate(today.getDate() - today.getDay());
+        currentWeekStart = new Date(startOfWeek);
+    }
     
     let html = `
         <div class="week-view">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(-1)">← Previous Week</button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(-1)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 18l-6-6 6-6"/>
+                    </svg>
+                    Previous Week
+                </button>
                 <h5 class="mb-0">Week of ${startOfWeek.toLocaleDateString()}</h5>
-                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(1)">Next Week →</button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(1)">
+                    Next Week
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18l6-6-6-6"/>
+                    </svg>
+                </button>
             </div>
-            <div class="row">
+            <div class="row g-2">
     `;
     
     for (let i = 0; i < 7; i++) {
@@ -170,9 +233,10 @@ function showWeekView() {
         
         html += `
             <div class="col">
-                <div class="card ${isToday ? 'border-primary' : ''}">
-                    <div class="card-header ${isToday ? 'bg-primary text-white' : ''}">
-                        <h6 class="mb-0">${date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</h6>
+                <div class="card h-100 ${isToday ? 'border-primary' : ''}">
+                    <div class="card-header text-center ${isToday ? 'bg-primary text-white' : ''}">
+                        <h6 class="mb-0">${date.toLocaleDateString('en-US', { weekday: 'short' })}</h6>
+                        <small class="text-muted ${isToday ? 'text-white-50' : ''}">${date.getDate()}</small>
                     </div>
                     <div class="card-body p-2" style="min-height: 200px;">
                         <div id="bookings-${date.toISOString().split('T')[0]}" class="day-bookings"></div>
@@ -193,19 +257,29 @@ function showWeekView() {
 
 function showDayView() {
     const container = document.getElementById('calendar-container');
-    const today = new Date();
+    const displayDate = currentDay || new Date();
     
     let html = `
         <div class="day-view">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(-1)">← Previous Day</button>
-                <h5 class="mb-0">${today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h5>
-                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(1)">Next Day →</button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(-1)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 18l-6-6 6-6"/>
+                    </svg>
+                    Previous Day
+                </button>
+                <h5 class="mb-0">${displayDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(1)">
+                    Next Day
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18l6-6-6-6"/>
+                    </svg>
+                </button>
             </div>
             <div class="row">
                 <div class="col-12">
                     <div class="card">
-                        <div class="card-body">
+                        <div class="card-body p-0">
                             <div class="time-slots">
     `;
     
@@ -213,10 +287,10 @@ function showDayView() {
     for (let hour = 8; hour < 18; hour++) {
         const timeSlot = `${hour.toString().padStart(2, '0')}:00`;
         html += `
-            <div class="time-slot border-bottom py-2">
-                <div class="row">
+            <div class="time-slot border-bottom py-3 px-3">
+                <div class="row align-items-center">
                     <div class="col-2">
-                        <strong>${timeSlot}</strong>
+                        <strong class="text-muted">${timeSlot}</strong>
                     </div>
                     <div class="col-10">
                         <div id="slot-${hour}" class="slot-bookings"></div>
@@ -236,7 +310,7 @@ function showDayView() {
     `;
     
     container.innerHTML = html;
-    loadDayBookings(today);
+    loadDayBookings(displayDate);
 }
 
 let currentWeekStart = new Date();
@@ -248,6 +322,7 @@ function navigateWeek(direction) {
 }
 
 function navigateDay(direction) {
+    if (!currentDay) currentDay = new Date();
     currentDay.setDate(currentDay.getDate() + direction);
     showDayView();
 }
@@ -287,21 +362,30 @@ async function loadDayBookings(date) {
         
         const bookings = await response.json();
         
+        // Clear existing bookings
+        for (let hour = 8; hour < 18; hour++) {
+            const slotElement = document.getElementById(`slot-${hour}`);
+            if (slotElement) {
+                slotElement.innerHTML = '';
+            }
+        }
+        
         bookings.forEach(booking => {
             const startHour = parseInt(booking.start_time.split(':')[0]);
             const endHour = parseInt(booking.end_time.split(':')[0]);
             
-            for (let hour = startHour; hour <= endHour; hour++) {
-                const slotElement = document.getElementById(`slot-${hour}`);
-                if (slotElement) {
-                    const bookingElement = document.createElement('div');
-                    bookingElement.className = `booking-block p-2 mb-1 rounded ${booking.resource_type.toLowerCase()}`;
-                    bookingElement.innerHTML = `
-                        <strong>${booking.resource_name}</strong><br>
-                        <small>${booking.start_time} - ${booking.end_time}</small>
-                    `;
-                    slotElement.appendChild(bookingElement);
-                }
+            // Place booking in the start hour slot
+            const slotElement = document.getElementById(`slot-${startHour}`);
+            if (slotElement) {
+                const bookingElement = document.createElement('div');
+                bookingElement.className = `booking-block p-2 mb-1 rounded ${booking.resource_type.toLowerCase()}`;
+                bookingElement.innerHTML = `
+                    <strong>${booking.resource_name}</strong><br>
+                    <small>${booking.start_time} - ${booking.end_time}</small>
+                    ${booking.priority > 2 ? '<span class="badge bg-danger ms-1">High</span>' : ''}
+                    ${booking.flexible ? '<span class="badge bg-info ms-1">Flexible</span>' : ''}
+                `;
+                slotElement.appendChild(bookingElement);
             }
         });
     } catch (error) {
