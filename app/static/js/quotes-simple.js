@@ -78,6 +78,7 @@ function showToast(title, message, type = 'primary') {
 function showLoading() {
     const overlay = document.getElementById('loadingOverlay');
     if (overlay) {
+        overlay.classList.remove('d-none');
         overlay.style.display = 'flex';
     }
 }
@@ -86,6 +87,7 @@ function showLoading() {
 function hideLoading() {
     const overlay = document.getElementById('loadingOverlay');
     if (overlay) {
+        overlay.classList.add('d-none');
         overlay.style.display = 'none';
     }
 }
