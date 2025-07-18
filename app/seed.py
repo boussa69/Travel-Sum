@@ -1,6 +1,6 @@
 # app/seed.py
 from .database import engine, Session
-from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser
+from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, PackageDeal, PackageItem, GroupDiscountTier, SeasonPeriod, SeasonalPriceAdjustment
 
 def run():
     with Session(engine) as s:
@@ -88,6 +88,123 @@ def run():
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=hiace.id,  net_cost=420),
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coaster.id, net_cost=520),
             SegmentVehiclePrice(template_id=asw_cai.id, vehicle_id=coach.id,  net_cost=750),
+        ])
+
+        # ── Package Deals & Group Discounts ──────────────────────────────────
+        # Create sample package deals
+        city_explorer = PackageDeal(
+            name="City Explorer Bundle",
+            description="Perfect for exploring multiple attractions in one city with transport included",
+            discount_percentage=0.15,  # 15% discount
+            min_items=3,
+            active=True
+        )
+        
+        luxury_package = PackageDeal(
+            name="Luxury Travel Package",
+            description="Premium accommodations and dining with exclusive attractions",
+            discount_percentage=0.20,  # 20% discount
+            min_items=2,
+            active=True
+        )
+        
+        family_package = PackageDeal(
+            name="Family Adventure Package",
+            description="Family-friendly activities and accommodations with group transport",
+            discount_percentage=0.12,  # 12% discount
+            min_items=4,
+            active=True
+        )
+        
+        s.add_all([city_explorer, luxury_package, family_package])
+        s.flush()  # Get package IDs
+        
+        # Add package items
+        s.add_all([
+            # City Explorer Bundle items
+            PackageItem(package_id=city_explorer.id, item_type="attraction", required=True),
+            PackageItem(package_id=city_explorer.id, item_type="transport", required=True),
+            PackageItem(package_id=city_explorer.id, item_type="meal", required=False),
+            
+            # Luxury Package items
+            PackageItem(package_id=luxury_package.id, item_type="accommodation", required=True),
+            PackageItem(package_id=luxury_package.id, item_type="meal", required=True),
+            
+            # Family Package items
+            PackageItem(package_id=family_package.id, item_type="attraction", required=True),
+            PackageItem(package_id=family_package.id, item_type="transport", required=True),
+            PackageItem(package_id=family_package.id, item_type="meal", required=False),
+            PackageItem(package_id=family_package.id, item_type="accommodation", required=False),
+        ])
+        
+        # Create group discount tiers
+        s.add_all([
+            GroupDiscountTier(
+                discount_name="Small Group Discount",
+                min_pax=5,
+                max_pax=9,
+                discount_percentage=0.05,  # 5% discount
+                applies_to="all"
+            ),
+            GroupDiscountTier(
+                discount_name="Medium Group Discount",
+                min_pax=10,
+                max_pax=19,
+                discount_percentage=0.10,  # 10% discount
+                applies_to="all"
+            ),
+            GroupDiscountTier(
+                discount_name="Large Group Discount",
+                min_pax=20,
+                max_pax=None,  # No upper limit
+                discount_percentage=0.15,  # 15% discount
+                applies_to="all"
+            ),
+            GroupDiscountTier(
+                discount_name="Transport Group Discount",
+                min_pax=8,
+                max_pax=None,
+                discount_percentage=0.08,  # 8% discount on transport only
+                applies_to="transport"
+            ),
+        ])
+        
+        # Create seasonal periods and adjustments
+        from datetime import date, timedelta
+        
+        # Summer season (higher prices)
+        summer_season = SeasonPeriod(
+            name="Summer 2025",
+            start_date=date(2025, 6, 1),
+            end_date=date(2025, 8, 31),
+            season_type="high",
+            description="Summer high season with increased demand"
+        )
+        
+        # Winter season (lower prices)  
+        winter_season = SeasonPeriod(
+            name="Winter 2025",
+            start_date=date(2025, 12, 1),
+            end_date=date(2026, 2, 28),
+            season_type="low",
+            description="Winter low season with reduced demand"
+        )
+        
+        s.add_all([summer_season, winter_season])
+        s.flush()  # Get season IDs
+        
+        # Add seasonal adjustments
+        s.add_all([
+            SeasonalPriceAdjustment(
+                season_id=summer_season.id,
+                adjustment_percentage=1.25,  # 25% increase
+                applies_to="all"
+            ),
+            SeasonalPriceAdjustment(
+                season_id=winter_season.id,
+                adjustment_percentage=0.85,  # 15% decrease
+                applies_to="all"
+            ),
         ])
 
         s.commit()
