@@ -1,6 +1,12 @@
 # app/seed.py
 from .database import engine, Session
-from .models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, PackageDeal, PackageItem, GroupDiscountTier, SeasonPeriod, SeasonalPriceAdjustment
+from .models import (
+    City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, 
+    PackageDeal, PackageItem, GroupDiscountTier, SeasonPeriod, SeasonalPriceAdjustment,
+    PartnerBusiness, PartnerService, CompetitivePricing, DynamicPricingRule, 
+    PricingHistory, SmartPackageSuggestion
+)
+from datetime import datetime
 
 def run():
     with Session(engine) as s:

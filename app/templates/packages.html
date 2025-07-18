@@ -138,6 +138,21 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link" id="competitive-tab" data-bs-toggle="tab" data-bs-target="#competitive" type="button" role="tab">
+                    <i class="bi bi-graph-up-arrow"></i> Competitive Pricing
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="partners-tab" data-bs-toggle="tab" data-bs-target="#partners" type="button" role="tab">
+                    <i class="bi bi-people"></i> Partner Services
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="smart-tab" data-bs-toggle="tab" data-bs-target="#smart" type="button" role="tab">
+                    <i class="bi bi-lightbulb"></i> Smart Suggestions
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link" id="discounts-tab" data-bs-toggle="tab" data-bs-target="#discounts" type="button" role="tab">
                     <i class="bi bi-percent"></i> Group Discounts
                 </button>
@@ -204,6 +219,135 @@
                         </div>
                     </div>
                     {% endif %}
+                </div>
+            </div>
+
+            <!-- Competitive Pricing Tab -->
+            <div class="tab-pane fade" id="competitive" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-graph-up-arrow"></i> Competitive Analysis
+                                </h5>
+                                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#competitivePricingModal">
+                                    <i class="bi bi-plus"></i> Add Competitor Data
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div id="competitivePricingTable">
+                                    <div class="text-center py-4">
+                                        <div class="spinner-border" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-lightbulb"></i> Pricing Recommendations
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="pricingRecommendations">
+                                    <div class="text-center py-4">
+                                        <div class="spinner-border spinner-border-sm" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Partner Services Tab -->
+            <div class="tab-pane fade" id="partners" role="tabpanel">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5>Partner Business Management</h5>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newPartnerModal">
+                                <i class="bi bi-plus-circle"></i> Add Partner
+                            </button>
+                        </div>
+                        <div id="partnersContainer">
+                            <div class="text-center py-4">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading partners...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart Suggestions Tab -->
+            <div class="tab-pane fade" id="smart" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-lightbulb"></i> AI-Powered Package Suggestions
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="smartSuggestions">
+                                    <div class="text-center py-4">
+                                        <div class="spinner-border" role="status">
+                                            <span class="visually-hidden">Analyzing tour patterns...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Advanced Package Calculator</h6>
+                            </div>
+                            <div class="card-body">
+                                <form id="advancedCalculatorForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Tour</label>
+                                        <select class="form-select" id="calculatorTourId" required>
+                                            <option value="">Choose a tour...</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="applyCompetitive">
+                                            <label class="form-check-label" for="applyCompetitive">
+                                                Apply Competitive Pricing
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="applyDynamic">
+                                            <label class="form-check-label" for="applyDynamic">
+                                                Apply Dynamic Rules
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-calculator"></i> Calculate
+                                    </button>
+                                </form>
+                                <div id="calculationResults" class="mt-3" style="display: none;">
+                                    <!-- Results will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -636,6 +780,541 @@
             `;
             
             resultsDiv.innerHTML = html;
+        }
+
+        // Enhanced Competitive Pricing Functions
+        async function loadCompetitivePricing() {
+            try {
+                const response = await fetch('/packages/api/competitive-pricing');
+                const data = await response.json();
+                displayCompetitivePricing(data.competitive_pricing);
+                loadPricingRecommendations();
+            } catch (error) {
+                console.error('Error loading competitive pricing:', error);
+            }
+        }
+
+        function displayCompetitivePricing(pricingData) {
+            const container = document.getElementById('competitivePricingTable');
+            
+            if (!pricingData || pricingData.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="bi bi-graph-up-arrow display-4 text-muted"></i>
+                        <h5 class="mt-3">No Competitive Data Yet</h5>
+                        <p class="text-muted">Add competitor pricing data to get smart recommendations.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#competitivePricingModal">
+                            Add Competitor Data
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Competitor</th>
+                                <th>Their Price</th>
+                                <th>Our Price</th>
+                                <th>Difference</th>
+                                <th>Position</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            pricingData.forEach(item => {
+                const priceDiff = item.our_price - item.competitor_price;
+                const diffPct = ((priceDiff / item.competitor_price) * 100).toFixed(1);
+                const diffClass = priceDiff > 0 ? 'text-danger' : 'text-success';
+                const diffIcon = priceDiff > 0 ? 'bi-arrow-up' : 'bi-arrow-down';
+
+                html += `
+                    <tr>
+                        <td><strong>${item.service_name}</strong><br><small class="text-muted">${item.service_type}</small></td>
+                        <td>${item.competitor_name}</td>
+                        <td>€${item.competitor_price}</td>
+                        <td>€${item.our_price}</td>
+                        <td class="${diffClass}">
+                            <i class="bi ${diffIcon}"></i> €${Math.abs(priceDiff).toFixed(2)} (${diffPct}%)
+                        </td>
+                        <td><span class="badge bg-${getPositionColor(item.market_position)}">${item.market_position}</span></td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function getPositionColor(position) {
+            switch(position) {
+                case 'premium': return 'warning';
+                case 'competitive': return 'success';
+                case 'budget': return 'info';
+                default: return 'secondary';
+            }
+        }
+
+        async function loadPricingRecommendations() {
+            try {
+                const response = await fetch('/packages/api/pricing-recommendations');
+                const data = await response.json();
+                displayPricingRecommendations(data.recommendations);
+            } catch (error) {
+                console.error('Error loading pricing recommendations:', error);
+            }
+        }
+
+        function displayPricingRecommendations(recommendations) {
+            const container = document.getElementById('pricingRecommendations');
+            
+            if (!recommendations || recommendations.length === 0) {
+                container.innerHTML = '<p class="text-muted">No recommendations available.</p>';
+                return;
+            }
+
+            let html = '';
+            recommendations.forEach(rec => {
+                const actionColor = rec.action === 'reduce' ? 'danger' : rec.action === 'increase' ? 'success' : 'secondary';
+                html += `
+                    <div class="mb-3 p-3 border rounded">
+                        <h6>${rec.service_name}</h6>
+                        <p class="small text-muted">${rec.recommendation}</p>
+                        <span class="badge bg-${actionColor}">${rec.action.toUpperCase()}</span>
+                        <div class="mt-2 small">
+                            Difference: ${rec.price_difference_pct}%
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Partner Management Functions
+        async function loadPartners() {
+            try {
+                const response = await fetch('/packages/api/partners');
+                const data = await response.json();
+                displayPartners(data.partners);
+            } catch (error) {
+                console.error('Error loading partners:', error);
+            }
+        }
+
+        function displayPartners(partners) {
+            const container = document.getElementById('partnersContainer');
+            
+            if (!partners || partners.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="bi bi-people display-4 text-muted"></i>
+                        <h5 class="mt-3">No Partners Yet</h5>
+                        <p class="text-muted">Add partner businesses to expand your service offerings.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newPartnerModal">
+                            Add First Partner
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="row g-3">';
+            partners.forEach(partner => {
+                html += `
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6>${partner.name}</h6>
+                                        <p class="text-muted small">${partner.business_type}</p>
+                                        <div class="small">
+                                            Commission: ${(partner.commission_rate * 100).toFixed(1)}%
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-${partner.active ? 'success' : 'secondary'}">
+                                        ${partner.active ? 'Active' : 'Inactive'}
+                                    </span>
+                                </div>
+                                <div class="mt-2">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="viewPartnerServices(${partner.id})">
+                                        Services
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            container.innerHTML = html;
+        }
+
+        // Smart Suggestions Functions
+        async function loadSmartSuggestions() {
+            try {
+                const response = await fetch('/packages/api/smart-suggestions');
+                const data = await response.json();
+                displaySmartSuggestions(data.suggestions);
+            } catch (error) {
+                console.error('Error loading smart suggestions:', error);
+            }
+        }
+
+        function displaySmartSuggestions(suggestions) {
+            const container = document.getElementById('smartSuggestions');
+            
+            if (!suggestions || suggestions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="bi bi-lightbulb display-4 text-muted"></i>
+                        <h5 class="mt-3">No Suggestions Available</h5>
+                        <p class="text-muted">Create more tours to get AI-powered package suggestions.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="row g-3">';
+            suggestions.forEach(suggestion => {
+                const confidenceColor = suggestion.confidence_score > 0.7 ? 'success' : 
+                                      suggestion.confidence_score > 0.4 ? 'warning' : 'secondary';
+                
+                html += `
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>${suggestion.package_name}</h6>
+                                <p class="text-muted small">${suggestion.description}</p>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <small class="text-muted">Confidence</small>
+                                        <div>
+                                            <span class="badge bg-${confidenceColor}">
+                                                ${(suggestion.confidence_score * 100).toFixed(0)}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Profit Potential</small>
+                                        <div class="fw-bold text-success">€${suggestion.profit_potential}</div>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="implementSuggestion('${suggestion.package_name}')">
+                                    Implement Suggestion
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            container.innerHTML = html;
+        }
+
+        // Advanced Calculator Functions
+        document.getElementById('advancedCalculatorForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const tourId = document.getElementById('calculatorTourId').value;
+            const applyCompetitive = document.getElementById('applyCompetitive').checked;
+            const applyDynamic = document.getElementById('applyDynamic').checked;
+
+            try {
+                const response = await fetch('/packages/api/calculate-advanced-package', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tour_id: parseInt(tourId),
+                        apply_competitive_pricing: applyCompetitive,
+                        apply_dynamic_rules: applyDynamic
+                    })
+                });
+
+                const results = await response.json();
+                displayAdvancedCalculationResults(results);
+            } catch (error) {
+                console.error('Error calculating advanced package:', error);
+                alert('Error calculating package. Please try again.');
+            }
+        });
+
+        function displayAdvancedCalculationResults(results) {
+            const container = document.getElementById('calculationResults');
+            
+            let html = `
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">Advanced Calculation Results</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Base Price</small>
+                                <div>€${results.base_price}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Final Price</small>
+                                <div class="fw-bold text-primary">€${results.final_price}</div>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Total Adjustments</small>
+                                <div class="${results.total_adjustments >= 0 ? 'text-success' : 'text-danger'}">
+                                    €${results.total_adjustments}
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Profit Margin</small>
+                                <div class="fw-bold">${results.profit_margin}%</div>
+                            </div>
+                        </div>
+            `;
+
+            if (results.adjustments && results.adjustments.length > 0) {
+                html += `
+                    <div class="mt-3">
+                        <h6>Applied Adjustments:</h6>
+                        <ul class="list-unstyled">
+                `;
+                results.adjustments.forEach(adj => {
+                    html += `
+                        <li class="small">
+                            <i class="bi bi-check-circle text-${adj.amount >= 0 ? 'success' : 'danger'}"></i>
+                            ${adj.reason}: €${adj.amount.toFixed(2)}
+                        </li>
+                    `;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+            container.style.display = 'block';
+        }
+
+        // Tab change event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabElements = document.querySelectorAll('button[data-bs-toggle="tab"]');
+            tabElements.forEach(tab => {
+                tab.addEventListener('shown.bs.tab', function (event) {
+                    const target = event.target.getAttribute('data-bs-target');
+                    
+                    if (target === '#competitive') {
+                        loadCompetitivePricing();
+                    } else if (target === '#partners') {
+                        loadPartners();
+                    } else if (target === '#smart') {
+                        loadSmartSuggestions();
+                        loadTourOptions();
+                    }
+                });
+            });
+        });
+
+        async function loadTourOptions() {
+            try {
+                const response = await fetch('/tours/api/list');
+                const tours = await response.json();
+                
+                const select = document.getElementById('calculatorTourId');
+                select.innerHTML = '<option value="">Choose a tour...</option>';
+                
+                tours.forEach(tour => {
+                    const option = document.createElement('option');
+                    option.value = tour.id;
+                    option.textContent = `${tour.title} (${tour.pax_count} pax)`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading tour options:', error);
+            }
+        }
+    </script>
+
+    <!-- Enhanced Modals -->
+    
+    <!-- Competitive Pricing Modal -->
+    <div class="modal fade" id="competitivePricingModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Competitive Pricing Data</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="competitivePricingForm">
+                        <div class="mb-3">
+                            <label class="form-label">Service Type</label>
+                            <select class="form-select" name="service_type" required>
+                                <option value="">Select type...</option>
+                                <option value="tour_package">Tour Package</option>
+                                <option value="accommodation">Accommodation</option>
+                                <option value="activity">Activity</option>
+                                <option value="transport">Transport</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Service Name</label>
+                            <input type="text" class="form-control" name="service_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Competitor Name</label>
+                            <input type="text" class="form-control" name="competitor_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Competitor Price (€)</label>
+                            <input type="number" class="form-control" name="competitor_price" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Our Price (€)</label>
+                            <input type="number" class="form-control" name="our_price" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Market Position</label>
+                            <select class="form-select" name="market_position" required>
+                                <option value="">Select position...</option>
+                                <option value="premium">Premium</option>
+                                <option value="competitive">Competitive</option>
+                                <option value="budget">Budget</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea class="form-control" name="notes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitCompetitivePricing()">Add Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Partner Modal -->
+    <div class="modal fade" id="newPartnerModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Partner Business</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newPartnerForm">
+                        <div class="mb-3">
+                            <label class="form-label">Business Name</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Business Type</label>
+                            <select class="form-select" name="business_type" required>
+                                <option value="">Select type...</option>
+                                <option value="restaurant">Restaurant</option>
+                                <option value="hotel">Hotel</option>
+                                <option value="activity_provider">Activity Provider</option>
+                                <option value="transport">Transport</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" name="contact_email">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Commission Rate (%)</label>
+                            <input type="number" class="form-control" name="commission_rate" step="0.1" min="0" max="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitNewPartner()">Add Partner</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function submitCompetitivePricing() {
+            const form = document.getElementById('competitivePricingForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const response = await fetch('/packages/api/competitive-pricing', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('competitivePricingModal')).hide();
+                    form.reset();
+                    loadCompetitivePricing();
+                } else {
+                    throw new Error('Failed to add competitive pricing data');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding competitive pricing data. Please try again.');
+            }
+        }
+
+        async function submitNewPartner() {
+            const form = document.getElementById('newPartnerForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const response = await fetch('/packages/api/partners', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('newPartnerModal')).hide();
+                    form.reset();
+                    loadPartners();
+                } else {
+                    throw new Error('Failed to add partner');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding partner. Please try again.');
+            }
         }
     </script>
 </body>

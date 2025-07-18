@@ -316,6 +316,78 @@ class PackageItem(SQLModel, table=True):
     package: PackageDeal = Relationship(back_populates="items")
 
 
+# ── Enhanced Package System Models ───────────────────────────────────────────────
+class PartnerBusiness(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    business_type: str                            # restaurant | hotel | activity_provider | transport
+    contact_email: Optional[str] = None
+    commission_rate: float = 0.0                  # Commission percentage (0.15 = 15%)
+    active: bool = True
+    description: Optional[str] = None
+
+    partner_services: List["PartnerService"] = Relationship(back_populates="partner", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+
+
+class PartnerService(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    partner_id: int = Field(foreign_key="partnerbusiness.id")
+    service_name: str
+    service_type: str                             # accommodation | meal | activity | transport
+    net_cost: float
+    our_commission: float                         # Our commission from this service
+    partner_commission: float                     # Commission we pay to partner
+    active: bool = True
+
+    partner: PartnerBusiness = Relationship(back_populates="partner_services")
+
+
+class CompetitivePricing(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    service_type: str                             # tour_package | accommodation | activity
+    service_name: str
+    competitor_name: str
+    competitor_price: float
+    our_price: float
+    market_position: str                          # premium | competitive | budget
+    last_updated: datetime
+    notes: Optional[str] = None
+
+
+class DynamicPricingRule(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    rule_name: str
+    service_type: str                             # all | tour | accommodation | activity
+    condition_type: str                           # demand | season | competition | capacity
+    trigger_value: float                          # Threshold value that triggers the rule
+    adjustment_type: str                          # percentage | fixed_amount
+    adjustment_value: float                       # Amount or percentage to adjust
+    max_adjustment: float = 0.30                  # Maximum adjustment allowed (30% default)
+    active: bool = True
+
+
+class PricingHistory(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    service_id: int                               # ID of the service being priced
+    service_type: str                             # tour | accommodation | activity
+    original_price: float
+    adjusted_price: float
+    adjustment_reason: str                        # season | competition | demand | manual
+    applied_date: datetime
+    applied_by: Optional[str] = None
+
+
+class SmartPackageSuggestion(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    package_name: str
+    suggested_items: str                          # JSON string of suggested items
+    confidence_score: float                       # AI confidence in this suggestion (0-1)
+    based_on_tours: str                          # Tour IDs this suggestion is based on
+    profit_potential: float                       # Estimated profit improvement
+    created_date: datetime
+    status: str = "pending"                       # pending | approved | rejected | implemented
+
+
 # ── Resource and Scheduling Models ───────────────────────────────────────────────
 class Resource(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
