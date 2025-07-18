@@ -42,7 +42,7 @@ function getStatusColor(status) {
 
 // Show a toast message
 function showToast(title, message, type = 'primary') {
-    const toastContainer = document.getElementById('toastContainer'));)
+    const toastContainer = document.getElementById('toastContainer');
     if (!toastContainer) {
         console.warn('Toast container not found, cannot show toast');
         return;
@@ -62,7 +62,7 @@ function showToast(title, message, type = 'primary') {
     `;
     
     toastContainer.insertAdjacentHTML('beforeend', toastHTML);
-    const toastElement = document.getElementById(toastId));
+    const toastElement = document.getElementById(toastId);
     if (toastElement) {
         const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 5000 });
         toast.show();
@@ -76,7 +76,7 @@ function showToast(title, message, type = 'primary') {
 
 // Show loading overlay
 function showLoading() {
-    const overlay = document.getElementById('loadingOverlay'));)
+    const overlay = document.getElementById('loadingOverlay');
     if (overlay) {
         overlay.classList.remove('d-none');
         overlay.style.display = 'flex';
@@ -85,7 +85,7 @@ function showLoading() {
 
 // Hide loading overlay
 function hideLoading() {
-    const overlay = document.getElementById('loadingOverlay'));)
+    const overlay = document.getElementById('loadingOverlay');
     if (overlay) {
         overlay.classList.add('d-none');
         overlay.style.display = 'none';
