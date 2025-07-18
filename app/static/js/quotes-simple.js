@@ -110,7 +110,7 @@ async function loadRecentQuotes() {
         });
         
         // Use protocol-relative URL to match current page protocol
-        const apiUrl = getApiUrl(`/api/quotes/`;
+        const apiUrl = getApiUrl(`/api/quotes/`);
         
         // Race the fetch against the timeout
         const response = await Promise.race([
@@ -239,7 +239,7 @@ async function fetchCityName(cityId) {
     }
     
     try {
-        const apiUrl = getApiUrl(`/api/cities/${cityId}`;
+        const apiUrl = getApiUrl(`/api/cities/${cityId}`);
         const response = await fetch(apiUrl);
         if (response.ok) {
             const cityData = await response.json();
@@ -295,7 +295,7 @@ async function fetchVehicleName(vehicleId) {
     }
     
     try {
-        const apiUrl = getApiUrl(`/api/vehicles/${vehicleId}`;
+        const apiUrl = getApiUrl(`/api/vehicles/${vehicleId}`);
         const response = await fetch(apiUrl);
         if (response.ok) {
             const vehicleData = await response.json();
@@ -342,7 +342,7 @@ async function updateQuotePrice() {
     try {
         showLoading();
         // First get the segment template
-        const templateApiUrl = getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`;
+        const templateApiUrl = getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
         const templateResponse = await fetch(templateApiUrl);
         
         if (!templateResponse.ok) {
@@ -710,7 +710,7 @@ async function createQuote() {
 
         
         // Use protocol-relative URL to match current page protocol
-        const apiUrl = getApiUrl(`/api/quotes/`;
+        const apiUrl = getApiUrl(`/api/quotes/`);
         
         // Send request to create quote
         const response = await fetch(apiUrl, {
@@ -766,7 +766,7 @@ async function viewQuoteDetails(quoteId) {
         window.currentQuoteId = quoteId;
         
         // Fetch quote details
-        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;)
         const response = await fetch(apiUrl);
         
         if (!response.ok) {
@@ -855,7 +855,7 @@ async function viewQuoteDetails(quoteId) {
         
         // Update PDF export button URL if it exists
         if (exportPdfBtn) {
-            exportPdfBtn.href = getApiUrl(`/api/quotes/${quoteId}/pdf/`;
+            exportPdfBtn.href = getApiUrl(`/api/quotes/${quoteId}/pdf/`;)
         }
         
         // Add event listeners for action buttons
@@ -892,7 +892,7 @@ async function deleteQuote() {
         const quoteId = document.getElementById('deleteQuoteId').value;
         showLoading();
         
-        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;)
         const response = await fetch(apiUrl, {
             method: 'DELETE'
         });
@@ -969,7 +969,7 @@ async function saveQuoteChanges() {
             status: document.getElementById('editStatus').value
         };
         
-        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;)
         const response = await fetch(apiUrl, {
             method: 'PATCH',
             headers: {
@@ -1113,7 +1113,7 @@ async function saveNewSegment() {
         showLoading();
         
         // First get the current quote to determine the next sequence number
-        const quoteApiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const quoteApiUrl = getApiUrl(`/api/quotes/${quoteId}/`;)
         const quoteResponse = await fetch(quoteApiUrl);
         
         if (!quoteResponse.ok) {
@@ -1133,7 +1133,7 @@ async function saveNewSegment() {
         };
         
         // Send request to add the segment
-        const segmentApiUrl = getApiUrl(`/api/quotes/${quoteId}/segments/`;
+        const segmentApiUrl = getApiUrl(`/api/quotes/${quoteId}/segments/`;)
         const response = await fetch(segmentApiUrl, {
             method: 'POST',
             headers: {
