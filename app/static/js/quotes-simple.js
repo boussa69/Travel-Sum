@@ -361,7 +361,8 @@ async function updateQuotePrice() {
         const template = templates[0]; // Take the first matching template
         
         // Now get the price for this template and vehicle
-        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceApiUrl = getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(priceApiUrl);
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -404,7 +405,7 @@ async function updateQuotePrice() {
                 
                 try {
                     // Get segment template
-                    const segTemplateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${segmentOriginId}&dest_id=${segmentDestId}`);
+                    const segTemplateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${segmentOriginId}&dest_id=${segmentDestId}`));
                     const segTemplates = await segTemplateResponse.json();
                     
                     if (segTemplates.length === 0) continue;
@@ -412,7 +413,8 @@ async function updateQuotePrice() {
                     const segTemplate = segTemplates[0];
                     
                     // Get price for this segment
-                    const segPriceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${segTemplate.id}&vehicle_id=${vehicleId}`);
+                    const segPriceApiUrl = getApiUrl(`/api/segment-prices/?template_id=${segTemplate.id}&vehicle_id=${vehicleId}`);
+                    const segPriceResponse = await fetch(segPriceApiUrl);
                     const segPrices = await segPriceResponse.json();
                     
                     if (segPrices.length === 0) continue;
@@ -572,7 +574,7 @@ async function updateSegmentPrice(segmentIndex) {
     
     try {
         // First get the segment template
-        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`));
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -589,7 +591,7 @@ async function updateSegmentPrice(segmentIndex) {
         const template = templates[0]; // Take the first matching template
         
         // Now get the price for this template and vehicle
-        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`));
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -604,8 +606,8 @@ async function updateSegmentPrice(segmentIndex) {
         }
         
         const price = prices[0];
-        const originName = getCityNameById(parseInt(originId));
-        const destName = getCityNameById(parseInt(destId));
+        const originName = getCityNameById(parseInt(originId);
+        const destName = getCityNameById(parseInt(destId);
         
         pricePreview.innerHTML = `
             <div class="d-flex justify-content-between align-items-center">
@@ -880,7 +882,7 @@ async function viewQuoteDetails(quoteId) {
 
 // Show delete confirmation modal
 function showDeleteConfirmation(quoteId) {
-    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal');
     document.getElementById('deleteQuoteId').value = quoteId;
     document.getElementById('confirmDeleteBtn').onclick = deleteQuote;
     modal.show();
@@ -905,10 +907,10 @@ async function deleteQuote() {
         hideLoading();
         
         // Close all modals
-        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
+        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal');
         if (deleteConfirmModal) deleteConfirmModal.hide();
         
-        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal'));
+        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal');
         if (quoteDetailsModal) quoteDetailsModal.hide();
         
         // Show success message
@@ -951,7 +953,7 @@ function showEditQuoteModal(quoteId) {
     document.getElementById('saveQuoteChangesBtn').onclick = saveQuoteChanges;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal'));
+    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal');
     modal.show();
 }
 
@@ -986,7 +988,7 @@ async function saveQuoteChanges() {
         hideLoading();
         
         // Close the edit modal
-        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal'));
+        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal');
         if (editModal) editModal.hide();
         
         // Show success message
@@ -1029,7 +1031,7 @@ function showAddSegmentModal(quoteId) {
     document.getElementById('saveSegmentBtn').onclick = saveNewSegment;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal'));
+    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal');
     modal.show();
 }
 
@@ -1047,7 +1049,7 @@ async function updateAddSegmentPrice() {
     try {
         showLoading();
         // Get segment template
-        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`));
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -1065,7 +1067,7 @@ async function updateAddSegmentPrice() {
         const template = templates[0];
         
         // Get price for this template and vehicle
-        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`));
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -1083,8 +1085,8 @@ async function updateAddSegmentPrice() {
         const price = prices[0];
         
         // Update price preview
-        document.getElementById('addSegmentSummaryOrigin').textContent = getCityNameById(parseInt(originId));
-        document.getElementById('addSegmentSummaryDestination').textContent = getCityNameById(parseInt(destId));
+        document.getElementById('addSegmentSummaryOrigin').textContent = getCityNameById(parseInt(originId);
+        document.getElementById('addSegmentSummaryDestination').textContent = getCityNameById(parseInt(destId);
         document.getElementById('addSegmentSummaryDistance').textContent = formatDistance(template.km_distance);
         document.getElementById('addSegmentSummaryDuration').textContent = formatDuration(template.default_duration);
         document.getElementById('addSegmentSummaryPrice').textContent = formatPrice(price.net_cost);
@@ -1150,7 +1152,7 @@ async function saveNewSegment() {
         hideLoading();
         
         // Close the modal
-        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
+        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal');
         if (addSegmentModal) addSegmentModal.hide();
         
         // Show success message
