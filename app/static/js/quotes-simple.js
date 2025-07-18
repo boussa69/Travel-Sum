@@ -412,9 +412,9 @@ async function updateQuotePrice() {
                         <div class="segment-summary mb-2">
                             <div class="d-flex justify-content-between">
                                 <div>
-                                    <span class="badge bg-secondary me-2">Segment ${i + 2}</span>
+                                    <span class="badge bg-dark text-white me-2">Segment ${i + 2}</span>
                                     <strong>${getCityNameById(segmentOriginId)} to ${getCityNameById(segmentDestId)}</strong>
-                                    <div class="text-muted small">Distance: ${formatDistance(segTemplate.km_distance)} | Duration: ${formatDuration(segTemplate.default_duration)}</div>
+                                    <div class="text-secondary small fw-semibold">Distance: ${formatDistance(segTemplate.km_distance)} | Duration: ${formatDuration(segTemplate.default_duration)}</div>
                                 </div>
                                 <div class="text-end">
                                     <span class="fw-bold">${formatPrice(segPrice.net_cost)}</span>
