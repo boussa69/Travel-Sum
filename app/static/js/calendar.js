@@ -1,4 +1,12 @@
 // app/static/js/calendar.js
+
+// Global variables
+let currentCalendarMonth = new Date().getMonth();
+let currentCalendarYear = new Date().getFullYear();
+let currentWeekStart = new Date();
+let currentDay = new Date();
+
+// Main initialization
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Calendar and scheduling system initialized');
     
@@ -33,6 +41,12 @@ document.addEventListener('DOMContentLoaded', function() {
         durationInput.addEventListener('change', updateEndTime);
         startTimeInput.addEventListener('change', updateEndTime);
     }
+    
+    // Make functions globally available
+    window.switchView = switchView;
+    window.navigateMonth = navigateMonth;
+    window.navigateWeek = navigateWeek;
+    window.navigateDay = navigateDay;
 });
 
 // ── Calendar Functions ──────────────────────────────────────────────────────────
@@ -115,9 +129,6 @@ function updateCalendarHeader(year, month) {
         }
     }
 }
-
-let currentCalendarMonth = new Date().getMonth();
-let currentCalendarYear = new Date().getFullYear();
 
 function navigateMonth(direction) {
     currentCalendarMonth += direction;
@@ -312,9 +323,6 @@ function showDayView() {
     container.innerHTML = html;
     loadDayBookings(displayDate);
 }
-
-let currentWeekStart = new Date();
-let currentDay = new Date();
 
 function navigateWeek(direction) {
     currentWeekStart.setDate(currentWeekStart.getDate() + (direction * 7));
