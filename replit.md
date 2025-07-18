@@ -109,6 +109,8 @@ The Travel Quote Application is a comprehensive tour pricing and planning softwa
 - July 17, 2025: Fixed meal segment form JavaScript errors - resolved element access timing issues with DOM element availability in Bootstrap modal context
 - July 18, 2025: Implemented comprehensive resource management system with full CRUD operations, filtering, search functionality, and sample data integration
 - July 18, 2025: Added advanced scheduling and conflict detection system with calendar integration, multiple view modes (month/week/day), resource availability checking, and automated conflict resolution
+- July 18, 2025: Fixed calendar view switching and JavaScript errors - implemented inline functions for proper calendar display and navigation
+- July 18, 2025: Connected scheduling modal to database resources - added dynamic resource loading based on selected resource type with proper API integration
 
 ## User Preferences
 
