@@ -616,6 +616,7 @@ async function updateSegmentPrice(segmentIndex) {
 
 // Create a new quote
 async function createQuote() {
+    console.log('createQuote function called');
     try {
         // Get form elements
         const customerNameEl = document.getElementById('customerName');
@@ -625,6 +626,16 @@ async function createQuote() {
         const originCityEl = document.getElementById('originCity');
         const destCityEl = document.getElementById('destinationCity');
         const vehicleTypeEl = document.getElementById('vehicleType');
+        
+        console.log('Form elements found:', {
+            customerName: !!customerNameEl,
+            paxCount: !!paxCountEl,
+            travelDate: !!travelDateEl,
+            notes: !!notesEl,
+            originCity: !!originCityEl,
+            destinationCity: !!destCityEl,
+            vehicleType: !!vehicleTypeEl
+        });
         
         // Check if required elements exist
         if (!customerNameEl || !paxCountEl || !travelDateEl || !originCityEl || !destCityEl || !vehicleTypeEl) {
@@ -1187,10 +1198,14 @@ document.addEventListener('DOMContentLoaded', function() {
         // Form submission if the form exists
         const createQuoteForm = document.getElementById('createQuoteForm');
         if (createQuoteForm) {
+            console.log('Form found, adding event listener');
             createQuoteForm.addEventListener('submit', function(e) {
+                console.log('Form submit event triggered');
                 e.preventDefault();
                 createQuote();
             });
+        } else {
+            console.error('createQuoteForm not found!');
         }
         
         // Initialize action buttons
