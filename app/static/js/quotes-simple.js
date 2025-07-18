@@ -109,9 +109,12 @@ async function loadRecentQuotes() {
             setTimeout(() => reject(new Error('Request timed out')), 5000);
         });
         
+        // Use protocol-relative URL to match current page protocol
+        const apiUrl = getApiUrl(`/api/quotes/`;
+        
         // Race the fetch against the timeout
         const response = await Promise.race([
-            fetch('/api/quotes/'),
+            fetch(apiUrl),
             timeoutPromise
         ]);
         
@@ -196,6 +199,11 @@ async function loadRecentQuotes() {
 let cityCache = {};
 let vehicleCache = {};
 
+// Helper function to generate API URLs with proper protocol
+function getApiUrl(endpoint) {
+    return `${window.location.protocol}//${window.location.host}${endpoint}`;
+}
+
 // Get city name by ID
 function getCityNameById(cityId) {
     // Check cache first
@@ -231,7 +239,8 @@ async function fetchCityName(cityId) {
     }
     
     try {
-        const response = await fetch(`/api/cities/${cityId}`);
+        const apiUrl = getApiUrl(`/api/cities/${cityId}`;
+        const response = await fetch(apiUrl);
         if (response.ok) {
             const cityData = await response.json();
             // Cache the city name
@@ -286,7 +295,8 @@ async function fetchVehicleName(vehicleId) {
     }
     
     try {
-        const response = await fetch(`/api/vehicles/${vehicleId}`);
+        const apiUrl = getApiUrl(`/api/vehicles/${vehicleId}`;
+        const response = await fetch(apiUrl);
         if (response.ok) {
             const vehicleData = await response.json();
             // Cache the vehicle name
@@ -332,7 +342,8 @@ async function updateQuotePrice() {
     try {
         showLoading();
         // First get the segment template
-        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        const templateApiUrl = getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`;
+        const templateResponse = await fetch(templateApiUrl);
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -350,7 +361,7 @@ async function updateQuotePrice() {
         const template = templates[0]; // Take the first matching template
         
         // Now get the price for this template and vehicle
-        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -393,7 +404,7 @@ async function updateQuotePrice() {
                 
                 try {
                     // Get segment template
-                    const segTemplateResponse = await fetch(`/api/segment-templates/?origin_id=${segmentOriginId}&dest_id=${segmentDestId}`);
+                    const segTemplateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${segmentOriginId}&dest_id=${segmentDestId}`);
                     const segTemplates = await segTemplateResponse.json();
                     
                     if (segTemplates.length === 0) continue;
@@ -401,7 +412,7 @@ async function updateQuotePrice() {
                     const segTemplate = segTemplates[0];
                     
                     // Get price for this segment
-                    const segPriceResponse = await fetch(`/api/segment-prices/?template_id=${segTemplate.id}&vehicle_id=${vehicleId}`);
+                    const segPriceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${segTemplate.id}&vehicle_id=${vehicleId}`);
                     const segPrices = await segPriceResponse.json();
                     
                     if (segPrices.length === 0) continue;
@@ -561,7 +572,7 @@ async function updateSegmentPrice(segmentIndex) {
     
     try {
         // First get the segment template
-        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -578,7 +589,7 @@ async function updateSegmentPrice(segmentIndex) {
         const template = templates[0]; // Take the first matching template
         
         // Now get the price for this template and vehicle
-        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -698,8 +709,11 @@ async function createQuote() {
         
 
         
+        // Use protocol-relative URL to match current page protocol
+        const apiUrl = getApiUrl(`/api/quotes/`;
+        
         // Send request to create quote
-        const response = await fetch('/api/quotes/', {
+        const response = await fetch(apiUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -752,7 +766,8 @@ async function viewQuoteDetails(quoteId) {
         window.currentQuoteId = quoteId;
         
         // Fetch quote details
-        const response = await fetch(`/api/quotes/${quoteId}/`);
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const response = await fetch(apiUrl);
         
         if (!response.ok) {
             throw new Error(`Server responded with an error: ${response.status}`);
@@ -840,7 +855,7 @@ async function viewQuoteDetails(quoteId) {
         
         // Update PDF export button URL if it exists
         if (exportPdfBtn) {
-            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf/`;
+            exportPdfBtn.href = getApiUrl(`/api/quotes/${quoteId}/pdf/`;
         }
         
         // Add event listeners for action buttons
@@ -877,7 +892,8 @@ async function deleteQuote() {
         const quoteId = document.getElementById('deleteQuoteId').value;
         showLoading();
         
-        const response = await fetch(`/api/quotes/${quoteId}/`, {
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const response = await fetch(apiUrl, {
             method: 'DELETE'
         });
         
@@ -953,7 +969,8 @@ async function saveQuoteChanges() {
             status: document.getElementById('editStatus').value
         };
         
-        const response = await fetch(`/api/quotes/${quoteId}/`, {
+        const apiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const response = await fetch(apiUrl, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
@@ -1030,7 +1047,7 @@ async function updateAddSegmentPrice() {
     try {
         showLoading();
         // Get segment template
-        const templateResponse = await fetch(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
+        const templateResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`);
         
         if (!templateResponse.ok) {
             throw new Error(`HTTP error! Status: ${templateResponse.status}`);
@@ -1048,7 +1065,7 @@ async function updateAddSegmentPrice() {
         const template = templates[0];
         
         // Get price for this template and vehicle
-        const priceResponse = await fetch(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
+        const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${template.id}&vehicle_id=${vehicleId}`);
         
         if (!priceResponse.ok) {
             throw new Error(`HTTP error! Status: ${priceResponse.status}`);
@@ -1096,7 +1113,8 @@ async function saveNewSegment() {
         showLoading();
         
         // First get the current quote to determine the next sequence number
-        const quoteResponse = await fetch(`/api/quotes/${quoteId}/`);
+        const quoteApiUrl = getApiUrl(`/api/quotes/${quoteId}/`;
+        const quoteResponse = await fetch(quoteApiUrl);
         
         if (!quoteResponse.ok) {
             throw new Error(`HTTP error! Status: ${quoteResponse.status}`);
@@ -1115,7 +1133,8 @@ async function saveNewSegment() {
         };
         
         // Send request to add the segment
-        const response = await fetch(`/api/quotes/${quoteId}/segments/`, {
+        const segmentApiUrl = getApiUrl(`/api/quotes/${quoteId}/segments/`;
+        const response = await fetch(segmentApiUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

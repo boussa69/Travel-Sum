@@ -5,6 +5,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from sqlmodel import Session, select
 import os
 import logging
@@ -29,6 +30,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Add trusted host middleware for proper protocol handling
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*"])
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
