@@ -360,16 +360,23 @@ class ResourceBooking(SQLModel, table=True):
     """A booking of a resource for a specific tour segment"""
     id: Optional[int] = Field(default=None, primary_key=True)
     resource_id: int = Field(foreign_key="resource.id")
-    segment_id: int = Field(foreign_key="daysegment.id")
-    tour_id: int = Field(foreign_key="tour.id")
+    segment_id: Optional[int] = Field(default=None, foreign_key="daysegment.id")
+    tour_id: Optional[int] = Field(default=None, foreign_key="tour.id")
     booking_date: date
     start_time: time
     end_time: time
     status: str = "confirmed"                     # confirmed, cancelled, pending
     
+    # Enhanced scheduling fields
+    priority: int = Field(default=1)              # 1=low, 2=medium, 3=high
+    flexible: bool = Field(default=False)         # Can this booking be moved if needed?
+    buffer_time: int = Field(default=0)           # Minutes of buffer time before/after
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    
     resource: Resource = Relationship(back_populates="bookings")
-    segment: DaySegment = Relationship()
-    tour: Tour = Relationship()
+    segment: Optional[DaySegment] = Relationship()
+    tour: Optional[Tour] = Relationship()
     
     
 class ScheduleConflict(SQLModel, table=True):

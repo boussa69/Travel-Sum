@@ -199,6 +199,10 @@ app.include_router(schedule.router, prefix="/api")
 from .routers import resources
 app.include_router(resources.router)
 
+# Include scheduling routes
+from .routers import scheduling
+app.include_router(scheduling.router)
+
 # Add pricing rules endpoint
 @app.get("/pricing-rules", response_class=HTMLResponse)
 async def pricing_rules_page(request: Request):
