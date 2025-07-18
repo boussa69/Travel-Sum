@@ -11,7 +11,7 @@ import logging
 from .database import init_db, get_session
 from .seed import run as seed_run
 from .routes import router
-from .models import AppUser, Tour, City, VehicleType, SegmentTemplate
+from .models import AppUser, Tour, City, VehicleType, SegmentTemplate, Resource
 from .auth import create_token, get_current_user
 
 # Configure logging
@@ -82,6 +82,20 @@ async def data_upload_page(request: Request):
             "import_status": import_status,
             "last_import_time": last_import_time,
             "import_logs": import_logs
+        }
+    )
+
+@app.get("/resources", response_class=HTMLResponse)
+async def resources_page(request: Request, session: Session = Depends(get_session)):
+    resources = session.exec(select(Resource)).all()
+    vehicle_types = session.exec(select(VehicleType)).all()
+    
+    return templates.TemplateResponse(
+        "resources.html", 
+        {
+            "request": request,
+            "resources": resources,
+            "vehicle_types": vehicle_types
         }
     )
 
@@ -180,6 +194,10 @@ app.include_router(data_export.router, prefix="/api")
 # Include schedule routes
 from .routers import schedule
 app.include_router(schedule.router, prefix="/api")
+
+# Include resources routes
+from .routers import resources
+app.include_router(resources.router)
 
 # Add pricing rules endpoint
 @app.get("/pricing-rules", response_class=HTMLResponse)
