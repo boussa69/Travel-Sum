@@ -123,9 +123,190 @@ function switchView(view) {
     document.querySelectorAll('.btn-group button').forEach(btn => btn.classList.remove('active'));
     event.target.classList.add('active');
     
-    // Switch calendar view (simplified implementation)
     console.log(`Switching to ${view} view`);
-    // In a full implementation, this would change the calendar layout
+    
+    // Implement different calendar views
+    const calendarContainer = document.getElementById('calendar-container');
+    if (!calendarContainer) return;
+    
+    switch(view) {
+        case 'month':
+            showMonthView();
+            break;
+        case 'week':
+            showWeekView();
+            break;
+        case 'day':
+            showDayView();
+            break;
+    }
+}
+
+function showMonthView() {
+    const today = new Date();
+    generateCalendar(today.getFullYear(), today.getMonth());
+}
+
+function showWeekView() {
+    const container = document.getElementById('calendar-container');
+    const today = new Date();
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - today.getDay());
+    
+    let html = `
+        <div class="week-view">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(-1)">← Previous Week</button>
+                <h5 class="mb-0">Week of ${startOfWeek.toLocaleDateString()}</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateWeek(1)">Next Week →</button>
+            </div>
+            <div class="row">
+    `;
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(startOfWeek);
+        date.setDate(startOfWeek.getDate() + i);
+        const isToday = date.toDateString() === today.toDateString();
+        
+        html += `
+            <div class="col">
+                <div class="card ${isToday ? 'border-primary' : ''}">
+                    <div class="card-header ${isToday ? 'bg-primary text-white' : ''}">
+                        <h6 class="mb-0">${date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</h6>
+                    </div>
+                    <div class="card-body p-2" style="min-height: 200px;">
+                        <div id="bookings-${date.toISOString().split('T')[0]}" class="day-bookings"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    html += `
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    loadWeekBookings(startOfWeek);
+}
+
+function showDayView() {
+    const container = document.getElementById('calendar-container');
+    const today = new Date();
+    
+    let html = `
+        <div class="day-view">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(-1)">← Previous Day</button>
+                <h5 class="mb-0">${today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="navigateDay(1)">Next Day →</button>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="time-slots">
+    `;
+    
+    // Generate hourly time slots
+    for (let hour = 8; hour < 18; hour++) {
+        const timeSlot = `${hour.toString().padStart(2, '0')}:00`;
+        html += `
+            <div class="time-slot border-bottom py-2">
+                <div class="row">
+                    <div class="col-2">
+                        <strong>${timeSlot}</strong>
+                    </div>
+                    <div class="col-10">
+                        <div id="slot-${hour}" class="slot-bookings"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    html += `
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    loadDayBookings(today);
+}
+
+let currentWeekStart = new Date();
+let currentDay = new Date();
+
+function navigateWeek(direction) {
+    currentWeekStart.setDate(currentWeekStart.getDate() + (direction * 7));
+    showWeekView();
+}
+
+function navigateDay(direction) {
+    currentDay.setDate(currentDay.getDate() + direction);
+    showDayView();
+}
+
+async function loadWeekBookings(startDate) {
+    const endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 6);
+    
+    try {
+        const response = await fetch(`/api/bookings?start_date=${startDate.toISOString().split('T')[0]}&end_date=${endDate.toISOString().split('T')[0]}`);
+        if (!response.ok) return;
+        
+        const bookings = await response.json();
+        
+        bookings.forEach(booking => {
+            const bookingElement = document.createElement('div');
+            bookingElement.className = `booking-item mb-1 p-1 rounded ${booking.resource_type.toLowerCase()}`;
+            bookingElement.innerHTML = `
+                <small><strong>${booking.resource_name}</strong></small><br>
+                <small>${booking.start_time} - ${booking.end_time}</small>
+            `;
+            
+            const dateCell = document.getElementById(`bookings-${booking.date}`);
+            if (dateCell) {
+                dateCell.appendChild(bookingElement);
+            }
+        });
+    } catch (error) {
+        console.error('Error loading week bookings:', error);
+    }
+}
+
+async function loadDayBookings(date) {
+    try {
+        const response = await fetch(`/api/bookings?start_date=${date.toISOString().split('T')[0]}&end_date=${date.toISOString().split('T')[0]}`);
+        if (!response.ok) return;
+        
+        const bookings = await response.json();
+        
+        bookings.forEach(booking => {
+            const startHour = parseInt(booking.start_time.split(':')[0]);
+            const endHour = parseInt(booking.end_time.split(':')[0]);
+            
+            for (let hour = startHour; hour <= endHour; hour++) {
+                const slotElement = document.getElementById(`slot-${hour}`);
+                if (slotElement) {
+                    const bookingElement = document.createElement('div');
+                    bookingElement.className = `booking-block p-2 mb-1 rounded ${booking.resource_type.toLowerCase()}`;
+                    bookingElement.innerHTML = `
+                        <strong>${booking.resource_name}</strong><br>
+                        <small>${booking.start_time} - ${booking.end_time}</small>
+                    `;
+                    slotElement.appendChild(bookingElement);
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Error loading day bookings:', error);
+    }
 }
 
 // ── Availability Functions ──────────────────────────────────────────────────────

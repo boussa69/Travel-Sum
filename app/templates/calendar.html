@@ -379,6 +379,46 @@
     background: var(--bs-success);
     color: white;
 }
+
+.booking-item {
+    background: var(--bs-info-subtle);
+    border: 1px solid var(--bs-info);
+    border-radius: 4px;
+    padding: 8px;
+    margin: 4px 0;
+    cursor: pointer;
+}
+
+.booking-item.vehicle { background: var(--bs-primary-subtle); border-color: var(--bs-primary); }
+.booking-item.guide { background: var(--bs-success-subtle); border-color: var(--bs-success); }
+.booking-item.driver { background: var(--bs-info-subtle); border-color: var(--bs-info); }
+.booking-item.equipment { background: var(--bs-warning-subtle); border-color: var(--bs-warning); }
+
+.booking-block {
+    background: var(--bs-primary-subtle);
+    border-left: 4px solid var(--bs-primary);
+}
+
+.booking-block.vehicle { background: var(--bs-primary-subtle); border-left-color: var(--bs-primary); }
+.booking-block.guide { background: var(--bs-success-subtle); border-left-color: var(--bs-success); }
+.booking-block.driver { background: var(--bs-info-subtle); border-left-color: var(--bs-info); }
+.booking-block.equipment { background: var(--bs-warning-subtle); border-left-color: var(--bs-warning); }
+
+.week-view .card {
+    min-height: 250px;
+}
+
+.day-bookings {
+    min-height: 180px;
+}
+
+.time-slot {
+    min-height: 60px;
+}
+
+.slot-bookings {
+    min-height: 40px;
+}
 </style>
 
 <script src="/static/js/calendar.js"></script>
