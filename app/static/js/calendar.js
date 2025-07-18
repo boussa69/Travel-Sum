@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadUtilizationStats();
     loadTodaysBookings();
     
-    // Set up duration change listener
+    // Set up duration change listener (only if elements exist)
     const durationInput = document.getElementById('scheduleDuration');
     const startTimeInput = document.getElementById('scheduleStartTime');
     const endTimeInput = document.getElementById('scheduleEndTime');

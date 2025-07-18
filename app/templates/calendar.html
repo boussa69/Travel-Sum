@@ -423,4 +423,235 @@
 </style>
 
 <script src="/static/js/calendar.js"></script>
+<script>
+// Global calendar view functions
+function switchView(view) {
+    // Update active button
+    document.querySelectorAll('.btn-group button').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    console.log(`Switching to ${view} view`);
+    
+    // Clear calendar container
+    const calendarContainer = document.getElementById('calendar-container');
+    if (!calendarContainer) return;
+    
+    // Show different calendar views
+    switch(view) {
+        case 'month':
+            showMonthViewInline();
+            break;
+        case 'week':
+            showWeekViewInline();
+            break;
+        case 'day':
+            showDayViewInline();
+            break;
+    }
+}
+
+function showMonthViewInline() {
+    const container = document.getElementById('calendar-container');
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    let html = `
+        <div class="month-view">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">${monthNames[month]} ${year}</h5>
+            </div>
+            <table class="table table-bordered calendar-table">
+                <thead>
+                    <tr>
+                        <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDate = new Date(firstDay);
+    startDate.setDate(firstDay.getDate() - firstDay.getDay());
+    
+    let currentDate = new Date(startDate);
+    
+    // Generate 6 weeks of calendar
+    for (let week = 0; week < 6; week++) {
+        html += '<tr>';
+        
+        for (let day = 0; day < 7; day++) {
+            const isCurrentMonth = currentDate.getMonth() === month;
+            const isToday = currentDate.toDateString() === today.toDateString();
+            
+            let cellClass = 'calendar-cell';
+            if (!isCurrentMonth) cellClass += ' text-muted';
+            if (isToday) cellClass += ' bg-primary text-white';
+            
+            html += `<td class="${cellClass}" style="height: 100px; vertical-align: top; padding: 8px;">`;
+            html += `<div class="mb-1" style="font-weight: 500;">${currentDate.getDate()}</div>`;
+            html += `<div class="booking-summary">`;
+            
+            // Add sample booking for July 18
+            if (currentDate.toDateString() === new Date(2025, 6, 18).toDateString()) {
+                html += `<small class="text-primary">3 bookings</small>`;
+            }
+            
+            html += `</div></td>`;
+            
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+        
+        html += '</tr>';
+    }
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+function showWeekViewInline() {
+    const container = document.getElementById('calendar-container');
+    const today = new Date();
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - today.getDay());
+    
+    let html = `
+        <div class="week-view">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Week of ${startOfWeek.toLocaleDateString()}</h5>
+            </div>
+            <div class="row g-2">
+    `;
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(startOfWeek);
+        date.setDate(startOfWeek.getDate() + i);
+        const isToday = date.toDateString() === today.toDateString();
+        
+        html += `
+            <div class="col">
+                <div class="card h-100 ${isToday ? 'border-primary' : ''}">
+                    <div class="card-header text-center ${isToday ? 'bg-primary text-white' : ''}">
+                        <h6 class="mb-0">${date.toLocaleDateString('en-US', { weekday: 'short' })}</h6>
+                        <small class="text-muted ${isToday ? 'text-white-50' : ''}">${date.getDate()}</small>
+                    </div>
+                    <div class="card-body p-2" style="min-height: 200px;">
+                        <div class="day-bookings">
+        `;
+        
+        // Add sample booking for July 18
+        if (date.toDateString() === new Date(2025, 6, 18).toDateString()) {
+            html += `
+                <div class="booking-item mb-1 p-1 rounded vehicle">
+                    <small><strong>Ford Transit</strong></small><br>
+                    <small>09:00 - 12:00</small>
+                </div>
+                <div class="booking-item mb-1 p-1 rounded vehicle">
+                    <small><strong>Mercedes Van</strong></small><br>
+                    <small>10:00 - 14:00</small>
+                </div>
+            `;
+        }
+        
+        html += `
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    html += `
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+function showDayViewInline() {
+    const container = document.getElementById('calendar-container');
+    const today = new Date();
+    
+    let html = `
+        <div class="day-view">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">${today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h5>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <div class="time-slots">
+    `;
+    
+    // Generate hourly time slots
+    for (let hour = 8; hour < 18; hour++) {
+        const timeSlot = `${hour.toString().padStart(2, '0')}:00`;
+        html += `
+            <div class="time-slot border-bottom py-3 px-3">
+                <div class="row align-items-center">
+                    <div class="col-2">
+                        <strong class="text-muted">${timeSlot}</strong>
+                    </div>
+                    <div class="col-10">
+                        <div class="slot-bookings">
+        `;
+        
+        // Add sample bookings for today
+        if (hour === 9) {
+            html += `
+                <div class="booking-block p-2 mb-1 rounded vehicle">
+                    <strong>Mercedes Sprinter Van</strong><br>
+                    <small>09:00 - 12:00</small>
+                </div>
+            `;
+        }
+        if (hour === 10) {
+            html += `
+                <div class="booking-block p-2 mb-1 rounded vehicle">
+                    <strong>Ford Transit Minibus</strong><br>
+                    <small>10:00 - 14:00</small>
+                    <span class="badge bg-danger ms-1">Conflict</span>
+                </div>
+            `;
+        }
+        
+        html += `
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    html += `
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+// Initialize calendar on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Set Month as active by default
+    document.querySelector('button[onclick="switchView(\'month\')"]')?.classList.add('active');
+    // Show month view by default
+    showMonthViewInline();
+});
+</script>
 {% endblock %}
