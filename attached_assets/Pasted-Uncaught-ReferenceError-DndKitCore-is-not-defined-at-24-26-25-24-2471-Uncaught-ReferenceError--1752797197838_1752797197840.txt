@@ -1,0 +1,57 @@
+Uncaught ReferenceError: DndKitCore is not defined
+    at 24:26:25
+24:2471 Uncaught ReferenceError: DndKitCore is not defined
+    at 24:2471:29
+dnd-planner-fixed.js:310 Uncaught SyntaxError: Unexpected token '<'
+tour-map.js:381 Tour map element found, initializing map...
+tour-map.js:33 Map initialized successfully
+tour-map.js:118 Using tour data from window object: 1 cities
+tour-map.js:66 Found cities for map: 1
+tour-map.js:304 Map controls setup completed
+tour-map.js:394 Initial map update
+tour-map.js:118 Using tour data from window object: 1 cities
+tour-map.js:66 Found cities for map: 1
+24:1560 Add Segment button clicked
+24:1563 Selected segment type: meal
+24:1769 Processing meal segment...
+24:1788 Meal form elements found: Object
+24:1797 Missing meal form elements - searching entire document...
+(anonymous) @ 24:1797
+24:1803 All select elements: NodeList(12)
+24:1804 All input elements: NodeList(24)
+24:1806 Select found: cityCodeSelect  form-select mb-2
+24:1806 Select found: transportOrigin  form-select
+24:1806 Select found: transportDestination  form-select
+24:1806 Select found: vehicleType  form-select
+24:1806 Select found: transportDay  form-select
+24:1806 Select found: entranceDay  form-select
+24:1806 Select found: mealType  form-select
+24:1806 Select found: mealDay  form-select
+24:1806 Select found: mealSelect  form-select
+24:1806 Select found: accommodationDay  form-select
+24:1806 Select found: guideModalDay  form-select
+24:1806 Select found: feePresets  form-select mb-2
+24:1807 Input found: themeSwitch  checkbox form-check-input
+24:1807 Input found: daysInput  number form-control
+24:1807 Input found: nightsInput  number form-control
+24:1807 Input found: clientHotelCheck  checkbox form-check-input
+24:1807 Input found: typeTransport segmentType radio btn-check
+24:1807 Input found: typeEntrance segmentType radio btn-check
+24:1807 Input found: typeMeal segmentType radio btn-check
+24:1807 Input found: typeAccommodation segmentType radio btn-check
+24:1807 Input found: typeGuide segmentType radio btn-check
+24:1807 Input found: entranceName  text form-control
+24:1807 Input found: entranceDuration  number form-control
+24:1807 Input found: entrancePrice  number form-control
+24:1807 Input found: mealPrice  number form-control
+24:1807 Input found: hotelName  text form-control
+24:1807 Input found: twinRatePerPerson  number form-control
+24:1807 Input found: singleRatePerPerson  number form-control
+24:1807 Input found: guideModalRate  number form-control
+24:1807 Input found: guideModalDuration  number form-control
+24:1807 Input found: includeLogo  checkbox form-check-input
+24:1807 Input found: includeDetailedBreakdown  checkbox form-check-input
+24:1807 Input found: feeName  text form-control
+24:1807 Input found: feeAmount  number form-control
+24:1807 Input found: perPerson feeBasis radio form-check-input
+24:1807 Input found: perGroup feeBasis radio form-check-input
