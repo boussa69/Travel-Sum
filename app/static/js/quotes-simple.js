@@ -94,7 +94,7 @@ function hideLoading() {
 
 // Load recent quotes
 async function loadRecentQuotes() {
-    const recentQuotesDiv = document.getElementById('recentQuotes'));)
+    const recentQuotesDiv = document.getElementById('recentQuotes');
     if (!recentQuotesDiv) {
         console.warn('Recent quotes div not found');
         return;
@@ -212,7 +212,7 @@ function getCityNameById(cityId) {
     }
     
     // Use the select options to get city names
-    const citySelect = document.getElementById('originCity'));)
+    const citySelect = document.getElementById('originCity');
     if (!citySelect) {
         // Fetch city info from API if select doesn't exist
         fetchCityName(cityId);
@@ -267,7 +267,7 @@ function getVehicleNameById(vehicleId) {
     }
     
     // Use the select options to get vehicle names
-    const vehicleSelect = document.getElementById('vehicleType'));)
+    const vehicleSelect = document.getElementById('vehicleType');
     if (!vehicleSelect) {
         // Fetch vehicle info from API if select doesn't exist
         fetchVehicleName(vehicleId);
@@ -317,12 +317,12 @@ async function fetchVehicleName(vehicleId) {
 
 // Update the price preview
 async function updateQuotePrice() {
-    const originCity = document.getElementById('originCity'));)
-    const destCity = document.getElementById('destinationCity'));)
-    const vehicleType = document.getElementById('vehicleType'));)
-    const paxCount = document.getElementById('paxCount'));)
+    const originCity = document.getElementById('originCity');
+    const destCity = document.getElementById('destinationCity');
+    const vehicleType = document.getElementById('vehicleType');
+    const paxCount = document.getElementById('paxCount');
     const priceAlert = document.querySelector('.quote-price-alert');
-    const additionalSegmentsSummary = document.getElementById('additionalSegmentsSummary'));)
+    const additionalSegmentsSummary = document.getElementById('additionalSegmentsSummary');
     
     // Check if all elements exist
     if (!originCity || !destCity || !vehicleType || !paxCount || !priceAlert) {
@@ -394,8 +394,8 @@ async function updateQuotePrice() {
             const container = additionalSegmentContainers[i];
             const segmentIndex = parseInt(container.id.split('-')[1]);
             
-            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`));
-            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`));
+            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`);
+            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`);
             
             if (segmentOriginSelect && segmentDestSelect && 
                 segmentOriginSelect.value && segmentDestSelect.value) {
@@ -461,7 +461,7 @@ async function updateQuotePrice() {
 
 // Add an additional segment field to the form
 function addSegmentField() {
-    const additionalSegmentsContainer = document.getElementById('additionalSegments'));)
+    const additionalSegmentsContainer = document.getElementById('additionalSegments');
     const segmentIndex = document.querySelectorAll('.segment-container').length + 1;
     
     const segmentHtml = `
@@ -501,7 +501,7 @@ function addSegmentField() {
     if (removeButton) {
         removeButton.addEventListener('click', function() {
             const segmentId = this.getAttribute('data-segment');
-            const segmentElement = document.getElementById(`segment-${segmentId}`));
+            const segmentElement = document.getElementById(`segment-${segmentId}`);
             segmentElement.remove();
             updateSegmentNumbers();
             // Update the main quote price summary after removing a segment
@@ -510,8 +510,8 @@ function addSegmentField() {
     }
     
     // Add event listeners to the new selects for updating price
-    const originSelect = document.getElementById(`originCity-${segmentIndex}`));
-    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`));
+    const originSelect = document.getElementById(`originCity-${segmentIndex}`);
+    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`);
     
     if (originSelect && destSelect) {
         originSelect.addEventListener('change', () => {
@@ -530,7 +530,7 @@ function addSegmentField() {
 
 // Get all city options as HTML
 function getCityOptions() {
-    const originCitySelect = document.getElementById('originCity'));)
+    const originCitySelect = document.getElementById('originCity');
     if (!originCitySelect) return '';
     
     return Array.from(originCitySelect.options)
@@ -554,9 +554,9 @@ function updateSegmentNumbers() {
 
 // Update price preview for an additional segment
 async function updateSegmentPrice(segmentIndex) {
-    const originSelect = document.getElementById(`originCity-${segmentIndex}`));
-    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`));
-    const vehicleSelect = document.getElementById('vehicleType'));)
+    const originSelect = document.getElementById(`originCity-${segmentIndex}`);
+    const destSelect = document.getElementById(`destinationCity-${segmentIndex}`);
+    const vehicleSelect = document.getElementById('vehicleType');
     const pricePreview = document.querySelector(`#segment-${segmentIndex} .segment-price-preview`);
     
     if (!originSelect || !destSelect || !vehicleSelect || !pricePreview) {
@@ -633,13 +633,13 @@ async function updateSegmentPrice(segmentIndex) {
 async function createQuote() {
     try {
         // Get form elements
-        const customerNameEl = document.getElementById('customerName'));)
-        const paxCountEl = document.getElementById('paxCount'));)
-        const travelDateEl = document.getElementById('travelDate'));)
-        const notesEl = document.getElementById('notes'));)
-        const originCityEl = document.getElementById('originCity'));)
-        const destCityEl = document.getElementById('destinationCity'));)
-        const vehicleTypeEl = document.getElementById('vehicleType'));)
+        const customerNameEl = document.getElementById('customerName');
+        const paxCountEl = document.getElementById('paxCount');
+        const travelDateEl = document.getElementById('travelDate');
+        const notesEl = document.getElementById('notes');
+        const originCityEl = document.getElementById('originCity');
+        const destCityEl = document.getElementById('destinationCity');
+        const vehicleTypeEl = document.getElementById('vehicleType');
         
         // Check if required elements exist
         if (!customerNameEl || !paxCountEl || !travelDateEl || !originCityEl || !destCityEl || !vehicleTypeEl) {
@@ -682,8 +682,8 @@ async function createQuote() {
             const container = additionalSegmentContainers[i];
             const segmentIndex = parseInt(container.id.split('-')[1]);
             
-            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`));
-            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`));
+            const segmentOriginSelect = document.getElementById(`originCity-${segmentIndex}`);
+            const segmentDestSelect = document.getElementById(`destinationCity-${segmentIndex}`);
             
             if (segmentOriginSelect && segmentDestSelect) {
                 const segmentOriginId = parseInt(segmentOriginSelect.value);
@@ -784,9 +784,9 @@ async function viewQuoteDetails(quoteId) {
         hideLoading();
         
         // Check if modal and content elements exist
-        const quoteDetailsContent = document.getElementById('quoteDetailsContent'));)
-        const quoteDetailsModal = document.getElementById('quoteDetailsModal'));)
-        const exportPdfBtn = document.getElementById('quoteExportPdfBtn'));)
+        const quoteDetailsContent = document.getElementById('quoteDetailsContent');
+        const quoteDetailsModal = document.getElementById('quoteDetailsModal');
+        const exportPdfBtn = document.getElementById('quoteExportPdfBtn');
         
         if (!quoteDetailsContent || !quoteDetailsModal) {
             console.error('Quote details modal elements not found');
@@ -866,7 +866,7 @@ async function viewQuoteDetails(quoteId) {
         document.getElementById('addSegmentBtn').onclick = () => showAddSegmentModal(quoteId);
         
         // Show modal
-        const modal = new bootstrap.Modal(quoteDetailsModal);)
+        const modal = new bootstrap.Modal(quoteDetailsModal);
         modal.show();
         
     } catch (error) {
@@ -882,7 +882,7 @@ async function viewQuoteDetails(quoteId) {
 
 // Show delete confirmation modal
 function showDeleteConfirmation(quoteId) {
-    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal');
     document.getElementById('deleteQuoteId').value = quoteId;
     document.getElementById('confirmDeleteBtn').onclick = deleteQuote;
     modal.show();
@@ -907,10 +907,10 @@ async function deleteQuote() {
         hideLoading();
         
         // Close all modals
-        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
+        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal');
         if (deleteConfirmModal) deleteConfirmModal.hide();
         
-        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal'));
+        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal');
         if (quoteDetailsModal) quoteDetailsModal.hide();
         
         // Show success message
@@ -953,7 +953,7 @@ function showEditQuoteModal(quoteId) {
     document.getElementById('saveQuoteChangesBtn').onclick = saveQuoteChanges;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal'));
+    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal');
     modal.show();
 }
 
@@ -988,7 +988,7 @@ async function saveQuoteChanges() {
         hideLoading();
         
         // Close the edit modal
-        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal'));)
+        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal');
         if (editModal) editModal.hide();
         
         // Show success message
@@ -1017,9 +1017,9 @@ function showAddSegmentModal(quoteId) {
     document.getElementById('addSegmentPricePreview').style.display = 'none';
     
     // Setup event listeners for price preview
-    const originSelect = document.getElementById('addSegmentOrigin'));)
-    const destSelect = document.getElementById('addSegmentDestination'));)
-    const vehicleSelect = document.getElementById('addSegmentVehicle'));)
+    const originSelect = document.getElementById('addSegmentOrigin');
+    const destSelect = document.getElementById('addSegmentDestination');
+    const vehicleSelect = document.getElementById('addSegmentVehicle');
     
     if (originSelect && destSelect && vehicleSelect) {
         [originSelect, destSelect, vehicleSelect].forEach(field => {
@@ -1031,7 +1031,7 @@ function showAddSegmentModal(quoteId) {
     document.getElementById('saveSegmentBtn').onclick = saveNewSegment;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal'));))
+    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal');
     modal.show();
 }
 
@@ -1040,7 +1040,7 @@ async function updateAddSegmentPrice() {
     const originId = document.getElementById('addSegmentOrigin').value;
     const destId = document.getElementById('addSegmentDestination').value;
     const vehicleId = document.getElementById('addSegmentVehicle').value;
-    const pricePreview = document.getElementById('addSegmentPricePreview'));)
+    const pricePreview = document.getElementById('addSegmentPricePreview');
     
     if (!originId || !destId || !vehicleId || !pricePreview) {
         return;
@@ -1152,7 +1152,7 @@ async function saveNewSegment() {
         hideLoading();
         
         // Close the modal
-        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));))
+        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal');
         if (addSegmentModal) addSegmentModal.hide();
         
         // Show success message
@@ -1179,7 +1179,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Only initialize quote-specific elements if we're on the quotes page
     if (isQuotePage) {
         // Initialize date picker with today's date if it exists
-        const travelDateInput = document.getElementById('travelDate'));)
+        const travelDateInput = document.getElementById('travelDate');
         if (travelDateInput) {
             const today = new Date();
             const formattedDate = today.toISOString().substr(0, 10);
@@ -1190,16 +1190,16 @@ document.addEventListener('DOMContentLoaded', function() {
         loadRecentQuotes();
         
         // Add event listener for the "Add Segment" button
-        const addSegmentButton = document.getElementById('addSegmentButton'));)
+        const addSegmentButton = document.getElementById('addSegmentButton');
         if (addSegmentButton) {
             addSegmentButton.addEventListener('click', addSegmentField);
         }
         
         // Add event listeners to form fields if they exist
-        const originCity = document.getElementById('originCity'));)
-        const destinationCity = document.getElementById('destinationCity'));)
-        const vehicleType = document.getElementById('vehicleType'));)
-        const paxCount = document.getElementById('paxCount'));)
+        const originCity = document.getElementById('originCity');
+        const destinationCity = document.getElementById('destinationCity');
+        const vehicleType = document.getElementById('vehicleType');
+        const paxCount = document.getElementById('paxCount');
         
         if (originCity && destinationCity && vehicleType && paxCount) {
             [originCity, destinationCity, vehicleType, paxCount].forEach(field => {
@@ -1208,7 +1208,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Form submission if the form exists
-        const createQuoteForm = document.getElementById('createQuoteForm'));)
+        const createQuoteForm = document.getElementById('createQuoteForm');
         if (createQuoteForm) {
             createQuoteForm.addEventListener('submit', function(e) {
                 e.preventDefault();
@@ -1217,17 +1217,17 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         // Initialize action buttons
-        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn'));)
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
         if (confirmDeleteBtn) {
             confirmDeleteBtn.addEventListener('click', deleteQuote);
         }
         
-        const saveQuoteChangesBtn = document.getElementById('saveQuoteChangesBtn'));)
+        const saveQuoteChangesBtn = document.getElementById('saveQuoteChangesBtn');
         if (saveQuoteChangesBtn) {
             saveQuoteChangesBtn.addEventListener('click', saveQuoteChanges);
         }
         
-        const saveSegmentBtn = document.getElementById('saveSegmentBtn'));)
+        const saveSegmentBtn = document.getElementById('saveSegmentBtn');
         if (saveSegmentBtn) {
             saveSegmentBtn.addEventListener('click', saveNewSegment);
         }
