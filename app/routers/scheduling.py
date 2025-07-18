@@ -1,5 +1,5 @@
 # app/routers/scheduling.py
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse
 from sqlmodel import Session, select
 from typing import List, Optional, Dict, Any
@@ -474,6 +474,34 @@ def attempt_auto_resolution(conflict: ConflictInfo, session: Session) -> bool:
         
         logger.info(f"Automatically resolved conflict by moving booking {flexible_booking.id}")
         return True
+
+@router.get("/api/resources")
+async def get_resources_by_type(
+    type: Optional[str] = Query(None, description="Filter by resource type"),
+    session: Session = Depends(get_session)
+):
+    """Get resources, optionally filtered by type"""
+    try:
+        query = select(Resource)
+        
+        if type:
+            query = query.where(Resource.type == type)
+        
+        resources = session.exec(query).all()
+        
+        return [
+            {
+                "id": resource.id,
+                "name": resource.name,
+                "type": resource.type,
+                "description": resource.description,
+                "status": resource.status
+            }
+            for resource in resources
+        ]
+    except Exception as e:
+        logger.error(f"Error getting resources: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get resources")
     
     return False
 

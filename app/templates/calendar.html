@@ -646,6 +646,35 @@ function showDayViewInline() {
     container.innerHTML = html;
 }
 
+// Function to load resources based on selected type
+async function loadResourceOptions() {
+    const resourceType = document.getElementById('scheduleResourceType').value;
+    const resourceSelect = document.getElementById('scheduleResource');
+    
+    // Clear existing options
+    resourceSelect.innerHTML = '<option value="">Select Resource</option>';
+    
+    if (!resourceType) return;
+    
+    try {
+        const response = await fetch(`/api/resources?type=${resourceType}`);
+        if (!response.ok) throw new Error('Failed to load resources');
+        
+        const resources = await response.json();
+        
+        resources.forEach(resource => {
+            const option = document.createElement('option');
+            option.value = resource.id;
+            option.textContent = resource.name;
+            resourceSelect.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error loading resources:', error);
+        // Show error message to user
+        resourceSelect.innerHTML = '<option value="">Error loading resources</option>';
+    }
+}
+
 // Initialize calendar on page load
 document.addEventListener('DOMContentLoaded', function() {
     // Set Month as active by default
