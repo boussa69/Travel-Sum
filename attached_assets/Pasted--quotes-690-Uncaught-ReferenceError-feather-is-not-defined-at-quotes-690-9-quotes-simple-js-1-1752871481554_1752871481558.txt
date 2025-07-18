@@ -1,0 +1,59 @@
+
+﻿
+quotes:690 Uncaught ReferenceError: feather is not defined
+    at quotes:690:9
+quotes-simple.js:1154 Quotes functionality initialized successfully
+quotes-simple.js:102 Starting to load recent quotes
+9
+Mixed Content: The page at '<URL>' was loaded over HTTPS, but requested an insecure resource '<URL>'. This request has been blocked; the content must be served over HTTPS.
+quotes-simple.js:176 Error loading quotes: TypeError: Failed to fetch
+    at loadRecentQuotes (quotes-simple.js:112:13)
+    at HTMLDocument.<anonymous> (quotes-simple.js:1167:9)
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:697 Creating quote with data: 
+Object
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast
+quotes-simple.js:733 Error creating quote: TypeError: Failed to fetch
+    at createQuote (quotes-simple.js:700:32)
+    at HTMLFormElement.<anonymous> (quotes-simple.js:1192:17)
+quotes-simple.js:47 Toast container not found, cannot show toast

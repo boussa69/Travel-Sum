@@ -109,7 +109,7 @@ async function loadRecentQuotes() {
         
         // Race the fetch against the timeout
         const response = await Promise.race([
-            fetch('/api/quotes'),
+            fetch('/api/quotes/'),
             timeoutPromise
         ]);
         
@@ -616,7 +616,6 @@ async function updateSegmentPrice(segmentIndex) {
 
 // Create a new quote
 async function createQuote() {
-    console.log('createQuote function called');
     try {
         // Get form elements
         const customerNameEl = document.getElementById('customerName');
@@ -626,16 +625,6 @@ async function createQuote() {
         const originCityEl = document.getElementById('originCity');
         const destCityEl = document.getElementById('destinationCity');
         const vehicleTypeEl = document.getElementById('vehicleType');
-        
-        console.log('Form elements found:', {
-            customerName: !!customerNameEl,
-            paxCount: !!paxCountEl,
-            travelDate: !!travelDateEl,
-            notes: !!notesEl,
-            originCity: !!originCityEl,
-            destinationCity: !!destCityEl,
-            vehicleType: !!vehicleTypeEl
-        });
         
         // Check if required elements exist
         if (!customerNameEl || !paxCountEl || !travelDateEl || !originCityEl || !destCityEl || !vehicleTypeEl) {
@@ -705,10 +694,10 @@ async function createQuote() {
             segments: segments
         };
         
-        console.log('Creating quote with data:', quoteData);
+
         
         // Send request to create quote
-        const response = await fetch('/api/quotes', {
+        const response = await fetch('/api/quotes/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -761,7 +750,7 @@ async function viewQuoteDetails(quoteId) {
         window.currentQuoteId = quoteId;
         
         // Fetch quote details
-        const response = await fetch(`/api/quotes/${quoteId}`);
+        const response = await fetch(`/api/quotes/${quoteId}/`);
         
         if (!response.ok) {
             throw new Error(`Server responded with an error: ${response.status}`);
@@ -849,7 +838,7 @@ async function viewQuoteDetails(quoteId) {
         
         // Update PDF export button URL if it exists
         if (exportPdfBtn) {
-            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf`;
+            exportPdfBtn.href = `/api/quotes/${quoteId}/pdf/`;
         }
         
         // Add event listeners for action buttons
@@ -886,7 +875,7 @@ async function deleteQuote() {
         const quoteId = document.getElementById('deleteQuoteId').value;
         showLoading();
         
-        const response = await fetch(`/api/quotes/${quoteId}`, {
+        const response = await fetch(`/api/quotes/${quoteId}/`, {
             method: 'DELETE'
         });
         
@@ -962,7 +951,7 @@ async function saveQuoteChanges() {
             status: document.getElementById('editStatus').value
         };
         
-        const response = await fetch(`/api/quotes/${quoteId}`, {
+        const response = await fetch(`/api/quotes/${quoteId}/`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
@@ -1105,7 +1094,7 @@ async function saveNewSegment() {
         showLoading();
         
         // First get the current quote to determine the next sequence number
-        const quoteResponse = await fetch(`/api/quotes/${quoteId}`);
+        const quoteResponse = await fetch(`/api/quotes/${quoteId}/`);
         
         if (!quoteResponse.ok) {
             throw new Error(`HTTP error! Status: ${quoteResponse.status}`);
@@ -1124,7 +1113,7 @@ async function saveNewSegment() {
         };
         
         // Send request to add the segment
-        const response = await fetch(`/api/quotes/${quoteId}/segments`, {
+        const response = await fetch(`/api/quotes/${quoteId}/segments/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1198,14 +1187,10 @@ document.addEventListener('DOMContentLoaded', function() {
         // Form submission if the form exists
         const createQuoteForm = document.getElementById('createQuoteForm');
         if (createQuoteForm) {
-            console.log('Form found, adding event listener');
             createQuoteForm.addEventListener('submit', function(e) {
-                console.log('Form submit event triggered');
                 e.preventDefault();
                 createQuote();
             });
-        } else {
-            console.error('createQuoteForm not found!');
         }
         
         // Initialize action buttons
