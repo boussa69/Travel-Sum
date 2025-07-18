@@ -312,12 +312,14 @@
         feather.replace();
     </script>
     
-    <!-- App Scripts -->
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/quotes-simple.js"></script>
-    <script src="/static/js/app.js"></script>
-    <script src="/static/js/theme.js"></script>
-    
-    <!-- Initialization is now handled by quotes-simple.js -->
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+<!-- App Scripts -->
+<script src="/static/js/utils.js"></script>
+<script src="/static/js/quotes-simple.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/theme.js"></script>
+
+<!-- Initialization is now handled by quotes-simple.js -->
+{% endblock %}
