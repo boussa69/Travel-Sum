@@ -812,3 +812,102 @@ async def get_bookings(
         })
     
     return booking_list
+
+@router.post("/api/schedule")
+async def schedule_resource(
+    booking_data: dict,
+    session: Session = Depends(get_session)
+):
+    """Create a new resource booking"""
+    try:
+        # Create new booking
+        booking = ResourceBooking(
+            resource_id=booking_data["resource_id"],
+            booking_date=datetime.strptime(booking_data["booking_date"], "%Y-%m-%d").date(),
+            start_time=datetime.strptime(booking_data["start_time"], "%H:%M").time(),
+            end_time=datetime.strptime(booking_data["end_time"], "%H:%M").time(),
+            priority=booking_data["priority"],
+            flexible=booking_data.get("flexible", False),
+            notes=booking_data.get("notes", ""),
+            status=booking_data.get("status", "confirmed"),
+            created_at=datetime.now(),
+            updated_at=datetime.now()
+        )
+        
+        session.add(booking)
+        session.commit()
+        session.refresh(booking)
+        
+        return {
+            "message": "Resource scheduled successfully",
+            "booking_id": booking.id,
+            "resource_id": booking.resource_id,
+            "date": booking.booking_date.isoformat(),
+            "start_time": booking.start_time.strftime("%H:%M"),
+            "end_time": booking.end_time.strftime("%H:%M")
+        }
+    except Exception as e:
+        logger.error(f"Error scheduling resource: {e}")
+        session.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to schedule resource: {str(e)}")
+
+@router.post("/api/scheduling-suggestions")
+async def get_scheduling_suggestions(
+    request_data: dict,
+    session: Session = Depends(get_session)
+):
+    """Get scheduling suggestions for a resource type and time slot"""
+    try:
+        resource_type = request_data["resource_type"]
+        date_str = request_data["date"]
+        start_time_str = request_data["start_time"]
+        end_time_str = request_data["end_time"]
+        
+        # Parse date and times
+        booking_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        start_time = datetime.strptime(start_time_str, "%H:%M").time()
+        end_time = datetime.strptime(end_time_str, "%H:%M").time()
+        
+        # Get available resources of the specified type
+        resources = session.exec(
+            select(Resource).where(
+                Resource.type == resource_type,
+                Resource.status == "AVAILABLE"
+            )
+        ).all()
+        
+        suggestions = []
+        
+        for resource in resources:
+            # Check if resource is available at the requested time
+            conflicting_bookings = session.exec(
+                select(ResourceBooking).where(
+                    ResourceBooking.resource_id == resource.id,
+                    ResourceBooking.booking_date == booking_date,
+                    ResourceBooking.status == "confirmed",
+                    ResourceBooking.start_time < end_time,
+                    ResourceBooking.end_time > start_time
+                )
+            ).all()
+            
+            if not conflicting_bookings:
+                # Resource is available
+                confidence_score = 95  # High confidence for direct match
+                suggestions.append({
+                    "resource_id": resource.id,
+                    "resource_name": resource.name,
+                    "resource_type": resource.type,
+                    "date": date_str,
+                    "start_time": start_time_str,
+                    "end_time": end_time_str,
+                    "confidence_score": confidence_score
+                })
+        
+        # Sort by confidence score (highest first)
+        suggestions.sort(key=lambda x: x["confidence_score"], reverse=True)
+        
+        return suggestions[:5]  # Return top 5 suggestions
+        
+    except Exception as e:
+        logger.error(f"Error getting scheduling suggestions: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get suggestions: {str(e)}")

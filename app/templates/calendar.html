@@ -675,6 +675,151 @@ async function loadResourceOptions() {
     }
 }
 
+// Function to schedule a resource
+async function scheduleResource() {
+    const form = document.getElementById('scheduleForm');
+    const formData = new FormData(form);
+    
+    // Get form values
+    const resourceType = document.getElementById('scheduleResourceType').value;
+    const resourceId = document.getElementById('scheduleResource').value;
+    const scheduleDate = document.getElementById('scheduleDate').value;
+    const startTime = document.getElementById('scheduleStartTime').value;
+    const endTime = document.getElementById('scheduleEndTime').value;
+    const priority = document.getElementById('schedulePriority').value;
+    const flexible = document.getElementById('scheduleFlexible').checked;
+    const notes = document.getElementById('scheduleNotes').value;
+    
+    // Validate required fields
+    if (!resourceType || !resourceId || !scheduleDate || !startTime || !endTime) {
+        alert('Please fill in all required fields');
+        return;
+    }
+    
+    const bookingData = {
+        resource_id: parseInt(resourceId),
+        booking_date: scheduleDate,
+        start_time: startTime,
+        end_time: endTime,
+        priority: parseInt(priority),
+        flexible: flexible,
+        notes: notes,
+        status: 'confirmed'
+    };
+    
+    try {
+        const response = await fetch('/api/schedule', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(bookingData)
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            alert('Resource scheduled successfully!');
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('scheduleModal'));
+            modal.hide();
+            
+            // Clear form
+            form.reset();
+            
+            // Refresh calendar view
+            if (document.querySelector('button[onclick="switchView(\'month\')"]').classList.contains('active')) {
+                showMonthViewInline();
+            } else if (document.querySelector('button[onclick="switchView(\'week\')"]').classList.contains('active')) {
+                showWeekViewInline();
+            } else if (document.querySelector('button[onclick="switchView(\'day\')"]').classList.contains('active')) {
+                showDayViewInline();
+            }
+        } else {
+            const error = await response.json();
+            alert(`Error scheduling resource: ${error.detail || 'Unknown error'}`);
+        }
+    } catch (error) {
+        console.error('Error scheduling resource:', error);
+        alert('Error scheduling resource. Please try again.');
+    }
+}
+
+// Function to get scheduling suggestions
+async function getSuggestions() {
+    const resourceType = document.getElementById('scheduleResourceType').value;
+    const scheduleDate = document.getElementById('scheduleDate').value;
+    const startTime = document.getElementById('scheduleStartTime').value;
+    const endTime = document.getElementById('scheduleEndTime').value;
+    
+    if (!resourceType || !scheduleDate || !startTime || !endTime) {
+        alert('Please fill in the resource type, date, and time fields first');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/scheduling-suggestions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                resource_type: resourceType,
+                date: scheduleDate,
+                start_time: startTime,
+                end_time: endTime
+            })
+        });
+        
+        if (response.ok) {
+            const suggestions = await response.json();
+            displaySuggestions(suggestions);
+        } else {
+            console.error('Error getting suggestions');
+        }
+    } catch (error) {
+        console.error('Error getting suggestions:', error);
+    }
+}
+
+// Function to display scheduling suggestions
+function displaySuggestions(suggestions) {
+    const suggestionsContainer = document.getElementById('schedulingSuggestions');
+    const suggestionsList = document.getElementById('suggestionsList');
+    
+    if (suggestions.length === 0) {
+        suggestionsList.innerHTML = '<p class="text-muted">No suggestions available</p>';
+    } else {
+        let html = '';
+        suggestions.forEach(suggestion => {
+            html += `
+                <div class="suggestion-item" onclick="applySuggestion(${suggestion.resource_id}, '${suggestion.date}', '${suggestion.start_time}', '${suggestion.end_time}')">
+                    <strong>${suggestion.resource_name}</strong>
+                    <small class="text-muted">${suggestion.resource_type}</small>
+                    <div class="mt-1">
+                        <small>${suggestion.date} ${suggestion.start_time} - ${suggestion.end_time}</small>
+                        <span class="confidence-score">${suggestion.confidence_score}%</span>
+                    </div>
+                </div>
+            `;
+        });
+        suggestionsList.innerHTML = html;
+    }
+    
+    suggestionsContainer.style.display = 'block';
+}
+
+// Function to apply a scheduling suggestion
+function applySuggestion(resourceId, date, startTime, endTime) {
+    document.getElementById('scheduleResource').value = resourceId;
+    document.getElementById('scheduleDate').value = date;
+    document.getElementById('scheduleStartTime').value = startTime;
+    document.getElementById('scheduleEndTime').value = endTime;
+    
+    // Hide suggestions
+    document.getElementById('schedulingSuggestions').style.display = 'none';
+}
+
 // Initialize calendar on page load
 document.addEventListener('DOMContentLoaded', function() {
     // Set Month as active by default
