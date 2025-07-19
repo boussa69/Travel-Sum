@@ -1,0 +1,641 @@
+{% extends "base.html" %}
+
+{% block title %}Enhanced Pricing Engine - TravelSum{% endblock %}
+
+{% block styles %}
+<style>
+    .pricing-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid var(--bs-primary);
+    }
+    
+    .pricing-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .metric-card {
+        background: linear-gradient(135deg, var(--bs-primary) 0%, var(--bs-info) 100%);
+        color: white;
+        border-radius: 12px;
+    }
+    
+    .competitor-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+    }
+    
+    .price-trend-up {
+        color: var(--bs-success);
+    }
+    
+    .price-trend-down {
+        color: var(--bs-danger);
+    }
+    
+    .market-data-chart {
+        height: 300px;
+        background: var(--bs-dark);
+        border-radius: 8px;
+        border: 1px solid var(--bs-border-color);
+    }
+    
+    .optimization-card {
+        border-left: 4px solid var(--bs-warning);
+        background: rgba(255, 193, 7, 0.1);
+    }
+    
+    .confidence-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--bs-secondary);
+        overflow: hidden;
+    }
+    
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--bs-danger) 0%, var(--bs-warning) 50%, var(--bs-success) 100%);
+        transition: width 0.3s ease;
+    }
+    
+    .rule-priority-high { border-left-color: var(--bs-danger); }
+    .rule-priority-medium { border-left-color: var(--bs-warning); }
+    .rule-priority-low { border-left-color: var(--bs-info); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-2"><i class="bi bi-graph-up-arrow me-3"></i>Enhanced Pricing Engine</h1>
+        <p class="text-muted mb-0">Dynamic pricing with market analysis, competitor monitoring, and profit optimization</p>
+    </div>
+    <div class="btn-group">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#priceCalculatorModal">
+            <i class="bi bi-calculator me-2"></i>Calculate Optimal Price
+        </button>
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#marketDataModal">
+            <i class="bi bi-graph-up me-2"></i>Add Market Data
+        </button>
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#competitorModal">
+            <i class="bi bi-eye me-2"></i>Add Competitor Data
+        </button>
+    </div>
+</div>
+
+<!-- Pricing Analytics Dashboard -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card metric-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title mb-1">Active Rules</h6>
+                        <h3 class="mb-0">{{ pricing_rules|length }}</h3>
+                        <small class="opacity-75">Dynamic pricing rules</small>
+                    </div>
+                    <i class="bi bi-gear fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title mb-1">Competitors Tracked</h6>
+                        <h3 class="mb-0">{{ competitor_prices|length }}</h3>
+                        <small class="opacity-75">Price monitoring</small>
+                    </div>
+                    <i class="bi bi-binoculars fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title mb-1">Optimizations</h6>
+                        <h3 class="mb-0">{{ optimizations|length }}</h3>
+                        <small class="opacity-75">Pending suggestions</small>
+                    </div>
+                    <i class="bi bi-lightbulb fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title mb-1">Market Data</h6>
+                        <h3 class="mb-0">{{ market_data|length }}</h3>
+                        <small class="opacity-75">Regional insights</small>
+                    </div>
+                    <i class="bi bi-globe fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabbed Content -->
+<ul class="nav nav-tabs mb-4" id="pricingTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="pricing-rules-tab" data-bs-toggle="tab" data-bs-target="#pricing-rules" type="button" role="tab">
+            <i class="bi bi-gear me-2"></i>Pricing Rules
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="competitor-analysis-tab" data-bs-toggle="tab" data-bs-target="#competitor-analysis" type="button" role="tab">
+            <i class="bi bi-eye me-2"></i>Competitor Analysis
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="market-insights-tab" data-bs-toggle="tab" data-bs-target="#market-insights" type="button" role="tab">
+            <i class="bi bi-graph-up me-2"></i>Market Insights
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="optimizations-tab" data-bs-toggle="tab" data-bs-target="#optimizations" type="button" role="tab">
+            <i class="bi bi-lightbulb me-2"></i>Optimizations
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="pricingTabsContent">
+    <!-- Pricing Rules Tab -->
+    <div class="tab-pane fade show active" id="pricing-rules" role="tabpanel">
+        <div class="row">
+            {% for rule in pricing_rules %}
+            <div class="col-md-6 mb-3">
+                <div class="card pricing-card rule-priority-{{ 'high' if rule.priority >= 3 else 'medium' if rule.priority >= 2 else 'low' }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0">{{ rule.rule_name }}</h6>
+                            <span class="badge bg-primary">Priority {{ rule.priority }}</span>
+                        </div>
+                        <p class="text-muted small mb-2">{{ rule.service_type|title }} services</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">Condition:</small>
+                                <div>{{ rule.condition_type|title }} {{ rule.trigger_condition.replace('_', ' ')|title }} {{ rule.trigger_value }}</div>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">Adjustment:</small>
+                                <div class="fw-bold">
+                                    {{ '+' if rule.adjustment_value > 0 else '' }}{{ rule.adjustment_value }}{{ '%' if rule.adjustment_type == 'percentage' else '€' }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">Max Adjustment: {{ rule.max_adjustment * 100 }}% | Min Margin: {{ rule.min_margin * 100 }}%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if not pricing_rules %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-gear display-4 text-muted"></i>
+                    <h5 class="mt-3 text-muted">No Pricing Rules</h5>
+                    <p class="text-muted">Create dynamic pricing rules to automatically adjust prices based on market conditions.</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#pricingRuleModal">
+                        <i class="bi bi-plus-circle me-2"></i>Create First Rule
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Competitor Analysis Tab -->
+    <div class="tab-pane fade" id="competitor-analysis" role="tabpanel">
+        <div class="row">
+            {% for competitor in competitor_prices %}
+            <div class="col-md-6 mb-3">
+                <div class="card pricing-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0">{{ competitor.competitor_name }}</h6>
+                            <div class="d-flex gap-1">
+                                {% for i in range(5) %}
+                                <i class="bi bi-star{{ '-fill' if i < competitor.competitor_rating else '' }} text-warning"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-2">{{ competitor.service_name }}</p>
+                        
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">Their Price:</small>
+                                <div class="h5 mb-0">€{{ "%.2f"|format(competitor.competitor_price) }}</div>
+                            </div>
+                            <div class="col-6 text-end">
+                                <small class="text-muted">Our Price:</small>
+                                <div class="h5 mb-0">€{{ "%.2f"|format(competitor.our_equivalent_price) }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="text-muted">Price Difference:</small>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge {{ 'bg-danger' if competitor.price_difference > 0 else 'bg-success' }}">
+                                    {{ '+' if competitor.price_difference > 0 else '' }}€{{ "%.2f"|format(competitor.price_difference) }}
+                                </span>
+                                <span class="small {{ 'text-danger' if competitor.price_difference_percentage > 0 else 'text-success' }}">
+                                    {{ '+' if competitor.price_difference_percentage > 0 else '' }}{{ "%.1f"|format(competitor.price_difference_percentage) }}%
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="text-muted">Quality Score: {{ competitor.service_quality_score }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if not competitor_prices %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-eye display-4 text-muted"></i>
+                    <h5 class="mt-3 text-muted">No Competitor Data</h5>
+                    <p class="text-muted">Start tracking competitor prices to optimize your pricing strategy.</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#competitorModal">
+                        <i class="bi bi-plus-circle me-2"></i>Add Competitor
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Market Insights Tab -->
+    <div class="tab-pane fade" id="market-insights" role="tabpanel">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">Market Demand Trends</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="market-data-chart" id="marketTrendChart">
+                            <canvas id="demandChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                {% for market in market_data %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ market.market_region|title }}</h6>
+                        <p class="text-muted small">{{ market.service_category|title }}</p>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted">Demand Level:</small>
+                            <span class="badge {{ 'bg-danger' if market.demand_level == 'peak' else 'bg-warning' if market.demand_level == 'high' else 'bg-info' if market.demand_level == 'medium' else 'bg-secondary' }}">
+                                {{ market.demand_level|title }}
+                            </span>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted">Demand Score:</small>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" style="width: {{ market.demand_score * 100 }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ "%.1f"|format(market.demand_score * 100) }}%</small>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted">Price Sensitivity:</small>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: {{ market.price_sensitivity * 100 }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ "%.1f"|format(market.price_sensitivity * 100) }}%</small>
+                        </div>
+                        
+                        <div>
+                            <small class="text-muted">Optimal Margin:</small>
+                            <div class="fw-bold">{{ "%.1f"|format(market.optimal_margin * 100) }}%</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not market_data %}
+                <div class="text-center py-4">
+                    <i class="bi bi-graph-up display-4 text-muted"></i>
+                    <h6 class="mt-3 text-muted">No Market Data</h6>
+                    <p class="text-muted small">Add market insights to improve pricing decisions.</p>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#marketDataModal">
+                        <i class="bi bi-plus-circle me-1"></i>Add Data
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Optimizations Tab -->
+    <div class="tab-pane fade" id="optimizations" role="tabpanel">
+        <div class="row">
+            {% for optimization in optimizations %}
+            <div class="col-md-6 mb-3">
+                <div class="card optimization-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0">Service ID: {{ optimization.service_id }}</h6>
+                            <span class="badge {{ 'bg-danger' if optimization.implementation_urgency == 'critical' else 'bg-warning' if optimization.implementation_urgency == 'high' else 'bg-info' }}">
+                                {{ optimization.implementation_urgency|title }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-muted small mb-2">{{ optimization.optimization_reason.replace('_', ' ')|title }}</p>
+                        
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <small class="text-muted">Current Price:</small>
+                                <div class="h6 mb-0">€{{ "%.2f"|format(optimization.current_price) }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Suggested Price:</small>
+                                <div class="h6 mb-0 text-primary">€{{ "%.2f"|format(optimization.suggested_price) }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted">Expected Impact:</small>
+                            <div class="d-flex justify-content-between">
+                                <span class="small">Conversion: {{ '+' if optimization.expected_conversion_change > 0 else '' }}{{ "%.1f"|format(optimization.expected_conversion_change * 100) }}%</span>
+                                <span class="small">Revenue: {{ '+' if optimization.expected_revenue_change > 0 else '' }}{{ "%.1f"|format(optimization.expected_revenue_change * 100) }}%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">Confidence Score:</small>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: {{ optimization.confidence_score * 100 }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ "%.0f"|format(optimization.confidence_score * 100) }}%</small>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary btn-sm" onclick="applyOptimization({{ optimization.id }})">
+                                <i class="bi bi-check me-1"></i>Apply
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-eye me-1"></i>Review
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if not optimizations %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-lightbulb display-4 text-muted"></i>
+                    <h5 class="mt-3 text-muted">No Optimizations Available</h5>
+                    <p class="text-muted">Optimization suggestions will appear here based on market analysis and performance data.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+
+<!-- Price Calculator Modal -->
+<div class="modal fade" id="priceCalculatorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Optimal Price Calculator</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="priceCalculatorForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <select class="form-select" id="calcServiceType" name="service_type" required>
+                                    <option value="">Select Service Type</option>
+                                    <option value="package">Package</option>
+                                    <option value="tour">Tour</option>
+                                </select>
+                                <label>Service Type</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <select class="form-select" id="calcServiceId" name="service_id" required>
+                                    <option value="">Select Service</option>
+                                </select>
+                                <label>Service</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" id="calcPassengers" name="passengers" value="2" min="1" required>
+                                <label>Passengers</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="date" class="form-control" id="calcTravelDate" name="travel_date" required>
+                                <label>Travel Date</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-primary w-100" onclick="calculateOptimalPrice()">
+                        <i class="bi bi-calculator me-2"></i>Calculate Optimal Price
+                    </button>
+                </form>
+                
+                <div id="priceCalculationResults" class="mt-4" style="display: none;">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Market Data Modal -->
+<div class="modal fade" id="marketDataModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Market Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="marketDataForm">
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <select class="form-select" name="market_region" required>
+                                <option value="">Select Region</option>
+                                <option value="egypt">Egypt</option>
+                                <option value="middle_east">Middle East</option>
+                                <option value="mediterranean">Mediterranean</option>
+                            </select>
+                            <label>Market Region</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <select class="form-select" name="service_category" required>
+                                <option value="">Select Category</option>
+                                <option value="tours">Tours</option>
+                                <option value="accommodation">Accommodation</option>
+                                <option value="transport">Transport</option>
+                            </select>
+                            <label>Service Category</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <select class="form-select" name="demand_level" required>
+                                <option value="">Select Demand Level</option>
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                                <option value="peak">Peak</option>
+                            </select>
+                            <label>Demand Level</label>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="demand_score" step="0.01" min="0" max="1" required>
+                                <label>Demand Score (0-1)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="price_sensitivity" step="0.01" min="0" max="1" required>
+                                <label>Price Sensitivity (0-1)</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <input type="number" class="form-control" name="optimal_margin" step="0.01" min="0" max="1" required>
+                            <label>Optimal Margin (0-1)</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveMarketData()">Save Market Data</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Competitor Modal -->
+<div class="modal fade" id="competitorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Competitor Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="competitorForm">
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" name="competitor_name" required>
+                            <label>Competitor Name</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" name="service_name" required>
+                            <label>Service Name</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <select class="form-select" name="service_category" required>
+                                <option value="">Select Category</option>
+                                <option value="packages">Packages</option>
+                                <option value="tours">Tours</option>
+                                <option value="accommodation">Accommodation</option>
+                                <option value="transport">Transport</option>
+                            </select>
+                            <label>Service Category</label>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="competitor_price" step="0.01" required>
+                                <label>Competitor Price (€)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="our_equivalent_price" step="0.01" required>
+                                <label>Our Equivalent Price (€)</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="competitor_rating" step="0.1" min="1" max="5" value="3.0">
+                                <label>Competitor Rating (1-5)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" name="service_quality_score" step="0.1" min="0.5" max="1.5" value="1.0">
+                                <label>Quality Score (0.5-1.5)</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-floating">
+                            <textarea class="form-control" name="notes" style="height: 100px"></textarea>
+                            <label>Notes (Optional)</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCompetitorData()">Save Competitor Data</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/pricing_engine.js"></script>
+{% endblock %}

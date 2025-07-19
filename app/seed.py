@@ -3,7 +3,7 @@ from .database import engine, Session
 from .models import (
     City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, 
     PackageDeal, PackageItem, GroupDiscountTier, SeasonPeriod, SeasonalPriceAdjustment,
-    PartnerBusiness, PartnerService, CompetitivePricing, DynamicPricingRule, 
+    PartnerBusiness, PartnerService, CompetitivePricing, EnhancedPricingRule, 
     PricingHistory, SmartPackageSuggestion
 )
 from datetime import datetime

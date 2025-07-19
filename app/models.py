@@ -430,26 +430,111 @@ class CompetitivePricing(SQLModel, table=True):
     notes: Optional[str] = None
 
 
-class DynamicPricingRule(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    rule_name: str
-    service_type: str                             # all | tour | accommodation | activity
-    condition_type: str                           # demand | season | competition | capacity
-    trigger_value: float                          # Threshold value that triggers the rule
-    adjustment_type: str                          # percentage | fixed_amount
-    adjustment_value: float                       # Amount or percentage to adjust
-    max_adjustment: float = 0.30                  # Maximum adjustment allowed (30% default)
-    active: bool = True
+# Removed duplicate - using enhanced version below
 
 
 class PricingHistory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    service_id: int                               # ID of the service being priced
-    service_type: str                             # tour | accommodation | activity
+    service_type: str                             # package | tour | accommodation | activity
+    service_id: int                               # ID of the service (package_id, tour_id, etc.)
     original_price: float
     adjusted_price: float
-    adjustment_reason: str                        # season | competition | demand | manual
-    applied_date: datetime
+    adjustment_reason: str                        # seasonal | competitor | demand | margin_optimization
+    adjustment_percentage: float
+    market_data: Optional[str] = None             # JSON with market analysis data
+    competitor_data: Optional[str] = None         # JSON with competitor pricing
+    profit_margin: float                          # Actual profit margin after adjustment
+    booking_count: int = 0                        # Bookings at this price point
+    conversion_rate: float = 0.0                  # Conversion rate at this price
+    created_at: datetime = Field(default_factory=datetime.now)
+
+
+# ── Enhanced Pricing Engine Models ─────────────────────────────────────────────────
+class MarketData(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    market_region: str                            # egypt | middle_east | mediterranean
+    service_category: str                         # tours | accommodation | transport
+    demand_level: str                             # low | medium | high | peak
+    demand_score: float                           # 0.0 to 1.0
+    price_sensitivity: float                      # 0.0 to 1.0 (how sensitive customers are to price)
+    optimal_margin: float                         # Market-suggested optimal margin
+    last_updated: datetime = Field(default_factory=datetime.now)
+    data_source: str = "internal"                 # internal | external_api | manual
+
+
+class CompetitorPrice(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    competitor_name: str
+    competitor_rating: float = 0.0                # 1.0 to 5.0 rating
+    service_name: str
+    service_category: str                         # similar categorization to our services
+    competitor_price: float
+    our_equivalent_price: float
+    price_difference: float                       # positive if we're more expensive
+    price_difference_percentage: float
+    service_quality_score: float = 1.0            # 0.5 to 1.5 (quality adjustment factor)
+    last_updated: datetime = Field(default_factory=datetime.now)
+    is_active: bool = True                        # Track if competitor still offers this
+    notes: Optional[str] = None
+
+
+class EnhancedPricingRule(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    rule_name: str
+    service_type: str                             # all | package | tour | accommodation | activity
+    condition_type: str                           # demand | season | competition | capacity | booking_velocity
+    trigger_condition: str                        # greater_than | less_than | between | equals
+    trigger_value: float                          # Threshold value that triggers the rule
+    trigger_value_max: Optional[float] = None     # For 'between' conditions
+    adjustment_type: str                          # percentage | fixed_amount | competitor_match
+    adjustment_value: float                       # Amount or percentage to adjust
+    max_adjustment: float = 0.30                  # Maximum adjustment allowed (30% default)
+    min_margin: float = 0.15                      # Minimum profit margin to maintain
+    priority: int = 1                             # Rule priority (higher number = higher priority)
+    active: bool = True
+    created_at: datetime = Field(default_factory=datetime.now)
+
+
+class PricingOptimization(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    service_type: str
+    service_id: int
+    current_price: float
+    suggested_price: float
+    optimization_reason: str                      # demand_increase | competitor_undercut | margin_improve
+    expected_conversion_change: float             # Expected change in conversion rate
+    expected_revenue_change: float                # Expected change in revenue
+    confidence_score: float                       # 0.0 to 1.0 confidence in the suggestion
+    market_position: str                          # premium | competitive | budget | value
+    implementation_urgency: str                   # low | medium | high | critical
+    created_at: datetime = Field(default_factory=datetime.now)
+    implemented: bool = False
+    implementation_date: Optional[datetime] = None
+
+
+class BookingVelocity(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    service_type: str
+    service_id: int
+    time_period: str                              # daily | weekly | monthly
+    booking_count: int
+    inquiry_count: int                            # Number of inquiries that didn't convert
+    conversion_rate: float                        # bookings / inquiries
+    average_booking_value: float
+    velocity_score: float                         # Normalized velocity score (0.0 to 1.0)
+    trend: str                                    # increasing | stable | decreasing
+    recorded_date: date = Field(default_factory=lambda: datetime.now().date())
+
+
+class SeasonalDemandPattern(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    service_category: str                         # packages | tours | accommodation
+    season_month: int                             # 1-12
+    historical_demand: float                      # Average demand for this month (0.0 to 1.0)
+    price_elasticity: float                       # How demand changes with price (-2.0 to 0.0)
+    optimal_margin_adjustment: float              # Suggested margin adjustment for this month
+    booking_lead_time: int                        # Average days customers book in advance
+    last_updated: datetime = Field(default_factory=datetime.now)
     applied_by: Optional[str] = None
 
 

@@ -13,6 +13,7 @@ import logging
 from .database import init_db, get_session
 from .seed import run as seed_run
 from .routes import router
+from .routers import pricing_engine
 from .models import AppUser, Tour, City, VehicleType, SegmentTemplate, Resource
 from .auth import create_token, get_current_user
 
@@ -233,6 +234,9 @@ app.include_router(packages.router)
 # Include analytics routes
 from .routers import analytics
 app.include_router(analytics.router)
+
+# Include pricing engine routes
+app.include_router(pricing_engine.router)
 
 # Add pricing rules endpoint
 @app.get("/pricing-rules", response_class=HTMLResponse)
