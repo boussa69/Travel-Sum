@@ -30,6 +30,16 @@ class ImportStatus(str, enum.Enum):
     FAILED = "failed"
     PARTIAL = "partial"
 
+class DiscountType(str, enum.Enum):
+    PERCENTAGE = "percentage"
+    FIXED_AMOUNT = "fixed_amount"
+    BUY_X_GET_Y = "buy_x_get_y"
+
+class PackageStatus(str, enum.Enum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SEASONAL = "seasonal"
+
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
@@ -303,10 +313,10 @@ class PackageDeal(SQLModel, table=True):
     min_items: int = 2                            # Minimum number of items to qualify for bundle
     active: bool = True
 
-    items: List["PackageItem"] = Relationship(back_populates="package", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    items: List["PackageDealItem"] = Relationship(back_populates="package", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
 
 
-class PackageItem(SQLModel, table=True):
+class PackageDealItem(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     package_id: int = Field(foreign_key="packagedeal.id")
     item_type: str                                # attraction | meal | transport | accommodation
@@ -314,6 +324,72 @@ class PackageItem(SQLModel, table=True):
     required: bool = False                        # Whether this item is required for the package
 
     package: PackageDeal = Relationship(back_populates="items")
+
+
+# ── Package and Discount Models ─────────────────────────────────────────────────
+class Package(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    description: Optional[str] = None
+    status: PackageStatus = PackageStatus.ACTIVE
+    base_price: float
+    valid_from: date
+    valid_to: date
+    min_passengers: int = 1
+    max_passengers: Optional[int] = None
+    includes_services: Optional[str] = None  # JSON string of included services
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    
+    # Relationships
+    package_items: List["PackageItem"] = Relationship(back_populates="package", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    discounts: List["Discount"] = Relationship(back_populates="package", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+
+
+class PackageItem(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    package_id: int = Field(foreign_key="package.id")
+    item_type: str  # transportation, accommodation, meal, attraction, guide
+    item_name: str
+    item_description: Optional[str] = None
+    cost: float
+    quantity: int = 1
+    is_optional: bool = False
+    
+    package: Package = Relationship(back_populates="package_items")
+
+
+class Discount(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    description: Optional[str] = None
+    discount_type: DiscountType
+    value: float  # percentage (0.15 = 15%) or fixed amount
+    min_passengers: Optional[int] = None
+    max_passengers: Optional[int] = None
+    min_total_amount: Optional[float] = None
+    valid_from: date
+    valid_to: date
+    is_active: bool = True
+    applies_to: str = "all"  # all, transportation, accommodation, packages
+    early_bird_days: Optional[int] = None  # Days before travel date for early bird discount
+    created_at: datetime = Field(default_factory=datetime.now)
+    
+    # For package-specific discounts
+    package_id: Optional[int] = Field(default=None, foreign_key="package.id")
+    package: Optional[Package] = Relationship(back_populates="discounts")
+
+
+class SeasonalPricing(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    season_type: SeasonType
+    start_date: date
+    end_date: date
+    price_adjustment: float  # percentage adjustment (0.20 = 20% increase)
+    applies_to: str = "all"  # all, transportation, accommodation, packages
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=datetime.now)
 
 
 # ── Enhanced Package System Models ───────────────────────────────────────────────
