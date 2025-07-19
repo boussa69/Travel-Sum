@@ -55,6 +55,29 @@
                                     <h6 class="mb-0">Transportation Details</h6>
                                 </div>
                                 <div class="card-body">
+                                    <!-- City Selection First -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="serviceCity" class="form-label">Service City</label>
+                                            <select class="form-select" id="serviceCity" onchange="updateLocationOptions()" required>
+                                                <option value="" selected disabled>Select service city</option>
+                                                {% for city in cities %}
+                                                <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                                {% endfor %}
+                                            </select>
+                                            <small class="text-muted">Choose the city where the transportation service will take place</small>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="serviceType" class="form-label">Service Type</label>
+                                            <select class="form-select" id="serviceType" onchange="updateServiceOptions()">
+                                                <option value="within-city" selected>Within City Service</option>
+                                                <option value="inter-city">Inter-City Service</option>
+                                            </select>
+                                            <small class="text-muted">Most transfers are within the same city</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Location Details -->
                                     <div class="row mb-3">
                                         <div class="col-md-6">
                                             <label for="pickupLocation" class="form-label">Pickup Location</label>
@@ -69,7 +92,7 @@
                                                 </select>
                                                 <input type="text" class="form-control" id="pickupLocation" placeholder="Enter specific location" required>
                                             </div>
-                                            <small class="text-muted">e.g., "Cairo Airport Terminal 1" or "Four Seasons Hotel Cairo"</small>
+                                            <small class="text-muted">e.g., "Cairo Airport Terminal 1" or "Four Seasons Hotel"</small>
                                         </div>
                                         <div class="col-md-6">
                                             <label for="dropoffLocation" class="form-label">Drop-off Location</label>
@@ -84,15 +107,16 @@
                                                 </select>
                                                 <input type="text" class="form-control" id="dropoffLocation" placeholder="Enter specific location" required>
                                             </div>
-                                            <small class="text-muted">e.g., "Steigenberger Hotel El Tahrir" or "Khan El Khalili Bazaar"</small>
+                                            <small class="text-muted">e.g., "Steigenberger Hotel" or "Khan El Khalili Bazaar"</small>
                                         </div>
                                     </div>
                                     
-                                    <div class="row mb-3">
+                                    <!-- Inter-city fields (hidden by default) -->
+                                    <div class="row mb-3" id="interCityFields" style="display: none;">
                                         <div class="col-md-6">
                                             <label for="pickupCity" class="form-label">Pickup City</label>
-                                            <select class="form-select" id="pickupCity" required>
-                                                <option value="" selected disabled>Select city</option>
+                                            <select class="form-select" id="pickupCity">
+                                                <option value="" selected disabled>Select pickup city</option>
                                                 {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
                                                 {% endfor %}
@@ -100,8 +124,8 @@
                                         </div>
                                         <div class="col-md-6">
                                             <label for="dropoffCity" class="form-label">Drop-off City</label>
-                                            <select class="form-select" id="dropoffCity" required>
-                                                <option value="" selected disabled>Select city</option>
+                                            <select class="form-select" id="dropoffCity">
+                                                <option value="" selected disabled>Select drop-off city</option>
                                                 {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
                                                 {% endfor %}

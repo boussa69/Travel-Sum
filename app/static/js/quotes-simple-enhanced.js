@@ -397,16 +397,72 @@ function formatPrice(price) {
     }).format(price);
 }
 
+// Update service options based on service type
+function updateServiceOptions() {
+    const serviceType = document.getElementById('serviceType').value;
+    const interCityFields = document.getElementById('interCityFields');
+    const pickupCityField = document.getElementById('pickupCity');
+    const dropoffCityField = document.getElementById('dropoffCity');
+    
+    if (serviceType === 'inter-city') {
+        // Show inter-city fields
+        interCityFields.style.display = 'block';
+        pickupCityField.required = true;
+        dropoffCityField.required = true;
+    } else {
+        // Hide inter-city fields and use service city for both
+        interCityFields.style.display = 'none';
+        pickupCityField.required = false;
+        dropoffCityField.required = false;
+        
+        // Set both pickup and dropoff city to the selected service city
+        const serviceCity = document.getElementById('serviceCity').value;
+        if (serviceCity) {
+            pickupCityField.value = serviceCity;
+            dropoffCityField.value = serviceCity;
+        }
+    }
+    
+    // Recalculate pricing when service type changes
+    calculateEstimatedPrice();
+}
+
+// Update location options based on selected city
+function updateLocationOptions() {
+    const serviceCity = document.getElementById('serviceCity').value;
+    const serviceCityText = document.getElementById('serviceCity').selectedOptions[0]?.text || '';
+    
+    if (serviceCity) {
+        // Update location placeholders to include city context
+        const cityName = serviceCityText.split(' (')[0]; // Extract city name without code
+        document.getElementById('pickupLocation').placeholder = `Enter location in ${cityName}`;
+        document.getElementById('dropoffLocation').placeholder = `Enter location in ${cityName}`;
+        
+        // For within-city service, automatically set the city fields
+        const serviceType = document.getElementById('serviceType').value;
+        if (serviceType === 'within-city') {
+            document.getElementById('pickupCity').value = serviceCity;
+            document.getElementById('dropoffCity').value = serviceCity;
+        }
+        
+        // Update pricing when city is selected
+        calculateEstimatedPrice();
+    }
+}
+
 // Initialize the enhanced simple quote functionality
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize location type handlers
     updatePickupOptions();
     updateDropoffOptions();
+    updateServiceOptions();
     
     // Add event listeners
     document.getElementById('addStopButton')?.addEventListener('click', addStop);
     document.getElementById('transferType').addEventListener('change', updatePricing);
     document.getElementById('paxCount')?.addEventListener('input', calculateEstimatedPrice);
+    document.getElementById('serviceCity')?.addEventListener('change', updateLocationOptions);
+    document.getElementById('serviceType')?.addEventListener('change', updateServiceOptions);
     
     // Add service change listeners
     ['meetGreet', 'luggageHelp', 'childSeats'].forEach(serviceId => {
@@ -440,16 +496,24 @@ async function handleCreateQuote(event) {
     const originalText = submitButton.textContent;
     
     // Validate required fields before submission
+    const serviceType = document.getElementById('serviceType').value;
     const requiredFields = [
         { id: 'customerName', name: 'Customer Name' },
         { id: 'paxCount', name: 'Number of Passengers' },
         { id: 'travelDate', name: 'Travel Date' },
         { id: 'vehicleType', name: 'Vehicle Type' },
+        { id: 'serviceCity', name: 'Service City' },
         { id: 'pickupLocation', name: 'Pickup Location' },
-        { id: 'dropoffLocation', name: 'Drop-off Location' },
-        { id: 'pickupCity', name: 'Pickup City' },
-        { id: 'dropoffCity', name: 'Drop-off City' }
+        { id: 'dropoffLocation', name: 'Drop-off Location' }
     ];
+    
+    // Add inter-city validation if needed
+    if (serviceType === 'inter-city') {
+        requiredFields.push(
+            { id: 'pickupCity', name: 'Pickup City' },
+            { id: 'dropoffCity', name: 'Drop-off City' }
+        );
+    }
     
     for (const field of requiredFields) {
         const element = document.getElementById(field.id);
@@ -488,7 +552,16 @@ async function handleCreateQuote(event) {
             ? `\n\nSelected Services:\n${selectedServices.map(s => `- ${s.name}: ${s.price}`).join('\n')}`
             : '';
         
-        const locationDetails = `\nPickup: ${document.getElementById('pickupLocation').value} (${document.getElementById('pickupTime').value})
+        const serviceType = document.getElementById('serviceType').value;
+        const serviceCityText = document.getElementById('serviceCity').selectedOptions[0]?.text || '';
+        
+        const locationDetails = serviceType === 'inter-city' 
+            ? `\nService Type: Inter-City Transportation
+Pickup: ${document.getElementById('pickupLocation').value} (${document.getElementById('pickupTime').value})
+Drop-off: ${document.getElementById('dropoffLocation').value}
+Transfer Type: ${document.getElementById('transferType').value}`
+            : `\nService Type: Within ${serviceCityText}
+Pickup: ${document.getElementById('pickupLocation').value} (${document.getElementById('pickupTime').value})
 Drop-off: ${document.getElementById('dropoffLocation').value}
 Transfer Type: ${document.getElementById('transferType').value}`;
         
@@ -497,9 +570,20 @@ Transfer Type: ${document.getElementById('transferType').value}`;
         
         const fullNotes = `${document.getElementById('notes').value || ''}${locationDetails}${serviceDetails}${specialRequestsText}`;
         
-        // Collect form data matching the API structure
-        const originId = parseInt(document.getElementById('pickupCity').value);
-        const destId = parseInt(document.getElementById('dropoffCity').value);
+        // Determine origin and destination cities based on service type
+        let originId, destId;
+        const serviceType = document.getElementById('serviceType').value;
+        
+        if (serviceType === 'inter-city') {
+            originId = parseInt(document.getElementById('pickupCity').value);
+            destId = parseInt(document.getElementById('dropoffCity').value);
+        } else {
+            // Within city service - both origin and dest are the service city
+            const serviceCityId = parseInt(document.getElementById('serviceCity').value);
+            originId = serviceCityId;
+            destId = serviceCityId;
+        }
+        
         const vehicleId = parseInt(document.getElementById('vehicleType').value);
         
         // Additional validation for numeric fields
