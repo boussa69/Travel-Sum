@@ -422,6 +422,118 @@ document.addEventListener('DOMContentLoaded', function() {
         childSeatCount.addEventListener('input', calculateEstimatedPrice);
     }
     
+    // Add form submission handler
+    const createQuoteForm = document.getElementById('createQuoteForm');
+    if (createQuoteForm) {
+        createQuoteForm.addEventListener('submit', handleCreateQuote);
+    }
+    
     // Initialize pricing
     updatePricing();
 });
+
+// Handle form submission
+async function handleCreateQuote(event) {
+    event.preventDefault();
+    
+    const submitButton = event.target.querySelector('button[type="submit"]');
+    const originalText = submitButton.textContent;
+    
+    try {
+        // Show loading state
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Creating...';
+        
+        // Build additional notes with service and location details
+        const selectedServices = getSelectedServices();
+        const serviceDetails = selectedServices.length > 0 
+            ? `\n\nSelected Services:\n${selectedServices.map(s => `- ${s.name}: ${s.price}`).join('\n')}`
+            : '';
+        
+        const locationDetails = `\nPickup: ${document.getElementById('pickupLocation').value} (${document.getElementById('pickupTime').value})
+Drop-off: ${document.getElementById('dropoffLocation').value}
+Transfer Type: ${document.getElementById('transferType').value}`;
+        
+        const specialRequests = document.getElementById('specialRequests').value;
+        const specialRequestsText = specialRequests ? `\nSpecial Requests: ${specialRequests}` : '';
+        
+        const fullNotes = `${document.getElementById('notes').value || ''}${locationDetails}${serviceDetails}${specialRequestsText}`;
+        
+        // Collect form data matching the API structure
+        const formData = {
+            customer_name: document.getElementById('customerName').value,
+            pax_count: parseInt(document.getElementById('paxCount').value),
+            travel_date: document.getElementById('travelDate').value + 'T10:00:00',
+            notes: fullNotes,
+            segments: [
+                {
+                    origin_id: parseInt(document.getElementById('pickupCity').value),
+                    dest_id: parseInt(document.getElementById('dropoffCity').value),
+                    vehicle_id: parseInt(document.getElementById('vehicleType').value),
+                    sequence: 1
+                }
+            ]
+        };
+        
+        console.log('Submitting quote data:', formData);
+        
+        // Submit to API
+        const response = await fetch('/api/quotes/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('Quote created successfully:', result);
+            
+            // Show success message
+            showNotification('Quote created successfully!', 'success');
+            
+            // Reset form
+            event.target.reset();
+            document.querySelector('.quote-price-alert').style.display = 'none';
+            
+            // Optionally redirect to quotes list
+            setTimeout(() => {
+                window.location.href = '/quotes';
+            }, 2000);
+        } else {
+            const errorData = await response.json();
+            console.error('Error creating quote:', errorData);
+            showNotification('Error creating quote: ' + (errorData.detail || 'Unknown error'), 'error');
+        }
+    } catch (error) {
+        console.error('Network error:', error);
+        showNotification('Network error. Please check your connection.', 'error');
+    } finally {
+        // Restore button state
+        submitButton.disabled = false;
+        submitButton.textContent = originalText;
+    }
+}
+
+// Show notification
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
