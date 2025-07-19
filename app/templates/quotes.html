@@ -52,40 +52,155 @@
                             <!-- First Segment (Required) -->
                             <div class="card mb-3 bg-opacity-25">
                                 <div class="card-header">
-                                    <h6 class="mb-0">First Segment (Required)</h6>
+                                    <h6 class="mb-0">Transportation Details</h6>
                                 </div>
                                 <div class="card-body">
                                     <div class="row mb-3">
                                         <div class="col-md-6">
-                                            <label for="originCity" class="form-label">Origin City</label>
-                                            <select class="form-select" id="originCity" required>
-                                                <option value="" selected disabled>Select origin city</option>
+                                            <label for="pickupLocation" class="form-label">Pickup Location</label>
+                                            <div class="input-group">
+                                                <select class="form-select" id="pickupType" onchange="updatePickupOptions()">
+                                                    <option value="airport">Airport</option>
+                                                    <option value="hotel">Hotel</option>
+                                                    <option value="attraction">Attraction</option>
+                                                    <option value="restaurant">Restaurant</option>
+                                                    <option value="address">Custom Address</option>
+                                                    <option value="city">City Center</option>
+                                                </select>
+                                                <input type="text" class="form-control" id="pickupLocation" placeholder="Enter specific location" required>
+                                            </div>
+                                            <small class="text-muted">e.g., "Cairo Airport Terminal 1" or "Four Seasons Hotel Cairo"</small>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="dropoffLocation" class="form-label">Drop-off Location</label>
+                                            <div class="input-group">
+                                                <select class="form-select" id="dropoffType" onchange="updateDropoffOptions()">
+                                                    <option value="airport">Airport</option>
+                                                    <option value="hotel">Hotel</option>
+                                                    <option value="attraction">Attraction</option>
+                                                    <option value="restaurant">Restaurant</option>
+                                                    <option value="address">Custom Address</option>
+                                                    <option value="city">City Center</option>
+                                                </select>
+                                                <input type="text" class="form-control" id="dropoffLocation" placeholder="Enter specific location" required>
+                                            </div>
+                                            <small class="text-muted">e.g., "Steigenberger Hotel El Tahrir" or "Khan El Khalili Bazaar"</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="pickupCity" class="form-label">Pickup City</label>
+                                            <select class="form-select" id="pickupCity" required>
+                                                <option value="" selected disabled>Select city</option>
                                                 {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
                                                 {% endfor %}
                                             </select>
                                         </div>
                                         <div class="col-md-6">
-                                            <label for="destinationCity" class="form-label">Destination City</label>
-                                            <select class="form-select" id="destinationCity" required>
-                                                <option value="" selected disabled>Select destination city</option>
+                                            <label for="dropoffCity" class="form-label">Drop-off City</label>
+                                            <select class="form-select" id="dropoffCity" required>
+                                                <option value="" selected disabled>Select city</option>
                                                 {% for city in cities %}
                                                 <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
                                                 {% endfor %}
                                             </select>
                                         </div>
                                     </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="pickupTime" class="form-label">Pickup Time</label>
+                                            <input type="time" class="form-control" id="pickupTime" value="09:00">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="transferType" class="form-label">Transfer Type</label>
+                                            <select class="form-select" id="transferType" onchange="updatePricing()">
+                                                <option value="one_way">One Way</option>
+                                                <option value="round_trip">Round Trip</option>
+                                                <option value="hourly">Hourly Service</option>
+                                                <option value="full_day">Full Day Service</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="returnDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="returnTime" class="form-label">Return Time</label>
+                                                <input type="time" class="form-control" id="returnTime" value="18:00">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="waitingTime" class="form-label">Waiting Duration</label>
+                                                <select class="form-select" id="waitingTime">
+                                                    <option value="1">1 hour</option>
+                                                    <option value="2">2 hours</option>
+                                                    <option value="3">3 hours</option>
+                                                    <option value="4" selected>4 hours</option>
+                                                    <option value="6">6 hours</option>
+                                                    <option value="8">8 hours</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             
-                            <!-- Additional Segments Container -->
-                            <div id="additionalSegments"></div>
+                            <!-- Additional Stops -->
+                            <div class="card mb-3 bg-light" id="additionalStops" style="display: none;">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">Additional Stops</h6>
+                                    <button type="button" class="btn btn-sm btn-primary" id="addStopButton">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map-pin me-1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                                        Add Stop
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div id="stopsList">
+                                        <!-- Additional stops will be added here -->
+                                    </div>
+                                </div>
+                            </div>
                             
-                            <!-- Add Segment Button -->
-                            <button type="button" class="btn btn-outline-primary mb-3" id="addSegmentButton">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-plus-circle me-1"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-                                Add Segment
-                            </button>
+                            <!-- Service Options -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Special Services</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="meetGreet">
+                                        <label class="form-check-label" for="meetGreet">
+                                            Meet & Greet Service (+€10)
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="luggageHelp">
+                                        <label class="form-check-label" for="luggageHelp">
+                                            Luggage Assistance (+€5)
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="childSeats">
+                                        <label class="form-check-label" for="childSeats">
+                                            Child Safety Seats (+€8 each)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="childSeatCount" class="form-label">Number of Child Seats</label>
+                                    <input type="number" class="form-control" id="childSeatCount" min="0" max="4" value="0" disabled>
+                                    
+                                    <label for="specialRequests" class="form-label mt-2">Special Requests</label>
+                                    <textarea class="form-control" id="specialRequests" rows="2" placeholder="e.g., wheelchair accessible, English-speaking driver, etc."></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mb-3">
+                                <button type="button" class="btn btn-outline-secondary" onclick="toggleAdditionalStops()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-plus-circle me-1"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                    Add Multiple Stops
+                                </button>
+                            </div>
                             
                             <div class="mb-3">
                                 <label for="notes" class="form-label">Notes</label>
@@ -131,69 +246,98 @@
                     </div>
                 </div>
                 
-                <!-- Multi-City Itinerary Builder -->
+                <!-- Multi-City Transportation Route -->
                 <div class="card mb-4" id="itineraryQuoteSection" style="display: none;">
                     <div class="card-header">
-                        <h5 class="mb-0">Multi-City Transportation Itinerary</h5>
+                        <h5 class="mb-0">Multi-City Transportation Route</h5>
+                        <small class="text-muted">Plan city-to-city transportation for complex journeys</small>
                     </div>
                     <div class="card-body">
                         <form id="itineraryQuoteForm">
                             <!-- Basic Quote Information -->
                             <div class="row mb-4">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label for="itineraryCustomerName" class="form-label">Customer Name</label>
                                     <input type="text" class="form-control" id="itineraryCustomerName" required>
                                 </div>
-                                <div class="col-md-4">
-                                    <label for="itineraryPaxCount" class="form-label">Number of Passengers</label>
+                                <div class="col-md-3">
+                                    <label for="itineraryPaxCount" class="form-label">Passengers</label>
                                     <input type="number" class="form-control" id="itineraryPaxCount" min="1" value="2" required>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label for="itineraryStartDate" class="form-label">Start Date</label>
                                     <input type="date" class="form-control" id="itineraryStartDate" required>
                                 </div>
+                                <div class="col-md-3">
+                                    <label for="itineraryEndDate" class="form-label">End Date</label>
+                                    <input type="date" class="form-control" id="itineraryEndDate" required>
+                                </div>
                             </div>
                             
-                            <!-- Trip Type Selection -->
+                            <!-- Route Type Selection -->
                             <div class="row mb-4">
-                                <div class="col-md-6">
-                                    <label class="form-label">Trip Type</label>
+                                <div class="col-md-8">
+                                    <label class="form-label">Route Type</label>
                                     <div class="btn-group w-100" role="group">
-                                        <input type="radio" class="btn-check" name="tripType" id="roundTrip" value="round" checked autocomplete="off">
-                                        <label class="btn btn-outline-secondary" for="roundTrip">Round Trip</label>
+                                        <input type="radio" class="btn-check" name="routeType" id="circularRoute" value="circular" checked autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="circularRoute">Circular Route</label>
                                         
-                                        <input type="radio" class="btn-check" name="tripType" id="oneWay" value="oneway" autocomplete="off">
-                                        <label class="btn btn-outline-secondary" for="oneWay">One Way</label>
+                                        <input type="radio" class="btn-check" name="routeType" id="linearRoute" value="linear" autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="linearRoute">Linear Route</label>
                                         
-                                        <input type="radio" class="btn-check" name="tripType" id="multiCity" value="multicity" autocomplete="off">
-                                        <label class="btn btn-outline-secondary" for="multiCity">Multi-City</label>
+                                        <input type="radio" class="btn-check" name="routeType" id="customRoute" value="custom" autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="customRoute">Custom Route</label>
                                     </div>
+                                    <small class="text-muted">Circular: Return to start | Linear: End somewhere else | Custom: Define your own</small>
                                 </div>
-                                <div class="col-md-6">
-                                    <label for="itineraryDuration" class="form-label">Trip Duration (days)</label>
-                                    <input type="number" class="form-control" id="itineraryDuration" min="1" value="3">
+                                <div class="col-md-4">
+                                    <label for="vehicleConsistency" class="form-label">Vehicle Strategy</label>
+                                    <select class="form-select" id="vehicleConsistency">
+                                        <option value="same">Same Vehicle Throughout</option>
+                                        <option value="optimal">Optimize Per Segment</option>
+                                        <option value="upgrade">Upgrade When Needed</option>
+                                    </select>
                                 </div>
                             </div>
                             
-                            <!-- Itinerary Builder -->
+                            <!-- Route Builder -->
                             <div class="card bg-light mb-4">
                                 <div class="card-header d-flex justify-content-between align-items-center">
-                                    <h6 class="mb-0">Transportation Itinerary</h6>
-                                    <button type="button" class="btn btn-sm btn-primary" id="addItineraryDay">
-                                        <i data-feather="plus"></i> Add Day
+                                    <h6 class="mb-0">Transportation Route</h6>
+                                    <button type="button" class="btn btn-sm btn-primary" id="addRouteSegment">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-route me-1"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path></svg>
+                                        Add City
                                     </button>
                                 </div>
                                 <div class="card-body">
-                                    <div id="itineraryDays">
-                                        <!-- Days will be populated here -->
+                                    <div id="routeSegments">
+                                        <!-- Starting point -->
+                                        <div class="d-flex align-items-center mb-3">
+                                            <div class="route-step-number bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 30px; height: 30px; font-size: 0.8rem;">1</div>
+                                            <div class="flex-grow-1">
+                                                <select class="form-select" id="startCity" required>
+                                                    <option value="" disabled selected>Select starting city</option>
+                                                    {% for city in cities %}
+                                                    <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Route segments will be added here dynamically -->
+                                        
+                                    </div>
+                                    <div class="text-muted small mt-2">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Add cities in the order you want to visit them. The system will calculate optimal routes and vehicle requirements.
                                     </div>
                                 </div>
                             </div>
                             
-                            <!-- Common Vehicle Preferences -->
+                            <!-- Vehicle and Logistics Options -->
                             <div class="row mb-4">
                                 <div class="col-md-6">
-                                    <label for="preferredVehicle" class="form-label">Preferred Vehicle Type</label>
+                                    <label for="preferredVehicle" class="form-label">Vehicle Preference</label>
                                     <select class="form-select" id="preferredVehicle">
                                         <option value="">Auto-select based on passenger count</option>
                                         {% for vehicle in vehicles %}
@@ -202,24 +346,43 @@
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label">Special Requirements</label>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="airportTransfers">
-                                        <label class="form-check-label" for="airportTransfers">
-                                            Include airport transfers
-                                        </label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="hotelTransfers">
-                                        <label class="form-check-label" for="hotelTransfers">
-                                            Include hotel transfers
-                                        </label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="sightseeingTransfers">
-                                        <label class="form-check-label" for="sightseeingTransfers">
-                                            Include sightseeing transfers
-                                        </label>
+                                    <label for="driverNights" class="form-label">Driver Accommodation</label>
+                                    <select class="form-select" id="driverNights">
+                                        <option value="included">Included in pricing</option>
+                                        <option value="customer">Customer arranges</option>
+                                        <option value="daily">Daily driver changes</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-12">
+                                    <label class="form-label">Route Logistics</label>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="includeAirport">
+                                                <label class="form-check-label" for="includeAirport">
+                                                    Airport transfers at start/end
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="fuelIncluded" checked>
+                                                <label class="form-check-label" for="fuelIncluded">
+                                                    Fuel costs included
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="tollsIncluded" checked>
+                                                <label class="form-check-label" for="tollsIncluded">
+                                                    Tolls and fees included
+                                                </label>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -480,6 +643,8 @@
 <!-- App Scripts -->
 <script src="/static/js/utils.js"></script>
 <script src="/static/js/quotes-simple.js"></script>
+<script src="/static/js/quotes-simple-enhanced.js"></script>
+<script src="/static/js/quotes-multicity.js"></script>
 <script src="/static/js/itinerary-builder.js"></script>
 <script src="/static/js/app.js"></script>
 <script src="/static/js/theme.js"></script>
