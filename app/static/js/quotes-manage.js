@@ -8,6 +8,12 @@ let filteredQuotes = [];
 
 // Initialize page
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Quotes management page loaded');
+    console.log('DOM elements check:');
+    console.log('quotesTableBody:', document.getElementById('quotesTableBody'));
+    console.log('quotesCount:', document.getElementById('quotesCount'));
+    console.log('searchCustomer:', document.getElementById('searchCustomer'));
+    
     loadAllQuotes();
     setupEventListeners();
 });
@@ -40,12 +46,19 @@ function debounce(func, wait) {
 // Load all quotes from API
 async function loadAllQuotes() {
     try {
+        console.log('Attempting to fetch quotes from /api/quotes/');
         const response = await fetch('/api/quotes/');
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+        
         if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
+            const errorText = await response.text();
+            console.error('API Error Response:', errorText);
+            throw new Error(`HTTP error! Status: ${response.status} - ${errorText}`);
         }
         
         allQuotes = await response.json();
+        console.log('Loaded quotes:', allQuotes.length);
         filteredQuotes = [...allQuotes];
         
         // Update quotes count
@@ -55,12 +68,17 @@ async function loadAllQuotes() {
         renderQuotesTable();
         
     } catch (error) {
-        console.error('Error loading quotes:', error);
+        console.error('Detailed error loading quotes:', error);
+        const errorMessage = error.message.includes('Failed to fetch') 
+            ? 'Unable to connect to server. Please check your connection.'
+            : `Error: ${error.message}`;
+            
         document.getElementById('quotesTableBody').innerHTML = `
             <tr>
                 <td colspan="9" class="text-center py-4">
                     <div class="alert alert-danger">
-                        Error loading quotes. Please try again later.
+                        ${errorMessage}
+                        <br><small>Check browser console for details</small>
                     </div>
                 </td>
             </tr>
