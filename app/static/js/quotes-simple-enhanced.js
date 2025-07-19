@@ -226,6 +226,92 @@ function updateQuoteSummary(totalPrice) {
     // Update distance/duration (mock data for now)
     document.getElementById('summaryDistance').textContent = '25 km';
     document.getElementById('summaryDuration').textContent = '45 min';
+    
+    // Update service breakdown in summary
+    updateServiceBreakdown();
+}
+
+// Update service breakdown in quote summary
+function updateServiceBreakdown() {
+    const servicesSection = document.getElementById('selectedServicesSummary');
+    if (!servicesSection) return;
+    
+    // Get selected services
+    const selectedServices = getSelectedServices();
+    
+    if (selectedServices.length > 0) {
+        let servicesHtml = '<hr class="my-2">';
+        selectedServices.forEach(service => {
+            servicesHtml += `
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div>
+                        <span class="small">${service.name}</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="removeService('${service.id}')" title="Remove service">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                    <div>
+                        <span class="fw-bold">${service.price}</span>
+                    </div>
+                </div>
+            `;
+        });
+        servicesSection.innerHTML = servicesHtml;
+    } else {
+        servicesSection.innerHTML = '';
+    }
+}
+
+// Get selected services
+function getSelectedServices() {
+    const services = [];
+    
+    if (document.getElementById('meetGreet')?.checked) {
+        services.push({
+            id: 'meetGreet',
+            name: 'Meet & Greet Service',
+            price: '+€10'
+        });
+    }
+    
+    if (document.getElementById('luggageHelp')?.checked) {
+        services.push({
+            id: 'luggageHelp',
+            name: 'Luggage Assistance',
+            price: '+€5'
+        });
+    }
+    
+    if (document.getElementById('childSeats')?.checked) {
+        const count = parseInt(document.getElementById('childSeatCount').value) || 0;
+        if (count > 0) {
+            services.push({
+                id: 'childSeats',
+                name: `Child Safety Seats (${count})`,
+                price: `+€${count * 8}`
+            });
+        }
+    }
+    
+    return services;
+}
+
+// Remove service
+function removeService(serviceId) {
+    const checkbox = document.getElementById(serviceId);
+    if (checkbox) {
+        checkbox.checked = false;
+        
+        // If it's child seats, also reset the count
+        if (serviceId === 'childSeats') {
+            const childSeatCount = document.getElementById('childSeatCount');
+            childSeatCount.value = 0;
+            childSeatCount.disabled = true;
+        }
+        
+        // Recalculate pricing
+        calculateEstimatedPrice();
+    }
 }
 
 // Toggle additional stops section
@@ -320,7 +406,21 @@ document.addEventListener('DOMContentLoaded', function() {
     // Add event listeners
     document.getElementById('addStopButton')?.addEventListener('click', addStop);
     document.getElementById('transferType').addEventListener('change', updatePricing);
-    document.getElementById('paxCount').addEventListener('input', calculateEstimatedPrice);
+    document.getElementById('paxCount')?.addEventListener('input', calculateEstimatedPrice);
+    
+    // Add service change listeners
+    ['meetGreet', 'luggageHelp', 'childSeats'].forEach(serviceId => {
+        const checkbox = document.getElementById(serviceId);
+        if (checkbox) {
+            checkbox.addEventListener('change', calculateEstimatedPrice);
+        }
+    });
+    
+    // Add child seat count listener
+    const childSeatCount = document.getElementById('childSeatCount');
+    if (childSeatCount) {
+        childSeatCount.addEventListener('input', calculateEstimatedPrice);
+    }
     
     // Initialize pricing
     updatePricing();
