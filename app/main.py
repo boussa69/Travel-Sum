@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from sqlmodel import Session, select
+from pydantic import BaseModel
 import os
 import logging
 
@@ -182,6 +183,10 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
 app.include_router(router, prefix="/api")
 
 # Add login endpoint
+@app.get("/login")
+def login_page(request: Request):
+    return templates.TemplateResponse("login.html", {"request": request})
+
 @app.post("/login")
 def login(data: OAuth2PasswordRequestForm = Depends(),
           session: Session = Depends(get_session)):
@@ -189,6 +194,37 @@ def login(data: OAuth2PasswordRequestForm = Depends(),
     if not user or not user.verify(data.password):
         raise HTTPException(status_code=401, detail="Bad credentials")
     return {"access_token": create_token(user.id), "token_type": "bearer"}
+
+@app.get("/register")
+def register_page(request: Request):
+    return templates.TemplateResponse("register.html", {"request": request})
+
+class UserCreate(BaseModel):
+    email: str
+    full_name: str
+    password: str
+    role: str = "agent"
+
+@app.post("/register")
+def register(user_data: UserCreate, session: Session = Depends(get_session)):
+    # Check if user already exists
+    existing_user = session.exec(select(AppUser).where(AppUser.email == user_data.email)).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create new user
+    new_user = AppUser(
+        email=user_data.email,
+        full_name=user_data.full_name,
+        hashed_pw=AppUser.hash_pw(user_data.password),
+        role=user_data.role
+    )
+    
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    
+    return {"message": "User created successfully", "user_id": new_user.id}
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):

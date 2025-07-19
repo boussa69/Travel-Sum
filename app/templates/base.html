@@ -280,6 +280,29 @@
                     </a>
                 </div>
             </div>
+            
+            <!-- Authentication Section -->
+            <div class="nav-section">
+                <div class="nav-section-title">Account</div>
+                <div class="nav-item">
+                    <a href="/login" class="nav-link {% if request.url.path == '/login' %}active{% endif %}">
+                        <i class="bi bi-box-arrow-in-right nav-icon"></i>
+                        <span class="nav-text">Login</span>
+                    </a>
+                </div>
+                <div class="nav-item">
+                    <a href="/register" class="nav-link {% if request.url.path == '/register' %}active{% endif %}">
+                        <i class="bi bi-person-plus nav-icon"></i>
+                        <span class="nav-text">Sign Up</span>
+                    </a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" onclick="logout()" class="nav-link">
+                        <i class="bi bi-box-arrow-right nav-icon"></i>
+                        <span class="nav-text">Logout</span>
+                    </a>
+                </div>
+            </div>
         </div>
     </nav>
 
@@ -326,6 +349,14 @@
                 }
             });
         });
+        
+        // Logout function
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('access_token');
+                window.location.href = '/login';
+            }
+        }
     </script>
     
     {% block scripts %}{% endblock %}
