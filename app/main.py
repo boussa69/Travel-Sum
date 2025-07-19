@@ -52,7 +52,8 @@ def startup():
 
 @app.get("/", response_class=HTMLResponse)
 async def root(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    # Redirect to login page for guest users, they'll see appropriate navigation
+    return templates.TemplateResponse("login.html", {"request": request})
 
 @app.get("/tours", response_class=HTMLResponse)
 async def tours_page(request: Request, session: Session = Depends(get_session)):
@@ -226,10 +227,7 @@ def register(user_data: UserCreate, session: Session = Depends(get_session)):
     
     return {"message": "User created successfully", "user_id": new_user.id}
 
-@app.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request):
-    """Login page"""
-    return templates.TemplateResponse("login.html", {"request": request})
+
 
 # Include tour/quote routes
 from .routers import quote

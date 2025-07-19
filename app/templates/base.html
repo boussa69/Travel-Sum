@@ -206,9 +206,11 @@
         
         <!-- Sidebar Navigation -->
         <div class="sidebar-nav">
-            <!-- Core Operations -->
-            <div class="nav-section">
-                <div class="nav-section-title">Core Operations</div>
+            <!-- Show different content based on authentication -->
+            <div id="authenticated-nav" style="display: none;">
+                <!-- Core Operations -->
+                <div class="nav-section">
+                    <div class="nav-section-title">Core Operations</div>
                 <div class="nav-item">
                     <a href="/quotes" class="nav-link {% if request.url.path == '/quotes' %}active{% endif %}">
                         <i class="bi bi-file-plus nav-icon"></i>
@@ -279,28 +281,48 @@
                         <span class="nav-text">Import History</span>
                     </a>
                 </div>
+                </div>
+                
+                <!-- User Actions for Authenticated Users -->
+                <div class="nav-section">
+                    <div class="nav-section-title">Account</div>
+                    <div class="nav-item">
+                        <a href="#" onclick="logout()" class="nav-link">
+                            <i class="bi bi-box-arrow-right nav-icon"></i>
+                            <span class="nav-text">Logout</span>
+                        </a>
+                    </div>
+                </div>
             </div>
             
-            <!-- Authentication Section -->
-            <div class="nav-section">
-                <div class="nav-section-title">Account</div>
-                <div class="nav-item">
-                    <a href="/login" class="nav-link {% if request.url.path == '/login' %}active{% endif %}">
-                        <i class="bi bi-box-arrow-in-right nav-icon"></i>
-                        <span class="nav-text">Login</span>
-                    </a>
+            <!-- Show login/register for non-authenticated users -->
+            <div id="guest-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Welcome to TravelSum</div>
+                    <div class="nav-item">
+                        <a href="/login" class="nav-link {% if request.url.path == '/login' %}active{% endif %}">
+                            <i class="bi bi-box-arrow-in-right nav-icon"></i>
+                            <span class="nav-text">Login</span>
+                        </a>
+                    </div>
+                    <div class="nav-item">
+                        <a href="/register" class="nav-link {% if request.url.path == '/register' %}active{% endif %}">
+                            <i class="bi bi-person-plus nav-icon"></i>
+                            <span class="nav-text">Sign Up</span>
+                        </a>
+                    </div>
                 </div>
-                <div class="nav-item">
-                    <a href="/register" class="nav-link {% if request.url.path == '/register' %}active{% endif %}">
-                        <i class="bi bi-person-plus nav-icon"></i>
-                        <span class="nav-text">Sign Up</span>
-                    </a>
-                </div>
-                <div class="nav-item">
-                    <a href="#" onclick="logout()" class="nav-link">
-                        <i class="bi bi-box-arrow-right nav-icon"></i>
-                        <span class="nav-text">Logout</span>
-                    </a>
+                
+                <!-- Demo Info -->
+                <div class="nav-section">
+                    <div class="nav-section-title">Demo Access</div>
+                    <div class="px-3 py-2">
+                        <small class="text-muted">
+                            Demo Account:<br>
+                            Email: admin@example.com<br>
+                            Password: secret
+                        </small>
+                    </div>
                 </div>
             </div>
         </div>
@@ -350,13 +372,46 @@
             });
         });
         
+        // Authentication check function
+        function checkAuthentication() {
+            const token = localStorage.getItem('access_token');
+            const authenticatedNav = document.getElementById('authenticated-nav');
+            const guestNav = document.getElementById('guest-nav');
+            
+            if (token) {
+                // User is logged in - show authenticated navigation
+                if (authenticatedNav) authenticatedNav.style.display = 'block';
+                if (guestNav) guestNav.style.display = 'none';
+            } else {
+                // User is not logged in - show guest navigation
+                if (authenticatedNav) authenticatedNav.style.display = 'none';
+                if (guestNav) guestNav.style.display = 'block';
+                
+                // Redirect to login if on protected page
+                const protectedPaths = ['/tours', '/quotes', '/resources', '/packages', '/pricing-engine', '/analytics', '/calendar'];
+                const currentPath = window.location.pathname;
+                if (protectedPaths.some(path => currentPath.startsWith(path))) {
+                    window.location.href = '/login';
+                }
+            }
+        }
+        
         // Logout function
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
                 localStorage.removeItem('access_token');
+                checkAuthentication(); // Update navigation immediately
                 window.location.href = '/login';
             }
         }
+        
+        // Check authentication status on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthentication();
+        });
+        
+        // Listen for storage changes (when token is added/removed)
+        window.addEventListener('storage', checkAuthentication);
     </script>
     
     {% block scripts %}{% endblock %}

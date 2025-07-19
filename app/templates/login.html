@@ -61,6 +61,11 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
             messageDiv.textContent = 'Login successful! Redirecting...';
             messageDiv.style.display = 'block';
             
+            // Trigger auth check to update navigation
+            if (window.checkAuthentication) {
+                window.checkAuthentication();
+            }
+            
             setTimeout(() => {
                 window.location.href = '/tours';
             }, 1500);
