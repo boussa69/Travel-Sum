@@ -317,5 +317,12 @@
     </script>
     
     {% block scripts %}{% endblock %}
+    
+    <!-- Initialize Feather icons -->
+    <script>
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    </script>
 </body>
 </html>

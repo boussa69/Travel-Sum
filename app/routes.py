@@ -2,8 +2,9 @@
 from fastapi import Depends, HTTPException, APIRouter
 from sqlmodel import Session, select
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import date as date_type
+from pydantic import BaseModel
 
 from .database import get_session
 from .models import (
@@ -270,6 +271,174 @@ def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Sessi
     session.refresh(quote)
     
     return quote
+
+
+# ── Itinerary Quote Models ───────────────────────────────────────────────────
+
+class ItinerarySegment(BaseModel):
+    id: str
+    type: str
+    description: str = ""
+    originCity: str
+    destinationCity: str
+    vehicleId: str = ""
+    estimatedCost: float = 0
+    isRequired: bool = False
+
+class ItineraryDay(BaseModel):
+    id: str
+    number: int
+    date: str
+    segments: List[ItinerarySegment] = []
+
+class SpecialRequirements(BaseModel):
+    airport_transfers: bool = False
+    hotel_transfers: bool = False
+    sightseeing_transfers: bool = False
+
+class ItineraryQuoteCreate(BaseModel):
+    customer_name: str
+    pax_count: int
+    travel_date: str
+    trip_type: str
+    duration: int
+    notes: str = ""
+    itinerary: List[ItineraryDay]
+    total_cost: float
+    special_requirements: SpecialRequirements
+
+
+# ── Itinerary Quote Routes ───────────────────────────────────────────────────
+
+@router.post("/quotes/itinerary/", response_model=QuoteRead)
+def create_itinerary_quote(itinerary_data: ItineraryQuoteCreate, session: Session = Depends(get_session)):
+    """Create a comprehensive multi-city transportation quote from itinerary data"""
+    
+    try:
+        # Parse travel date
+        travel_date = datetime.fromisoformat(itinerary_data.travel_date)
+        
+        # Create the main quote with comprehensive notes
+        comprehensive_notes = f"""Multi-City Transportation Itinerary
+Trip Type: {itinerary_data.trip_type.title()}
+Duration: {itinerary_data.duration} days
+Special Requirements: {', '.join([k.replace('_', ' ').title() for k, v in itinerary_data.special_requirements.dict().items() if v]) or 'None'}
+
+{itinerary_data.notes}"""
+        
+        new_quote = Quote(
+            customer_name=itinerary_data.customer_name,
+            pax_count=itinerary_data.pax_count,
+            travel_date=travel_date,
+            notes=comprehensive_notes,
+            total_price=0
+        )
+        
+        session.add(new_quote)
+        session.flush()  # Get the quote ID without committing
+        
+        total_price = 0
+        segment_sequence = 1
+        
+        # Process each day's segments
+        for day in itinerary_data.itinerary:
+            for segment in day.segments:
+                if not segment.originCity or not segment.destinationCity:
+                    continue
+                    
+                origin_id = int(segment.originCity)
+                dest_id = int(segment.destinationCity)
+                
+                # Find segment template
+                template_query = select(SegmentTemplate).where(
+                    SegmentTemplate.origin_id == origin_id,
+                    SegmentTemplate.dest_id == dest_id
+                )
+                template = session.exec(template_query).first()
+                
+                if not template:
+                    # Create a basic template for missing routes
+                    template = SegmentTemplate(
+                        origin_id=origin_id,
+                        dest_id=dest_id,
+                        km_distance=0,  # Unknown distance
+                        default_duration=60  # Default 1 hour
+                    )
+                    session.add(template)
+                    session.flush()
+                
+                # Determine vehicle ID (auto-select if not specified)
+                vehicle_id = int(segment.vehicleId) if segment.vehicleId else None
+                if not vehicle_id:
+                    # Auto-select vehicle based on passenger count
+                    vehicle_query = select(VehicleType).where(
+                        VehicleType.pax_min <= itinerary_data.pax_count,
+                        VehicleType.pax_max >= itinerary_data.pax_count
+                    ).order_by(VehicleType.pax_max)
+                    
+                    vehicle = session.exec(vehicle_query).first()
+                    if vehicle:
+                        vehicle_id = vehicle.id
+                    else:
+                        # Fallback to first available vehicle
+                        vehicle = session.exec(select(VehicleType)).first()
+                        vehicle_id = vehicle.id if vehicle else 1
+                
+                # Find pricing
+                price_query = select(SegmentVehiclePrice).where(
+                    SegmentVehiclePrice.template_id == template.id,
+                    SegmentVehiclePrice.vehicle_id == vehicle_id
+                )
+                price_item = session.exec(price_query).first()
+                
+                if price_item:
+                    # Apply price adjustments
+                    from .utils import apply_price_adjustments
+                    adjusted_price = apply_price_adjustments(
+                        base_price=price_item.net_cost,
+                        travel_date=travel_date.date(),
+                        pax_count=itinerary_data.pax_count,
+                        item_type="transport",
+                        session=session
+                    )
+                else:
+                    # Use estimated cost from frontend or default
+                    adjusted_price = segment.estimatedCost or 50.0  # Default minimum price
+                
+                # Create segment with enhanced description
+                segment_description = f"Day {day.number} - {segment.type.replace('_', ' ').title()}"
+                if segment.description:
+                    segment_description += f": {segment.description}"
+                
+                new_segment = QuoteSegment(
+                    quote_id=new_quote.id,
+                    origin_id=origin_id,
+                    dest_id=dest_id,
+                    vehicle_id=vehicle_id,
+                    price=adjusted_price,
+                    km_distance=template.km_distance,
+                    duration=template.default_duration,
+                    sequence=segment_sequence,
+                    notes=segment_description
+                )
+                
+                session.add(new_segment)
+                total_price += adjusted_price
+                segment_sequence += 1
+        
+        # Update quote total
+        new_quote.total_price = total_price
+        session.commit()
+        session.refresh(new_quote)
+        
+        return new_quote
+        
+    except Exception as e:
+        session.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to create itinerary quote: {str(e)}"
+        )
 
 
 # ── Pricing Enhancement Routes ───────────────────────────────────────────────

@@ -5,12 +5,19 @@
 {% block content %}
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1>Create Transportation Quote</h1>
+            <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="quoteType" id="simpleQuote" value="simple" checked autocomplete="off">
+                <label class="btn btn-outline-primary" for="simpleQuote">Simple Quote</label>
+                
+                <input type="radio" class="btn-check" name="quoteType" id="itineraryQuote" value="itinerary" autocomplete="off">
+                <label class="btn btn-outline-primary" for="itineraryQuote">Multi-City Itinerary</label>
+            </div>
         </div>
         
         <div class="row">
             <div class="col-lg-8">
-                <!-- Create Quote Form -->
-                <div class="card mb-4" id="createQuoteSection">
+                <!-- Simple Quote Form -->
+                <div class="card mb-4" id="simpleQuoteSection">
                     <div class="card-header">
                         <h5 class="mb-0">New Quote Details</h5>
                     </div>
@@ -119,6 +126,130 @@
                             
                             <div class="text-end">
                                 <button type="submit" class="btn btn-primary">Create Quote</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Multi-City Itinerary Builder -->
+                <div class="card mb-4" id="itineraryQuoteSection" style="display: none;">
+                    <div class="card-header">
+                        <h5 class="mb-0">Multi-City Transportation Itinerary</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="itineraryQuoteForm">
+                            <!-- Basic Quote Information -->
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <label for="itineraryCustomerName" class="form-label">Customer Name</label>
+                                    <input type="text" class="form-control" id="itineraryCustomerName" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="itineraryPaxCount" class="form-label">Number of Passengers</label>
+                                    <input type="number" class="form-control" id="itineraryPaxCount" min="1" value="2" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="itineraryStartDate" class="form-label">Start Date</label>
+                                    <input type="date" class="form-control" id="itineraryStartDate" required>
+                                </div>
+                            </div>
+                            
+                            <!-- Trip Type Selection -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">Trip Type</label>
+                                    <div class="btn-group w-100" role="group">
+                                        <input type="radio" class="btn-check" name="tripType" id="roundTrip" value="round" checked autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="roundTrip">Round Trip</label>
+                                        
+                                        <input type="radio" class="btn-check" name="tripType" id="oneWay" value="oneway" autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="oneWay">One Way</label>
+                                        
+                                        <input type="radio" class="btn-check" name="tripType" id="multiCity" value="multicity" autocomplete="off">
+                                        <label class="btn btn-outline-secondary" for="multiCity">Multi-City</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="itineraryDuration" class="form-label">Trip Duration (days)</label>
+                                    <input type="number" class="form-control" id="itineraryDuration" min="1" value="3">
+                                </div>
+                            </div>
+                            
+                            <!-- Itinerary Builder -->
+                            <div class="card bg-light mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">Transportation Itinerary</h6>
+                                    <button type="button" class="btn btn-sm btn-primary" id="addItineraryDay">
+                                        <i data-feather="plus"></i> Add Day
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div id="itineraryDays">
+                                        <!-- Days will be populated here -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Common Vehicle Preferences -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label for="preferredVehicle" class="form-label">Preferred Vehicle Type</label>
+                                    <select class="form-select" id="preferredVehicle">
+                                        <option value="">Auto-select based on passenger count</option>
+                                        {% for vehicle in vehicles %}
+                                        <option value="{{ vehicle.id }}" data-min="{{ vehicle.pax_min }}" data-max="{{ vehicle.pax_max }}">{{ vehicle.name }} ({{ vehicle.pax_min }}-{{ vehicle.pax_max }} pax)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Special Requirements</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="airportTransfers">
+                                        <label class="form-check-label" for="airportTransfers">
+                                            Include airport transfers
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="hotelTransfers">
+                                        <label class="form-check-label" for="hotelTransfers">
+                                            Include hotel transfers
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="sightseeingTransfers">
+                                        <label class="form-check-label" for="sightseeingTransfers">
+                                            Include sightseeing transfers
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Notes -->
+                            <div class="mb-4">
+                                <label for="itineraryNotes" class="form-label">Notes & Special Instructions</label>
+                                <textarea class="form-control" id="itineraryNotes" rows="3" placeholder="Enter any special requirements, pickup times, contact information, etc."></textarea>
+                            </div>
+                            
+                            <!-- Itinerary Summary -->
+                            <div class="card border-success mb-3" id="itinerarySummary" style="display: none;">
+                                <div class="card-body" style="background-color: white; color: black;">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0">Itinerary Summary</h5>
+                                        <h5 class="mb-0">Total Cost: <span id="itineraryTotalCost">€0</span></h5>
+                                    </div>
+                                    <div id="itinerarySummaryContent">
+                                        <!-- Summary will be populated here -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-end">
+                                <button type="button" class="btn btn-outline-secondary me-2" id="previewItinerary">
+                                    <i data-feather="eye"></i> Preview Itinerary
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i data-feather="check"></i> Create Itinerary Quote
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -330,6 +461,7 @@
 <!-- App Scripts -->
 <script src="/static/js/utils.js"></script>
 <script src="/static/js/quotes-simple.js"></script>
+<script src="/static/js/itinerary-builder.js"></script>
 <script src="/static/js/app.js"></script>
 <script src="/static/js/theme.js"></script>
 
