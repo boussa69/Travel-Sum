@@ -201,7 +201,11 @@ let vehicleCache = {};
 
 // Helper function to generate API URLs with proper protocol
 function getApiUrl(endpoint) {
-    return `${window.location.protocol}//${window.location.host}${endpoint}`;
+    // Handle relative endpoints
+    if (endpoint.startsWith('/api')) {
+        return endpoint;
+    }
+    return `/api${endpoint}`;
 }
 
 // Get city name by ID

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Quotes - TravelSum{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Manage Quotes</h1>
+        <a href="/quotes" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Create New Quote
+        </a>
+    </div>
+    
+    <!-- Filters and Search -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Filter & Search Quotes</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label for="searchCustomer" class="form-label">Customer Name</label>
+                    <input type="text" class="form-control" id="searchCustomer" placeholder="Search by customer name">
+                </div>
+                <div class="col-md-2">
+                    <label for="filterStatus" class="form-label">Status</label>
+                    <select class="form-select" id="filterStatus">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="filterDateFrom" class="form-label">Date From</label>
+                    <input type="date" class="form-control" id="filterDateFrom">
+                </div>
+                <div class="col-md-2">
+                    <label for="filterDateTo" class="form-label">Date To</label>
+                    <input type="date" class="form-control" id="filterDateTo">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="button" class="btn btn-outline-primary me-2" onclick="applyFilters()">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quotes Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">All Quotes</h5>
+            <span class="badge bg-primary" id="quotesCount">Loading...</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Quote ID</th>
+                            <th>Customer</th>
+                            <th>Route</th>
+                            <th>Travel Date</th>
+                            <th>Passengers</th>
+                            <th>Total Price</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quotesTableBody">
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <div class="mt-2">Loading quotes...</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quote Details Modal -->
+<div class="modal fade" id="quoteDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quote Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="quoteDetailsContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <div class="me-auto">
+                    <button type="button" class="btn btn-danger" id="quoteDeleteBtn">Delete Quote</button>
+                    <button type="button" class="btn btn-warning" id="quoteEditBtn">Edit Quote</button>
+                </div>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" class="btn btn-primary" id="quoteExportPdfBtn">Export PDF</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Quote Modal -->
+<div class="modal fade" id="editQuoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Quote</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editQuoteForm">
+                    <input type="hidden" id="editQuoteId">
+                    <div class="mb-3">
+                        <label for="editCustomerName" class="form-label">Customer Name</label>
+                        <input type="text" class="form-control" id="editCustomerName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editPaxCount" class="form-label">Number of Passengers</label>
+                        <input type="number" class="form-control" id="editPaxCount" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editTravelDate" class="form-label">Travel Date</label>
+                        <input type="date" class="form-control" id="editTravelDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="editNotes" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editStatus" class="form-label">Status</label>
+                        <select class="form-select" id="editStatus">
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveQuoteBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_scripts %}
+<script src="{{ url_for('static', path='js/quotes-manage.js') }}"></script>
+{% endblock %}

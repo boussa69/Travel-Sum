@@ -216,6 +216,12 @@
                     </a>
                 </div>
                 <div class="nav-item">
+                    <a href="/quotes/manage" class="nav-link {% if request.url.path == '/quotes/manage' %}active{% endif %}">
+                        <i class="bi bi-file-text nav-icon"></i>
+                        <span class="nav-text">Manage Quotes</span>
+                    </a>
+                </div>
+                <div class="nav-item">
                     <a href="/tours" class="nav-link {% if request.url.path == '/tours' or '/tour/' in request.url.path %}active{% endif %}">
                         <i class="bi bi-calendar-event nav-icon"></i>
                         <span class="nav-text">Tours & Day Planner</span>

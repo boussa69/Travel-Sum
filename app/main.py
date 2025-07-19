@@ -76,6 +76,15 @@ async def quotes_page(request: Request, session: Session = Depends(get_session))
         }
     )
 
+@app.get("/quotes/manage", response_class=HTMLResponse)
+async def quotes_manage_page(request: Request):
+    return templates.TemplateResponse(
+        "quotes_manage.html", 
+        {
+            "request": request
+        }
+    )
+
 @app.get("/data-upload", response_class=HTMLResponse)
 async def data_upload_page(request: Request):
     # Get the latest import status information
