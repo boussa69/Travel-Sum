@@ -228,13 +228,15 @@ def export_quote_pdf(quote_id: int, session: Session = Depends(get_session)):
     vehicle_map = {vehicle.id: vehicle for vehicle in vehicles}
     
     # Prepare template data
+    from datetime import timedelta
     template_data = {
         "quote": quote,
         "city_map": city_map,
         "vehicle_map": vehicle_map,
         "current_date": datetime.now(),
         "total_segments": len(quote.segments),
-        "formatted_price": f"€{quote.total_price:.2f}"
+        "formatted_price": f"€{quote.total_price:.2f}",
+        "timedelta": timedelta  # Add timedelta for template calculations
     }
     
     # Setup Jinja2 environment
@@ -246,7 +248,7 @@ def export_quote_pdf(quote_id: int, session: Session = Depends(get_session)):
     
     # Generate PDF using weasyprint
     try:
-        pdf_bytes = weasyprint.HTML(string=html_content, base_url="app/templates/").write_pdf()
+        pdf_bytes = weasyprint.HTML(string=html_content).write_pdf()
         
         # Return PDF response
         response = Response(

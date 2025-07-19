@@ -3,207 +3,360 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quote #{{ quote.id }}</title>
+    <title>Transportation Quote #{{ quote.id }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         @page {
             size: A4;
-            margin: 1in;
+            margin: 0.8in;
         }
         
         body {
-            font-family: 'Arial', sans-serif;
-            line-height: 1.6;
+            font-family: 'Poppins', sans-serif;
+            line-height: 1.5;
             color: #333;
             margin: 0;
             padding: 0;
+            font-size: 14px;
         }
         
-        .header {
-            text-align: center;
-            border-bottom: 3px solid #007bff;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
+        /* Header Section */
+        .quote-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            background: #faf7f4;
+            border-bottom: 3px solid #DC834E;
+            margin-bottom: 2rem;
         }
         
-        .company-name {
-            font-size: 28px;
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .company-logo {
+            width: 60px;
+            height: 60px;
+            background: #DC834E;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
             font-weight: bold;
-            color: #007bff;
-            margin-bottom: 5px;
+            font-size: 18px;
+        }
+        
+        .company-info h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #DC834E;
         }
         
         .company-tagline {
-            font-size: 14px;
-            color: #666;
-            margin-bottom: 20px;
-        }
-        
-        .quote-title {
-            font-size: 22px;
-            color: #333;
             margin: 0;
+            font-size: 12px;
+            color: #666;
+            font-weight: 400;
         }
         
-        .quote-info {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 30px;
-            background-color: #f8f9fa;
-            padding: 20px;
-            border-radius: 5px;
+        .quote-meta {
+            text-align: right;
         }
         
-        .quote-details, .customer-details {
-            flex: 1;
+        .quote-number {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin: 0 0 0.5rem 0;
         }
         
-        .quote-details h3, .customer-details h3 {
-            margin-top: 0;
-            color: #007bff;
+        .status-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+        
+        /* Info Grid Section */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin: 2rem 0;
+            padding: 0;
+        }
+        
+        .info-section h2 {
             font-size: 16px;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 5px;
+            font-weight: 600;
+            color: #DC834E;
+            margin: 0 0 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #DC834E;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
         
         .info-item {
-            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            padding: 0.4rem 0;
         }
         
         .info-label {
-            font-weight: bold;
+            font-weight: 500;
             color: #555;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
         }
         
-        .segments-section {
-            margin-bottom: 30px;
-        }
-        
-        .segments-title {
-            font-size: 18px;
+        .info-value {
+            font-weight: 600;
             color: #333;
-            margin-bottom: 15px;
-            border-bottom: 2px solid #007bff;
-            padding-bottom: 5px;
+        }
+        
+        .icon {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+        
+        /* Segments Section */
+        .segments-section {
+            margin: 2rem 0;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #DC834E;
+            margin: 0 0 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #DC834E;
+        }
+        
+        .route-summary {
+            background: linear-gradient(135deg, #DC834E15, #DC834E08);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-weight: 600;
+            color: #333;
+            border-left: 4px solid #DC834E;
         }
         
         .segments-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .segments-table th,
-        .segments-table td {
-            border: 1px solid #ddd;
-            padding: 12px;
-            text-align: left;
+            margin-bottom: 1.5rem;
+            border: 1px solid #DC834E30;
+            border-radius: 8px;
+            overflow: hidden;
         }
         
         .segments-table th {
-            background-color: #007bff;
+            background: #DC834E;
             color: white;
-            font-weight: bold;
+            font-weight: 600;
+            padding: 1rem 0.8rem;
+            text-align: center;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+        
+        .segments-table td {
+            padding: 0.8rem;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
         }
         
         .segments-table tr:nth-child(even) {
             background-color: #f8f9fa;
         }
         
-        .price-summary {
-            background-color: #e3f2fd;
-            padding: 20px;
-            border-radius: 5px;
-            border-left: 4px solid #007bff;
+        .segments-table tr:hover {
+            background-color: #f0f0f0;
         }
         
-        .total-price {
-            font-size: 24px;
-            font-weight: bold;
-            color: #007bff;
+        .segment-number {
+            background: #DC834E20;
+            color: #DC834E;
+            font-weight: 600;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        /* Totals Section */
+        .totals-section {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #DC834E08, #DC834E15);
+            border-radius: 12px;
+            border: 2px solid #DC834E30;
+        }
+        
+        .totals-header {
             text-align: center;
-            margin: 20px 0;
+            margin-bottom: 1rem;
         }
         
+        .total-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: #DC834E;
+            margin: 0;
+            text-align: center;
+        }
+        
+        .total-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            margin: 0 0 0.5rem 0;
+            text-align: center;
+        }
+        
+        .validity-note {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #DC834E30;
+        }
+        
+        /* Notes Section */
+        .notes-section {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #DC834E;
+        }
+        
+        .notes-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #DC834E;
+            margin: 0 0 1rem 0;
+        }
+        
+        .notes-content {
+            color: #555;
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        /* Footer */
         .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
+            margin-top: 3rem;
+            padding: 1.5rem 0;
+            border-top: 2px solid #eee;
             text-align: center;
+        }
+        
+        .footer-main {
             font-size: 12px;
             color: #666;
+            margin-bottom: 0.5rem;
         }
         
-        .status-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
+        .footer-contact {
+            font-size: 11px;
+            color: #888;
+            font-weight: 500;
         }
         
-        .status-pending { background-color: #fff3cd; color: #856404; }
-        .status-confirmed { background-color: #d4edda; color: #155724; }
-        .status-cancelled { background-color: #f8d7da; color: #721c24; }
-        
-        .route-summary {
-            background-color: #f8f9fa;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            text-align: center;
-            font-size: 16px;
-            font-weight: bold;
-            color: #495057;
+        /* Dividers */
+        .section-divider {
+            height: 2px;
+            background: linear-gradient(to right, transparent, #DC834E30, transparent);
+            margin: 2rem 0;
+            border: none;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="company-name">TravelSum</div>
-        <div class="company-tagline">Professional Travel Quote Solutions</div>
-        <h1 class="quote-title">Transportation Quote #{{ quote.id }}</h1>
-    </div>
+    <!-- Header -->
+    <header class="quote-header">
+        <div class="logo-section">
+            <div class="company-logo">TS</div>
+            <div class="company-info">
+                <h1>TravelSum</h1>
+                <p class="company-tagline">Professional Travel Quote Solutions</p>
+            </div>
+        </div>
+        <div class="quote-meta">
+            <h2 class="quote-number">Transportation Quote #{{ quote.id }}</h2>
+            <span class="status-badge status-{{ quote.status }}">{{ quote.status }}</span>
+        </div>
+    </header>
 
-    <div class="quote-info">
-        <div class="customer-details">
-            <h3>Customer Information</h3>
+    <!-- Two-column info grid -->
+    <section class="info-grid">
+        <div class="info-section">
+            <h2><span class="icon">👤</span> Customer Information</h2>
             <div class="info-item">
-                <span class="info-label">Customer Name:</span> {{ quote.customer_name }}
+                <span class="info-label"><span class="icon">📝</span> Name</span>
+                <span class="info-value">{{ quote.customer_name }}</span>
             </div>
             <div class="info-item">
-                <span class="info-label">Number of Passengers:</span> {{ quote.pax_count }}
+                <span class="info-label"><span class="icon">👥</span> Passengers</span>
+                <span class="info-value">{{ quote.pax_count }}</span>
             </div>
             <div class="info-item">
-                <span class="info-label">Travel Date:</span> {{ quote.travel_date.strftime('%B %d, %Y') }}
-            </div>
-            <div class="info-item">
-                <span class="info-label">Status:</span> 
-                <span class="status-badge status-{{ quote.status }}">{{ quote.status }}</span>
-            </div>
-        </div>
-        <div class="quote-details">
-            <h3>Quote Information</h3>
-            <div class="info-item">
-                <span class="info-label">Quote Date:</span> {{ current_date.strftime('%B %d, %Y') }}
-            </div>
-            <div class="info-item">
-                <span class="info-label">Created:</span> {{ quote.created_at.strftime('%B %d, %Y at %I:%M %p') }}
-            </div>
-            <div class="info-item">
-                <span class="info-label">Last Updated:</span> {{ quote.updated_at.strftime('%B %d, %Y at %I:%M %p') }}
-            </div>
-            <div class="info-item">
-                <span class="info-label">Total Segments:</span> {{ total_segments }}
+                <span class="info-label"><span class="icon">📅</span> Travel Date</span>
+                <span class="info-value">{{ quote.travel_date.strftime('%d %b %Y') }}</span>
             </div>
         </div>
-    </div>
+        <div class="info-section">
+            <h2><span class="icon">📋</span> Quote Details</h2>
+            <div class="info-item">
+                <span class="info-label"><span class="icon">📅</span> Created</span>
+                <span class="info-value">{{ quote.created_at.strftime('%d %b %Y · %I:%M %p') }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><span class="icon">🔄</span> Last Updated</span>
+                <span class="info-value">{{ quote.updated_at.strftime('%d %b %Y · %I:%M %p') }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><span class="icon">⏰</span> Valid Until</span>
+                <span class="info-value">{{ (quote.created_at + timedelta(days=30)).strftime('%d %b %Y') }}</span>
+            </div>
+        </div>
+    </section>
+
+    <hr class="section-divider">
 
     {% if quote.segments %}
-    <div class="segments-section">
-        <h2 class="segments-title">Transportation Segments</h2>
+    <!-- Segments -->
+    <section class="segments-section">
+        <h2 class="section-title"><span class="icon">🚗</span> Transportation Segments</h2>
         
         <div class="route-summary">
+            <span class="icon">🗺️</span>
             {% if quote.segments|length == 1 %}
                 Route: {{ city_map[quote.segments[0].origin_id].code }} → {{ city_map[quote.segments[0].dest_id].code }}
             {% else %}
@@ -214,9 +367,9 @@
         <table class="segments-table">
             <thead>
                 <tr>
-                    <th>Segment</th>
+                    <th>#</th>
                     <th>Route</th>
-                    <th>Vehicle Type</th>
+                    <th>Vehicle</th>
                     <th>Distance</th>
                     <th>Duration</th>
                     <th>Price</th>
@@ -225,40 +378,43 @@
             <tbody>
                 {% for segment in quote.segments %}
                 <tr>
-                    <td>{{ loop.index }}</td>
-                    <td>{{ city_map[segment.origin_id].code }} → {{ city_map[segment.dest_id].code }}</td>
+                    <td><span class="segment-number">{{ loop.index }}</span></td>
+                    <td><strong>{{ city_map[segment.origin_id].code }} → {{ city_map[segment.dest_id].code }}</strong></td>
                     <td>{{ vehicle_map[segment.vehicle_id].name }}</td>
                     <td>{{ segment.km_distance }} km</td>
                     <td>{{ (segment.duration // 60) }}h {{ (segment.duration % 60) }}m</td>
-                    <td>€{{ "%.2f"|format(segment.price) }}</td>
+                    <td><strong>€{{ "%.2f"|format(segment.price) }}</strong></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-    </div>
+    </section>
+
+    <hr class="section-divider">
     {% endif %}
 
-    <div class="price-summary">
-        <div class="total-price">
-            Total Quote: {{ formatted_price }}
+    <!-- Total & Summary -->
+    <section class="totals-section">
+        <div class="totals-header">
+            <p class="total-label">Total Quote</p>
+            <h2 class="total-amount">{{ formatted_price }}</h2>
         </div>
-        <p style="text-align: center; margin: 10px 0; color: #666;">
-            This quote is valid for 30 days from the date of issue
-        </p>
-    </div>
+        <div class="validity-note">
+            <span class="icon">⏳</span> This quote is valid for 30 days from the date of issue
+        </div>
+    </section>
 
     {% if quote.notes %}
-    <div style="margin-top: 30px;">
-        <h3 style="color: #007bff; margin-bottom: 10px;">Additional Notes:</h3>
-        <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid #007bff;">
-            {{ quote.notes }}
-        </div>
-    </div>
+    <section class="notes-section">
+        <h3 class="notes-title"><span class="icon">📝</span> Additional Notes</h3>
+        <p class="notes-content">{{ quote.notes }}</p>
+    </section>
     {% endif %}
 
-    <div class="footer">
-        <p>Generated on {{ current_date.strftime('%B %d, %Y at %I:%M %p') }}</p>
-        <p>TravelSum - Professional Travel Quote Solutions | Contact: info@travelsum.com</p>
-    </div>
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-main">Generated on {{ current_date.strftime('%d %b %Y · %I:%M %p') }}</div>
+        <div class="footer-contact">TravelSum - Professional Travel Quote Solutions | Contact: info@travelsum.com</div>
+    </footer>
 </body>
 </html>
