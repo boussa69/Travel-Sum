@@ -439,6 +439,44 @@ async function handleCreateQuote(event) {
     const submitButton = event.target.querySelector('button[type="submit"]');
     const originalText = submitButton.textContent;
     
+    // Validate required fields before submission
+    const requiredFields = [
+        { id: 'customerName', name: 'Customer Name' },
+        { id: 'paxCount', name: 'Number of Passengers' },
+        { id: 'travelDate', name: 'Travel Date' },
+        { id: 'vehicleType', name: 'Vehicle Type' },
+        { id: 'pickupLocation', name: 'Pickup Location' },
+        { id: 'dropoffLocation', name: 'Drop-off Location' },
+        { id: 'pickupCity', name: 'Pickup City' },
+        { id: 'dropoffCity', name: 'Drop-off City' }
+    ];
+    
+    for (const field of requiredFields) {
+        const element = document.getElementById(field.id);
+        const value = element?.value?.trim();
+        if (!value || (field.id.includes('City') && value === '')) {
+            showNotification(`Please fill in the ${field.name} field.`, 'error');
+            element?.focus();
+            return;
+        }
+    }
+    
+    // Validate passenger count
+    const paxCount = parseInt(document.getElementById('paxCount').value);
+    if (isNaN(paxCount) || paxCount < 1 || paxCount > 50) {
+        showNotification('Please enter a valid number of passengers (1-50).', 'error');
+        return;
+    }
+    
+    // Validate travel date is not in the past
+    const travelDate = new Date(document.getElementById('travelDate').value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (travelDate < today) {
+        showNotification('Travel date cannot be in the past.', 'error');
+        return;
+    }
+    
     try {
         // Show loading state
         submitButton.disabled = true;
@@ -460,16 +498,26 @@ Transfer Type: ${document.getElementById('transferType').value}`;
         const fullNotes = `${document.getElementById('notes').value || ''}${locationDetails}${serviceDetails}${specialRequestsText}`;
         
         // Collect form data matching the API structure
+        const originId = parseInt(document.getElementById('pickupCity').value);
+        const destId = parseInt(document.getElementById('dropoffCity').value);
+        const vehicleId = parseInt(document.getElementById('vehicleType').value);
+        
+        // Additional validation for numeric fields
+        if (isNaN(originId) || isNaN(destId) || isNaN(vehicleId)) {
+            showNotification('Invalid selection in city or vehicle fields. Please refresh and try again.', 'error');
+            return;
+        }
+        
         const formData = {
-            customer_name: document.getElementById('customerName').value,
-            pax_count: parseInt(document.getElementById('paxCount').value),
+            customer_name: document.getElementById('customerName').value.trim(),
+            pax_count: paxCount,
             travel_date: document.getElementById('travelDate').value + 'T10:00:00',
             notes: fullNotes,
             segments: [
                 {
-                    origin_id: parseInt(document.getElementById('pickupCity').value),
-                    dest_id: parseInt(document.getElementById('dropoffCity').value),
-                    vehicle_id: parseInt(document.getElementById('vehicleType').value),
+                    origin_id: originId,
+                    dest_id: destId,
+                    vehicle_id: vehicleId,
                     sequence: 1
                 }
             ]
@@ -486,29 +534,49 @@ Transfer Type: ${document.getElementById('transferType').value}`;
             body: JSON.stringify(formData)
         });
         
+        console.log('Response status:', response.status);
+        console.log('Response ok:', response.ok);
+        
         if (response.ok) {
-            const result = await response.json();
-            console.log('Quote created successfully:', result);
-            
-            // Show success message
-            showNotification('Quote created successfully!', 'success');
-            
-            // Reset form
-            event.target.reset();
-            document.querySelector('.quote-price-alert').style.display = 'none';
-            
-            // Optionally redirect to quotes list
-            setTimeout(() => {
-                window.location.href = '/quotes';
-            }, 2000);
+            try {
+                const result = await response.json();
+                console.log('Quote created successfully:', result);
+                
+                // Check if the result actually contains success data
+                if (result && result.id) {
+                    // Show success message
+                    showNotification('Quote created successfully! ID: ' + result.id, 'success');
+                    
+                    // Reset form
+                    event.target.reset();
+                    document.querySelector('.quote-price-alert').style.display = 'none';
+                    
+                    // Redirect to quotes list after longer delay to see success
+                    setTimeout(() => {
+                        window.location.href = '/quotes/manage';
+                    }, 3000);
+                } else {
+                    console.error('Unexpected response structure:', result);
+                    showNotification('Quote may have been created, but received unexpected response. Please check the quotes list.', 'warning');
+                }
+            } catch (jsonError) {
+                console.error('Failed to parse success response:', jsonError);
+                showNotification('Quote may have been created, but failed to parse response. Please check the quotes list.', 'warning');
+            }
         } else {
-            const errorData = await response.json();
-            console.error('Error creating quote:', errorData);
-            showNotification('Error creating quote: ' + (errorData.detail || 'Unknown error'), 'error');
+            try {
+                const errorData = await response.json();
+                console.error('API Error Response:', errorData);
+                const errorMessage = errorData.detail || errorData.message || `HTTP ${response.status}: ${response.statusText}`;
+                showNotification('Error creating quote: ' + errorMessage, 'error');
+            } catch (jsonError) {
+                console.error('Failed to parse error response:', jsonError);
+                showNotification(`Failed to create quote. HTTP ${response.status}: ${response.statusText}`, 'error');
+            }
         }
     } catch (error) {
         console.error('Network error:', error);
-        showNotification('Network error. Please check your connection.', 'error');
+        showNotification('Network error. Please check your connection and try again.', 'error');
     } finally {
         // Restore button state
         submitButton.disabled = false;
@@ -516,24 +584,48 @@ Transfer Type: ${document.getElementById('transferType').value}`;
     }
 }
 
-// Show notification
+// Show notification with better error handling
 function showNotification(message, type = 'info') {
+    // Remove any existing notifications first to prevent spam
+    const existingNotifications = document.querySelectorAll('.quote-notification');
+    existingNotifications.forEach(n => n.remove());
+    
     // Create notification element
     const notification = document.createElement('div');
-    notification.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
-    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.className = `alert alert-${type === 'error' ? 'danger' : (type === 'warning' ? 'warning' : type)} alert-dismissible fade show position-fixed quote-notification`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 350px; max-width: 500px;';
     
     notification.innerHTML = `
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+                ${message}
+            </div>
+            <button type="button" class="btn-close ms-2" onclick="this.parentElement.parentElement.remove()"></button>
+        </div>
     `;
     
     document.body.appendChild(notification);
     
-    // Auto-remove after 5 seconds
+    // Auto-remove after longer time for success messages, shorter for errors
+    const timeout = type === 'success' ? 8000 : (type === 'error' ? 10000 : 6000);
     setTimeout(() => {
         if (notification.parentNode) {
-            notification.remove();
+            notification.classList.add('fade-out');
+            setTimeout(() => notification.remove(), 500);
         }
-    }, 5000);
+    }, timeout);
+    
+    // Add fade-out animation
+    if (!document.querySelector('#notification-styles')) {
+        const style = document.createElement('style');
+        style.id = 'notification-styles';
+        style.textContent = `
+            .quote-notification.fade-out {
+                opacity: 0;
+                transform: translateX(100%);
+                transition: all 0.5s ease;
+            }
+        `;
+        document.head.appendChild(style);
+    }
 }
