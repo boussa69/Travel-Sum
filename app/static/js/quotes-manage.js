@@ -6,32 +6,11 @@
 let allQuotes = [];
 let filteredQuotes = [];
 
-// Ensure console logging works
-console.log('quotes-manage.js script loaded');
-
 // Initialize page
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Quotes management page loaded');
-    console.log('DOM elements check:');
-    console.log('quotesTableBody:', document.getElementById('quotesTableBody'));
-    console.log('quotesCount:', document.getElementById('quotesCount'));
-    console.log('searchCustomer:', document.getElementById('searchCustomer'));
-    
     loadAllQuotes();
     setupEventListeners();
 });
-
-// Also try immediate execution for testing
-console.log('About to run immediate test execution');
-setTimeout(function() {
-    console.log('Timeout execution - checking if page is ready');
-    if (document.getElementById('quotesTableBody')) {
-        console.log('Elements found, attempting to load quotes');
-        loadAllQuotes();
-    } else {
-        console.log('Elements not found yet');
-    }
-}, 1000);
 
 // Setup event listeners
 function setupEventListeners() {
@@ -61,19 +40,12 @@ function debounce(func, wait) {
 // Load all quotes from API
 async function loadAllQuotes() {
     try {
-        console.log('Attempting to fetch quotes from /api/quotes/');
         const response = await fetch('/api/quotes/');
-        console.log('Response status:', response.status);
-        console.log('Response headers:', response.headers);
-        
         if (!response.ok) {
-            const errorText = await response.text();
-            console.error('API Error Response:', errorText);
-            throw new Error(`HTTP error! Status: ${response.status} - ${errorText}`);
+            throw new Error(`HTTP error! Status: ${response.status}`);
         }
         
         allQuotes = await response.json();
-        console.log('Loaded quotes:', allQuotes.length);
         filteredQuotes = [...allQuotes];
         
         // Update quotes count
@@ -83,17 +55,12 @@ async function loadAllQuotes() {
         renderQuotesTable();
         
     } catch (error) {
-        console.error('Detailed error loading quotes:', error);
-        const errorMessage = error.message.includes('Failed to fetch') 
-            ? 'Unable to connect to server. Please check your connection.'
-            : `Error: ${error.message}`;
-            
+        console.error('Error loading quotes:', error);
         document.getElementById('quotesTableBody').innerHTML = `
             <tr>
                 <td colspan="9" class="text-center py-4">
                     <div class="alert alert-danger">
-                        ${errorMessage}
-                        <br><small>Check browser console for details</small>
+                        Error loading quotes. Please try again later.
                     </div>
                 </td>
             </tr>

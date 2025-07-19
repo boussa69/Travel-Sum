@@ -206,6 +206,62 @@ def delete_quote(quote_id: int, session: Session = Depends(get_session)):
     
     return {"ok": True, "message": "Quote deleted successfully"}
 
+@router.get("/quotes/{quote_id}/pdf")
+def export_quote_pdf(quote_id: int, session: Session = Depends(get_session)):
+    """Export a quote as PDF"""
+    from fastapi.responses import Response
+    from datetime import datetime
+    import weasyprint
+    from jinja2 import Environment, FileSystemLoader
+    
+    # Get the quote with its segments
+    quote = session.get(Quote, quote_id)
+    if not quote:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    
+    # Get city data for display
+    cities = session.exec(select(City)).all()
+    city_map = {city.id: city for city in cities}
+    
+    # Get vehicle data
+    vehicles = session.exec(select(VehicleType)).all()
+    vehicle_map = {vehicle.id: vehicle for vehicle in vehicles}
+    
+    # Prepare template data
+    template_data = {
+        "quote": quote,
+        "city_map": city_map,
+        "vehicle_map": vehicle_map,
+        "current_date": datetime.now(),
+        "total_segments": len(quote.segments),
+        "formatted_price": f"€{quote.total_price:.2f}"
+    }
+    
+    # Setup Jinja2 environment
+    env = Environment(loader=FileSystemLoader('app/templates'))
+    template = env.get_template('quote_pdf.html')
+    
+    # Render HTML
+    html_content = template.render(**template_data)
+    
+    # Generate PDF using weasyprint
+    try:
+        pdf_bytes = weasyprint.HTML(string=html_content, base_url="app/templates/").write_pdf()
+        
+        # Return PDF response
+        response = Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename=quote_{quote_id}.pdf"}
+        )
+        return response
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Failed to generate PDF: {str(e)}"
+        )
+
 @router.post("/quotes/{quote_id}/segments/", response_model=QuoteRead)
 def add_quote_segment(quote_id: int, segment: QuoteSegmentCreate, session: Session = Depends(get_session)):
     # Check if quote exists
