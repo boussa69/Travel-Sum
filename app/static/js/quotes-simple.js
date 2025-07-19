@@ -882,7 +882,7 @@ async function viewQuoteDetails(quoteId) {
 
 // Show delete confirmation modal
 function showDeleteConfirmation(quoteId) {
-    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal');
+    const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
     document.getElementById('deleteQuoteId').value = quoteId;
     document.getElementById('confirmDeleteBtn').onclick = deleteQuote;
     modal.show();
@@ -907,10 +907,10 @@ async function deleteQuote() {
         hideLoading();
         
         // Close all modals
-        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal');
+        const deleteConfirmModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
         if (deleteConfirmModal) deleteConfirmModal.hide();
         
-        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal');
+        const quoteDetailsModal = bootstrap.Modal.getInstance(document.getElementById('quoteDetailsModal'));
         if (quoteDetailsModal) quoteDetailsModal.hide();
         
         // Show success message
@@ -953,7 +953,7 @@ function showEditQuoteModal(quoteId) {
     document.getElementById('saveQuoteChangesBtn').onclick = saveQuoteChanges;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal');
+    const modal = new bootstrap.Modal(document.getElementById('editQuoteModal'));
     modal.show();
 }
 
@@ -988,7 +988,7 @@ async function saveQuoteChanges() {
         hideLoading();
         
         // Close the edit modal
-        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal');
+        const editModal = bootstrap.Modal.getInstance(document.getElementById('editQuoteModal'));
         if (editModal) editModal.hide();
         
         // Show success message
@@ -1031,7 +1031,7 @@ function showAddSegmentModal(quoteId) {
     document.getElementById('saveSegmentBtn').onclick = saveNewSegment;
     
     // Show the modal
-    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal');
+    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal'));
     modal.show();
 }
 
@@ -1152,7 +1152,7 @@ async function saveNewSegment() {
         hideLoading();
         
         // Close the modal
-        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal');
+        const addSegmentModal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
         if (addSegmentModal) addSegmentModal.hide();
         
         // Show success message
