@@ -6,6 +6,9 @@
 let allQuotes = [];
 let filteredQuotes = [];
 
+// Ensure console logging works
+console.log('quotes-manage.js script loaded');
+
 // Initialize page
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Quotes management page loaded');
@@ -17,6 +20,18 @@ document.addEventListener('DOMContentLoaded', function() {
     loadAllQuotes();
     setupEventListeners();
 });
+
+// Also try immediate execution for testing
+console.log('About to run immediate test execution');
+setTimeout(function() {
+    console.log('Timeout execution - checking if page is ready');
+    if (document.getElementById('quotesTableBody')) {
+        console.log('Elements found, attempting to load quotes');
+        loadAllQuotes();
+    } else {
+        console.log('Elements not found yet');
+    }
+}, 1000);
 
 // Setup event listeners
 function setupEventListeners() {

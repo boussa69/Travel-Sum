@@ -158,6 +158,20 @@
 </div>
 {% endblock %}
 
-{% block additional_scripts %}
+{% block scripts %}
+<script>
+console.log('Testing if JavaScript is working at all');
+console.log('Document ready state:', document.readyState);
+</script>
 <script src="{{ url_for('static', path='js/quotes-manage.js') }}"></script>
+<script>
+console.log('After loading quotes-manage.js');
+// Force immediate load
+if (typeof loadAllQuotes === 'function') {
+    console.log('loadAllQuotes function found, executing...');
+    loadAllQuotes();
+} else {
+    console.error('loadAllQuotes function not found!');
+}
+</script>
 {% endblock %}
