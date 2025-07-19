@@ -284,28 +284,187 @@ function renderItineraryDay(dayData) {
 
 // Add segment to a specific day
 function addSegmentToDay(dayId, segmentOptions = {}) {
+    if (segmentOptions && Object.keys(segmentOptions).length > 0) {
+        // This is called programmatically with predefined segment options
+        const day = itineraryState.days.find(d => d.id === dayId);
+        if (!day) return;
+        
+        const segmentId = `${dayId}-segment-${day.segments.length + 1}`;
+        const segment = {
+            id: segmentId,
+            type: segmentOptions.type || SEGMENT_TYPES.CUSTOM,
+            description: segmentOptions.description || '',
+            originCity: '',
+            destinationCity: '',
+            vehicleId: '',
+            estimatedCost: 0,
+            isRequired: segmentOptions.isRequired || false
+        };
+        
+        day.segments.push(segment);
+        renderSegment(dayId, segment);
+        
+        // Initialize Feather icons for new elements
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    } else {
+        // This is called by user clicking "Add Segment" button - show modal
+        showAddSegmentModal(dayId);
+    }
+}
+
+// Show modal for adding a segment
+function showAddSegmentModal(dayId) {
+    // Store the day ID for later use
+    window.currentDayForSegment = dayId;
+    
+    // Get the day info for display
     const day = itineraryState.days.find(d => d.id === dayId);
     if (!day) return;
     
+    // Set modal title
+    const modalTitle = document.getElementById('addSegmentModalTitle');
+    if (modalTitle) {
+        modalTitle.textContent = `Add Transportation Segment - Day ${day.number}`;
+    }
+    
+    // Reset form
+    resetAddSegmentForm();
+    
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('addSegmentModal'));
+    modal.show();
+}
+
+// Reset the add segment form
+function resetAddSegmentForm() {
+    document.getElementById('addSegmentForm').reset();
+    document.getElementById('addSegmentPricePreview').style.display = 'none';
+}
+
+// Handle form changes to show price preview
+function setupAddSegmentFormHandlers() {
+    const originSelect = document.getElementById('addSegmentOrigin');
+    const destSelect = document.getElementById('addSegmentDestination');
+    const vehicleSelect = document.getElementById('addSegmentVehicle');
+    const saveBtn = document.getElementById('saveSegmentBtn');
+    
+    if (originSelect && destSelect && vehicleSelect) {
+        [originSelect, destSelect, vehicleSelect].forEach(select => {
+            select.addEventListener('change', updateAddSegmentPreview);
+        });
+    }
+    
+    if (saveBtn) {
+        saveBtn.addEventListener('click', saveNewSegment);
+    }
+}
+
+// Update price preview in add segment modal
+async function updateAddSegmentPreview() {
+    const originId = document.getElementById('addSegmentOrigin').value;
+    const destId = document.getElementById('addSegmentDestination').value;
+    const vehicleId = document.getElementById('addSegmentVehicle').value;
+    
+    if (!originId || !destId) {
+        document.getElementById('addSegmentPricePreview').style.display = 'none';
+        return;
+    }
+    
+    try {
+        // Get route info
+        const routeResponse = await fetch(getApiUrl(`/api/segment-templates/?origin_id=${originId}&dest_id=${destId}`));
+        const routes = await routeResponse.json();
+        
+        if (routes.length === 0) {
+            document.getElementById('addSegmentPricePreview').style.display = 'none';
+            return;
+        }
+        
+        const route = routes[0];
+        
+        // Get city names
+        const originName = getCityNameById(parseInt(originId));
+        const destName = getCityNameById(parseInt(destId));
+        
+        // Get pricing if vehicle is selected
+        let price = 0;
+        if (vehicleId) {
+            const priceResponse = await fetch(getApiUrl(`/api/segment-prices/?template_id=${route.id}&vehicle_id=${vehicleId}`));
+            const prices = await priceResponse.json();
+            if (prices.length > 0) {
+                price = prices[0].net_cost;
+            }
+        }
+        
+        // Update preview
+        document.getElementById('addSegmentSummaryOrigin').textContent = originName;
+        document.getElementById('addSegmentSummaryDestination').textContent = destName;
+        document.getElementById('addSegmentSummaryDistance').textContent = formatDistance(route.km_distance);
+        document.getElementById('addSegmentSummaryDuration').textContent = formatDuration(route.default_duration);
+        document.getElementById('addSegmentSummaryPrice').textContent = formatPrice(price);
+        
+        document.getElementById('addSegmentPricePreview').style.display = 'block';
+        
+    } catch (error) {
+        console.error('Error updating preview:', error);
+        document.getElementById('addSegmentPricePreview').style.display = 'none';
+    }
+}
+
+// Save new segment from modal
+function saveNewSegment() {
+    const type = document.getElementById('addSegmentType').value;
+    const description = document.getElementById('addSegmentDescription').value;
+    const originId = document.getElementById('addSegmentOrigin').value;
+    const destId = document.getElementById('addSegmentDestination').value;
+    const vehicleId = document.getElementById('addSegmentVehicle').value;
+    
+    if (!originId || !destId) {
+        showToast('Error', 'Please select both origin and destination cities', 'danger');
+        return;
+    }
+    
+    const dayId = window.currentDayForSegment;
+    const day = itineraryState.days.find(d => d.id === dayId);
+    if (!day) return;
+    
+    // Create new segment
     const segmentId = `${dayId}-segment-${day.segments.length + 1}`;
     const segment = {
         id: segmentId,
-        type: segmentOptions.type || SEGMENT_TYPES.CUSTOM,
-        description: segmentOptions.description || '',
-        originCity: '',
-        destinationCity: '',
-        vehicleId: '',
+        type: type,
+        description: description,
+        originCity: originId,
+        destinationCity: destId,
+        vehicleId: vehicleId,
         estimatedCost: 0,
-        isRequired: segmentOptions.isRequired || false
+        isRequired: false
     };
     
     day.segments.push(segment);
     renderSegment(dayId, segment);
     
-    // Initialize Feather icons for new elements
+    // Calculate cost
+    calculateSegmentCost(segmentId);
+    
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('addSegmentModal'));
+    if (modal) modal.hide();
+    
+    // Initialize Feather icons
     if (typeof feather !== 'undefined') {
         feather.replace();
     }
+    
+    showToast('Success', 'Transportation segment added successfully', 'success');
+}
+
+// Get city name by ID
+function getCityNameById(cityId) {
+    const city = itineraryState.cities.find(c => c.id === cityId);
+    return city ? `${city.name_en} (${city.code})` : 'Unknown City';
 }
 
 // Render a transportation segment
@@ -711,10 +870,32 @@ function resetItineraryForm() {
     document.getElementById('itineraryTotalCost').textContent = '€0';
 }
 
+// Get API URL helper function  
+function getApiUrl(path) {
+    return path.startsWith('/api') ? path : `/api${path}`;
+}
+
+// Show loading state
+function showLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.classList.remove('d-none');
+    }
+}
+
+// Hide loading state
+function hideLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.classList.add('d-none');
+    }
+}
+
 // Initialize when page loads
 document.addEventListener('DOMContentLoaded', function() {
     // Only initialize if we're on the quotes page
     if (document.getElementById('itineraryQuoteSection')) {
         initializeItineraryBuilder();
+        setupAddSegmentFormHandlers();
     }
 });

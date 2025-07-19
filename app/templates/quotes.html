@@ -320,27 +320,46 @@
                 <div class="modal-body">
                     <form id="addSegmentForm">
                         <input type="hidden" id="addSegmentQuoteId">
-                        <div class="mb-3">
-                            <label for="addSegmentOrigin" class="form-label">Origin City</label>
-                            <select class="form-select" id="addSegmentOrigin" required>
-                                <option value="" selected disabled>Select origin city</option>
-                                {% for city in cities %}
-                                <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
-                                {% endfor %}
-                            </select>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="addSegmentType" class="form-label">Segment Type</label>
+                                <select class="form-select" id="addSegmentType" required>
+                                    <option value="airport_transfer">Airport Transfer</option>
+                                    <option value="hotel_transfer">Hotel Transfer</option>
+                                    <option value="intercity">Intercity Transfer</option>
+                                    <option value="sightseeing">Sightseeing/Local Transport</option>
+                                    <option value="custom">Custom Route</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="addSegmentDescription" class="form-label">Description</label>
+                                <input type="text" class="form-control" id="addSegmentDescription" placeholder="Optional description">
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label for="addSegmentDestination" class="form-label">Destination City</label>
-                            <select class="form-select" id="addSegmentDestination" required>
-                                <option value="" selected disabled>Select destination city</option>
-                                {% for city in cities %}
-                                <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
-                                {% endfor %}
-                            </select>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="addSegmentOrigin" class="form-label">Origin City</label>
+                                <select class="form-select" id="addSegmentOrigin" required>
+                                    <option value="" selected disabled>Select origin city</option>
+                                    {% for city in cities %}
+                                    <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="addSegmentDestination" class="form-label">Destination City</label>
+                                <select class="form-select" id="addSegmentDestination" required>
+                                    <option value="" selected disabled>Select destination city</option>
+                                    {% for city in cities %}
+                                    <option value="{{ city.id }}">{{ city.name_en }} ({{ city.code }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label for="addSegmentVehicle" class="form-label">Vehicle Type</label>
-                            <select class="form-select" id="addSegmentVehicle" required>
+                            <select class="form-select" id="addSegmentVehicle">
+                                <option value="">Auto-select based on passenger count</option>
                                 {% for vehicle in vehicles %}
                                 <option value="{{ vehicle.id }}" data-min="{{ vehicle.pax_min }}" data-max="{{ vehicle.pax_max }}">{{ vehicle.name }} ({{ vehicle.pax_min }}-{{ vehicle.pax_max }} pax)</option>
                                 {% endfor %}
