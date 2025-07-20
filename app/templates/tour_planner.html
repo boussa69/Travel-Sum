@@ -986,31 +986,31 @@
             const segmentTypeRadios = document.querySelectorAll('input[name="segmentType"]');
             const segmentForms = document.querySelectorAll('.segment-form');
             
-            // Get stay ID from the first city in the tour
-            let firstCityStayId = null;
+            // Get city ID from the first city in the tour
+            let firstCityId = null;
             
             // Function to load catalog data from API
-            function loadCatalogData(type, stayId) {
+            function loadCatalogData(type, cityId) {
                 let url = '';
                 let selectElement = null;
                 
-                if (!stayId) {
-                    console.error('No stay ID provided for catalog data');
+                if (!cityId) {
+                    console.error('No city ID provided for catalog data');
                     return;
                 }
                 
                 switch(type) {
                     case 'transport':
-                        url = `/api/catalog/transfers?origin_id=${stayId}`;
+                        url = `/api/v1/catalog/transfers?origin_id=${cityId}`;
                         selectElement = document.getElementById('transportDestination');
                         break;
                     case 'entrance':
-                        url = `/api/catalog/attractions?city_id=${stayId}`;
+                        url = `/api/v1/catalog/attractions?city_id=${cityId}`;
                         // We'll populate a new select for entrance fees options
                         selectElement = document.getElementById('entranceName');
                         break;
                     case 'meal':
-                        url = `/api/catalog/meals?city_id=${stayId}`;
+                        url = `/api/v1/catalog/meals?city_id=${cityId}`;
                         // We'll populate a new select for meal options
                         selectElement = document.getElementById('mealVenue');
                         break;
@@ -1385,38 +1385,22 @@
                 });
             }
             
-            // Function to get stay IDs from the page data
-            function loadStayIds() {
-                // Make an API call to get the tour details
-                fetch(`/api/v1/tours/{{ tour.id }}/planner`)
-                    .then(response => response.json())
-                    .then(data => {
-                        // Look for the first city stay ID to use for catalog data
-                        if (data && data.days) {
-                            const dayKeys = Object.keys(data.days);
-                            if (dayKeys.length > 0) {
-                                const segments = data.days[dayKeys[0]];
-                                if (segments && segments.length > 0) {
-                                    // Get the segment ID to find its stay
-                                    firstSegmentId = segments[0].id;
-                                    
-                                    // We'd need to get the stay ID from somewhere
-                                    // For now, let's use a dummy value for demo
-                                    firstCityStayId = 1; // This would ideally come from API data
-                                    
-                                    // Load initial catalog data
-                                    loadCatalogData('transport', firstCityStayId);
-                                }
-                            }
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error loading stay IDs:', error);
-                    });
+            // Function to get city IDs from the page data
+            function loadCityIds() {
+                // Get the first city ID from available city stays
+                {% if city_stays and city_stays|length > 0 %}
+                firstCityId = {{ city_stays[0].city_id }}; // Use the first city stay's city ID
+                console.log('Using city ID for catalog data:', firstCityId);
+                
+                // Load initial catalog data for transport
+                loadCatalogData('transport', firstCityId);
+                {% else %}
+                console.log('No city stays available yet');
+                {% endif %}
             }
             
-            // Load stay IDs when the page loads
-            loadStayIds();
+            // Load city IDs when the page loads
+            loadCityIds();
             
             segmentTypeRadios.forEach(radio => {
                 radio.addEventListener('change', function() {
@@ -1431,8 +1415,8 @@
                         selectedForm.style.display = 'block';
                         
                         // Load catalog data for the selected type
-                        if (firstCityStayId) {
-                            loadCatalogData(this.value, firstCityStayId);
+                        if (firstCityId) {
+                            loadCatalogData(this.value, firstCityId);
                         }
                     }
                 });
