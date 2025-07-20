@@ -48,7 +48,7 @@ function initDndKit() {
     }
 
     // Load tour data from the API
-    fetch(`/api/tours/${tourId}/planner`)
+    fetch(`/api/v1/tours/${tourId}/planner`)
         .then(response => response.json())
         .then(tourData => {
             // Create React component for the drag-and-drop interface
@@ -255,7 +255,7 @@ function initDndInterface(container, tourData) {
         const handleDeleteDay = () => {
             if (confirm(`Are you sure you want to delete Day ${day.number}?`)) {
                 // Call the API to delete the day
-                fetch(`/api/tours/${tourId}/day/${day.offset}`, {
+                fetch(`/api/v1/tours/${tourId}/day/${day.offset}`, {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json'
@@ -423,9 +423,9 @@ function initDndInterface(container, tourData) {
         }
         
         // Call the API to update segment order
-        console.log(`Making API call to /api/tours/${tourId}/day/${dayOffset}/order with segment IDs:`, validSegmentIds);
+        console.log(`Making API call to /api/v1/tours/${tourId}/day/${dayOffset}/order with segment IDs:`, validSegmentIds);
         
-        fetch(`/api/tours/${tourId}/day/${dayOffset}/order`, {
+        fetch(`/api/v1/tours/${tourId}/day/${dayOffset}/order`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'

@@ -18,7 +18,7 @@ function TourDetail() {
     const fetchTour = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`/api/tours/${id}`, {
+        const response = await axios.get(`/api/v1/tours/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setTour(response.data);

@@ -36,7 +36,7 @@ export default function DayPlanner({tourId, token, onChanged}) {
   const [cols,setCols]=useState({});  // {day0:[cards], day1:[cards]}
   const sensors = useSensors(useSensor(PointerSensor));
 
-  const fetchCols=()=>fetch(`/api/tours/${tourId}/planner`,{
+  const fetchCols=()=>fetch(`/api/v1/tours/${tourId}/planner`,{
     headers:{Authorization:`Bearer ${token}`}
   }).then(r=>r.json()).then(setCols);
 
@@ -83,7 +83,7 @@ export default function DayPlanner({tourId, token, onChanged}) {
       });
 
       // Update the backend with the new day offset
-      await fetch(`/api/tours/segment/${active.id}/move`,{
+      await fetch(`/api/v1/tours/segment/${active.id}/move`,{
         method:'PATCH',
         headers:{
           'Content-Type':'application/json',

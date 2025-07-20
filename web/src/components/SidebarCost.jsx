@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export default function SidebarCost({ tourId, token }) {
   const [fig, setFig] = useState({ net_pp: 0, sell_pp: 0 });
   
-  const fetchCost = () => fetch(`/api/tours/${tourId}/draft`, {
+  const fetchCost = () => fetch(`/api/v1/tours/${tourId}/draft`, {
     headers: { Authorization: `Bearer ${token}` }
   })
     .then(r => r.json())

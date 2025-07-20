@@ -52,7 +52,7 @@ function setupCityControls() {
         }
         
         // Make API call to add the city
-        fetch(`/api/tours/${tourId}/cities`, {
+        fetch(`/api/v1/tours/${tourId}/cities`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -66,7 +66,9 @@ function setupCityControls() {
         })
         .then(response => {
             if (!response.ok) {
-                throw new Error('Failed to add city');
+                return response.text().then(text => {
+                    throw new Error(`Server error: ${text}`);
+                });
             }
             return response.json();
         })
@@ -81,10 +83,9 @@ function setupCityControls() {
                 }
             }));
             
-            // Reload the page to show the updated tour
-            setTimeout(() => {
-                window.location.reload();
-            }, 500);
+            // Show success message and reload
+            alert('City added successfully!');
+            window.location.reload();
         })
         .catch(error => {
             console.error('Error adding city:', error);
