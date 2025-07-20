@@ -554,6 +554,11 @@ function updateSegmentNumbers() {
             headerTitle.textContent = `Segment ${index + 2}`;
         }
     });
+
+    // Initialize enhanced location handlers
+    if (typeof initializeLocationHandlers === 'function') {
+        initializeLocationHandlers();
+    }
 }
 
 // Update price preview for an additional segment

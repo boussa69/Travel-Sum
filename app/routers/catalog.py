@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from typing import List, Dict, Any, Optional
 
 from ..database import get_session
-from ..models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, Attraction, Meal, ServiceFee
+from ..models import City, VehicleType, SegmentTemplate, SegmentVehiclePrice, AppUser, Attraction, Meal, ServiceFee, Location
 from ..auth import get_current_user
 
 router = APIRouter(
@@ -162,6 +162,67 @@ def get_meals(city_id: int, session: Session = Depends(get_session)):
         })
     
     return meals
+
+
+@router.get("/locations")
+def get_locations(city_id: int, type: Optional[str] = None, session: Session = Depends(get_session)):
+    """
+    Get locations by city and type for pickup/dropoff selection.
+    Returns location details including name, type, and coordinates.
+    """
+    # Check if the city exists
+    city = session.get(City, city_id)
+    if not city:
+        raise HTTPException(404, "City not found")
+    
+    # Build query
+    query = select(Location).where(Location.city_id == city_id)
+    if type:
+        query = query.where(Location.type == type)
+    
+    locations_db = session.exec(query).all()
+    
+    # If no locations found, return some fallback locations based on type
+    if not locations_db:
+        fallback_locations = []
+        if not type or type == "airport":
+            fallback_locations.append({
+                "id": None,
+                "name": f"{city.name_en} Airport",
+                "type": "airport",
+                "lat": None,
+                "lon": None
+            })
+        if not type or type == "hotel":
+            fallback_locations.append({
+                "id": None,
+                "name": f"Hotel in {city.name_en}",
+                "type": "hotel", 
+                "lat": None,
+                "lon": None
+            })
+        if not type or type == "attraction":
+            fallback_locations.append({
+                "id": None,
+                "name": f"City Center - {city.name_en}",
+                "type": "attraction",
+                "lat": None,
+                "lon": None
+            })
+        return fallback_locations
+    
+    # Format the locations for the API response
+    locations = []
+    for location in locations_db:
+        locations.append({
+            "id": location.id,
+            "name": location.name,
+            "type": location.type,
+            "lat": location.lat,
+            "lon": location.lon
+        })
+    
+    return locations
 
 
 @router.get("/fees")

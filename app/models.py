@@ -267,6 +267,19 @@ class Meal(SQLModel, table=True):
 
     city: City = Relationship()
 
+
+class Location(SQLModel, table=True):
+    """Known locations for pickup/dropoff points"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    city_id: int = Field(foreign_key="city.id")
+    name: str                                      # e.g., "Cairo International Airport", "Four Seasons Hotel"
+    type: str                                      # airport, hotel, attraction, restaurant, custom
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    description: Optional[str] = None             # Additional details
+
+    city: City = Relationship()
+
 class Accommodation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     city_id: int = Field(foreign_key="city.id")
