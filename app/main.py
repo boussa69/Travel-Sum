@@ -46,6 +46,16 @@ templates = Jinja2Templates(directory="app/templates")
 def startup():
     logger.info("Initializing database...")
     init_db()
+    
+    # Initialize database optimizations
+    try:
+        from .database.optimizations import initialize_database_optimizations
+        db_url = os.environ.get("DATABASE_URL", "sqlite:///travel_quote.db")
+        initialize_database_optimizations(db_url)
+        logger.info("Database optimizations initialized")
+    except Exception as e:
+        logger.warning(f"Could not initialize database optimizations: {e}")
+    
     logger.info("Running seed data...")
     seed_run()  # Comment out after first seed
     logger.info("Application startup complete")
@@ -229,29 +239,29 @@ def register(user_data: UserCreate, session: Session = Depends(get_session)):
 
 
 
-# Include tour/quote routes
+# Include tour/quote routes with versioned API
 from .routers import quote
-app.include_router(quote.router, prefix="/api")
+app.include_router(quote.router, prefix="/api/v1")
 
 # Include admin routes
 from .routers import admin
-app.include_router(admin.router, prefix="/api")
+app.include_router(admin.router, prefix="/api/v1")
 
 # Include catalog routes
 from .routers import catalog
-app.include_router(catalog.router, prefix="/api")
+app.include_router(catalog.router, prefix="/api/v1")
 
 # Include data upload routes
 from .routers import data_upload
-app.include_router(data_upload.router, prefix="/api")
+app.include_router(data_upload.router, prefix="/api/v1")
 
 # Include data export routes
 from .routers import data_export
-app.include_router(data_export.router, prefix="/api")
+app.include_router(data_export.router, prefix="/api/v1")
 
 # Include schedule routes
 from .routers import schedule
-app.include_router(schedule.router, prefix="/api")
+app.include_router(schedule.router, prefix="/api/v1")
 
 # Include resources routes
 from .routers import resources

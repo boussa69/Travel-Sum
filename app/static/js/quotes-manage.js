@@ -40,7 +40,7 @@ function debounce(func, wait) {
 // Load all quotes from API
 async function loadAllQuotes() {
     try {
-        const response = await fetch('/api/quotes/');
+        const response = await fetch('/api/v1/quotes/');
         if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
         }
@@ -151,7 +151,7 @@ function renderQuotesTable() {
                         <button class="btn btn-outline-warning" onclick="editQuote(${quote.id})" title="Edit">
                             <i class="bi bi-pencil"></i>
                         </button>
-                        <a href="/api/quotes/${quote.id}/pdf" class="btn btn-outline-success" title="Export PDF" target="_blank">
+                        <a href="/api/v1/quotes/${quote.id}/pdf" class="btn btn-outline-success" title="Export PDF" target="_blank">
                             <i class="bi bi-file-pdf"></i>
                         </a>
                         <button class="btn btn-outline-danger" onclick="deleteQuote(${quote.id})" title="Delete">
@@ -196,7 +196,7 @@ function getCityCodeById(cityId) {
 // View quote details
 async function viewQuoteDetails(quoteId) {
     try {
-        const response = await fetch(`/api/quotes/${quoteId}`);
+        const response = await fetch(`/api/v1/quotes/${quoteId}`);
         if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
         }
@@ -246,7 +246,7 @@ async function viewQuoteDetails(quoteId) {
         // Setup modal buttons
         document.getElementById('quoteDeleteBtn').onclick = () => deleteQuote(quote.id);
         document.getElementById('quoteEditBtn').onclick = () => editQuote(quote.id);
-        document.getElementById('quoteExportPdfBtn').href = `/api/quotes/${quote.id}/pdf`;
+        document.getElementById('quoteExportPdfBtn').href = `/api/v1/quotes/${quote.id}/pdf`;
         
         // Show modal
         new bootstrap.Modal(document.getElementById('quoteDetailsModal')).show();
@@ -293,7 +293,7 @@ async function saveQuoteChanges() {
     }
     
     try {
-        const response = await fetch(`/api/quotes/${quoteId}`, {
+        const response = await fetch(`/api/v1/quotes/${quoteId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -332,7 +332,7 @@ async function deleteQuote(quoteId) {
     }
     
     try {
-        const response = await fetch(`/api/quotes/${quoteId}`, {
+        const response = await fetch(`/api/v1/quotes/${quoteId}`, {
             method: 'DELETE'
         });
         

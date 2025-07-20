@@ -106,7 +106,7 @@ function editPackage(packageId) {
     
     if (packageId) {
         // Load package data
-        fetch(`/api/packages/${packageId}`)
+        fetch(`/api/v1/packages/${packageId}`)
             .then(response => response.json())
             .then(data => {
                 // Populate form fields
@@ -184,7 +184,7 @@ function savePackage() {
         packageData.items.push(itemData);
     });
     
-    const url = currentPackageId ? `/api/packages/${currentPackageId}` : '/api/packages';
+    const url = currentPackageId ? `/api/v1/packages/${currentPackageId}` : '/api/v1/packages';
     const method = currentPackageId ? 'PUT' : 'POST';
     
     fetch(url, {
@@ -212,7 +212,7 @@ function savePackage() {
 
 function deletePackage(packageId) {
     if (confirm('Are you sure you want to delete this package?')) {
-        fetch(`/api/packages/${packageId}`, {
+        fetch(`/api/v1/packages/${packageId}`, {
             method: 'DELETE'
         })
         .then(response => response.json())
@@ -232,7 +232,7 @@ function deletePackage(packageId) {
 }
 
 function viewPackage(packageId) {
-    fetch(`/api/packages/${packageId}`)
+    fetch(`/api/v1/packages/${packageId}`)
         .then(response => response.json())
         .then(data => {
             // Create a detailed view modal or redirect to a detailed page
@@ -352,7 +352,7 @@ function saveDiscount() {
         is_active: formData.get('is_active') === 'on'
     };
     
-    const url = currentDiscountId ? `/api/discounts/${currentDiscountId}` : '/api/discounts';
+    const url = currentDiscountId ? `/api/v1/discounts/${currentDiscountId}` : '/api/v1/discounts';
     const method = currentDiscountId ? 'PUT' : 'POST';
     
     fetch(url, {
@@ -380,7 +380,7 @@ function saveDiscount() {
 
 function deleteDiscount(discountId) {
     if (confirm('Are you sure you want to delete this discount?')) {
-        fetch(`/api/discounts/${discountId}`, {
+        fetch(`/api/v1/discounts/${discountId}`, {
             method: 'DELETE'
         })
         .then(response => response.json())
@@ -431,7 +431,7 @@ function saveSeasonalPricing() {
         is_active: formData.get('is_active') === 'on'
     };
     
-    const url = currentSeasonalId ? `/api/seasonal-pricing/${currentSeasonalId}` : '/api/seasonal-pricing';
+    const url = currentSeasonalId ? `/api/v1/seasonal-pricing/${currentSeasonalId}` : '/api/v1/seasonal-pricing';
     const method = currentSeasonalId ? 'PUT' : 'POST';
     
     fetch(url, {
@@ -459,7 +459,7 @@ function saveSeasonalPricing() {
 
 function deleteSeasonalPricing(pricingId) {
     if (confirm('Are you sure you want to delete this seasonal pricing rule?')) {
-        fetch(`/api/seasonal-pricing/${pricingId}`, {
+        fetch(`/api/v1/seasonal-pricing/${pricingId}`, {
             method: 'DELETE'
         })
         .then(response => response.json())
@@ -494,7 +494,7 @@ function calculatePrice() {
         return;
     }
     
-    fetch('/api/calculate-package-price', {
+    fetch('/api/v1/calculate-package-price', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

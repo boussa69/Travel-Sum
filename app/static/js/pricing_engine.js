@@ -26,7 +26,7 @@ function saveMarketData() {
         data[key] = value;
     }
     
-    fetch('/api/market-data', {
+    fetch('/api/v1/market-data', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -55,7 +55,7 @@ function saveCompetitorData() {
         data[key] = value;
     }
     
-    fetch('/api/competitor-prices', {
+    fetch('/api/v1/competitor-prices', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -85,7 +85,7 @@ function loadServices() {
     }
     
     // Load packages or tours based on selection
-    let endpoint = serviceType === 'package' ? '/api/packages' : '/api/tours';
+    let endpoint = serviceType === 'package' ? '/api/v1/packages' : '/api/v1/tours';
     
     fetch(endpoint)
     .then(response => response.json())
@@ -122,7 +122,7 @@ function calculateOptimalPrice() {
     resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p class="mt-2">Calculating optimal price...</p></div>';
     resultsDiv.style.display = 'block';
     
-    fetch('/api/calculate-optimal-price', {
+    fetch('/api/v1/calculate-optimal-price', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -272,7 +272,7 @@ function applyOptimization(optimizationId) {
         return;
     }
     
-    fetch('/api/apply-pricing-optimization', {
+    fetch('/api/v1/apply-pricing-optimization', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

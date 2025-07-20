@@ -1,0 +1,33 @@
+ quick health-check on your full TravelSum stack
+
+Pillar	Looks solid	Likely pressure-points to watch
+1 · Resource Mgmt	CRUD + status + bulk ops + sample data give ops team everything they need on day 1.	Sync with the Calendar: if a vehicle is set to “Under Maintenance” in Resources, make sure existing future bookings are flagged/conflicted.
+2 · Packages & Discounts	Tabbed UI + real-time calc is exactly what sales teams love.	Keep the same “pricing source of truth” as the Enhanced Pricing Engine—avoid two discount engines.
+3 · Enhanced Pricing Engine	Seasonality + competitor scrape + rule priority = mature.	Competitor data freshness & legality: rate-limits, captcha, and EU data-scrape compliance.
+4 · Analytics & Reporting	Financial + utilisation + conversion funnels in one dashboard = gold for management.	As data volume grows, SQLite will choke. Start planning a migration path to Postgres once you hit ~1 GB or heavy concurrent reads.
+5 · Data Management	Drag-and-drop CSV + progress bars = friendly.	Add a “validate only” mode so large files can be checked without committing bad rows.
+6 · Import History	Full audit trail = indispensable for debugging bad uploads.	Retain error blobs for 90 days, then archive/compress to keep DB lean.
+7 · Advanced Scheduling	Monthly/week/day + colour-coded resources and live conflict checks = real operational backbone.	Keep booking writes inside a single DB transaction to avoid race conditions when two agents click “Save” at the same second.
+
+Architectural strengths
+Modular but centralised – Every new module still points to shared master tables (vehicles, prices, resources).
+
+End-to-end visibility – Ops ↔ Sales ↔ Finance dashboards talk to the same data.
+
+Role-based UI – Agents, managers, admins each see only what they need.
+
+Gaps / next refinements
+Need	Quick win	Scalable answer
+API consistency	Adopt a versioned REST path (/v1/…) before external integrations begin.	Move to GraphQL layer once you have many front-ends (agent app, client portal, internal BI).
+Data volume	Enable WAL mode + DB vacuum schedule in SQLite.	Plan Postgres migration with pg-dump restore script + env toggle.
+Heavy calculations	Long competitor-price scrapes will tie up the FastAPI thread.	Shift those jobs to Celery workers; push results back via Redis/WebSocket.
+Maps & distance	Mapbox GL JS for front-end, Mapbox Directions API for km/time.	Cache results in a route_cache table keyed by (origin,destination,vehicle) to cut API costs.
+Client-facing portal	Reuse React components, strip to read-only, share JWT with limited scope.	Add a lightweight CMS (headless WP / Strapi) if you want blogs or help-centre content side-by-side.
+
+Two strategic questions before you scale further
+Conversion workflow
+Can every module’s output promote to the next (Simple Quote → Multi-City → Tour) without re-entering data? Implement a “Promote / Clone into X” button to save agent time.
+
+Single pricing oracle
+You now have Packages, Discounts, Enhanced Pricing Engine. Decide which service is the final arbiter of “net cost before margin” and make every other module query it, not each other.
+

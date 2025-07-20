@@ -84,7 +84,7 @@ async function loadResources(filters = {}) {
         if (filters.status) queryParams.append('status', filters.status);
         if (filters.search) queryParams.append('search', filters.search);
         
-        const response = await fetch(`/resources/api/list?${queryParams}`);
+        const response = await fetch(`/resources/api/v1/list?${queryParams}`);
         if (!response.ok) throw new Error('Failed to load resources');
         
         const data = await response.json();
@@ -260,7 +260,7 @@ async function saveResource() {
     }
     
     try {
-        const response = await fetch('/resources/api/create', {
+        const response = await fetch('/resources/api/v1/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -294,7 +294,7 @@ async function saveResource() {
 
 async function editResource(resourceId) {
     try {
-        const response = await fetch(`/resources/api/${resourceId}`);
+        const response = await fetch(`/resources/api/v1/${resourceId}`);
         if (!response.ok) throw new Error('Failed to load resource');
         
         const resource = await response.json();
@@ -358,7 +358,7 @@ async function updateResource(resourceId) {
     }
     
     try {
-        const response = await fetch(`/resources/api/${resourceId}`, {
+        const response = await fetch(`/resources/api/v1/${resourceId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -401,7 +401,7 @@ async function deleteResource(resourceId) {
     }
     
     try {
-        const response = await fetch(`/resources/api/${resourceId}`, {
+        const response = await fetch(`/resources/api/v1/${resourceId}`, {
             method: 'DELETE'
         });
         

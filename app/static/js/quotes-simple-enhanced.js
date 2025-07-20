@@ -610,7 +610,7 @@ Transfer Type: ${document.getElementById('transferType').value}`;
         console.log('Submitting quote data:', formData);
         
         // Submit to API
-        const response = await fetch('/api/quotes/', {
+        const response = await fetch('/api/v1/quotes/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
