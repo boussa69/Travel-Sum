@@ -150,6 +150,7 @@ function renderQuotesTable() {
                                 <i class="bi bi-check-circle"></i> Accept
                             </button>
                         ` : ''}
+                        <!-- Debug: Status is ${quote.status} -->
                         <button class="btn btn-outline-primary" onclick="viewQuoteDetails(${quote.id})" title="View Details">
                             <i class="bi bi-eye"></i>
                         </button>
