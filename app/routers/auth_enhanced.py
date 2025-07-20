@@ -12,7 +12,7 @@ import logging
 from ..database import get_session
 from ..models import AppUser
 from ..models_auth import PasswordReset
-from ..utils.email import send_password_reset_email
+from ..utils_modules.email import send_password_reset_email
 from ..auth import create_token
 
 logger = logging.getLogger(__name__)

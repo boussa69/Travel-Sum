@@ -21,4 +21,5 @@ dependencies = [
     "uvicorn>=0.34.2",
     "flask-wtf>=1.2.2",
     "weasyprint>=65.1",
+    "sendgrid>=6.12.4",
 ]
