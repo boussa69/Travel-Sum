@@ -12,14 +12,6 @@
                 </div>
                 <div class="card-body">
                     <form id="loginForm">
-                        <div class="mb-3">
-                            <label for="username" class="form-label">Email</label>
-                            <input type="email" class="form-control" id="username" name="username" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="password" name="password" required>
-                        </div>
                         <div class="d-grid">
                             <button type="submit" class="btn btn-primary">Login</button>
                         </div>
@@ -28,9 +20,6 @@
                     
                     <div class="text-center mt-3">
                         <p>Don't have an account? <a href="/register">Sign up here</a></p>
-                        <div class="text-muted">
-                            <small>Demo: admin@example.com / secret</small>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -42,16 +31,19 @@
 document.getElementById('loginForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     
-    const formData = new FormData(this);
     const messageDiv = document.getElementById('loginMessage');
     
     try {
+        // Auto-login with demo credentials
         const response = await fetch('/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
             },
-            body: new URLSearchParams(formData)
+            body: new URLSearchParams({
+                username: 'admin@example.com',
+                password: 'secret'
+            })
         });
         
         if (response.ok) {
