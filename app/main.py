@@ -98,6 +98,10 @@ async def quotes_manage_page(request: Request):
         }
     )
 
+@app.get("/bookings", response_class=HTMLResponse)
+async def bookings_page(request: Request):
+    return templates.TemplateResponse("bookings.html", {"request": request})
+
 @app.get("/data-upload", response_class=HTMLResponse)
 async def data_upload_page(request: Request):
     # Get the latest import status information

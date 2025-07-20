@@ -224,6 +224,12 @@
                     </a>
                 </div>
                 <div class="nav-item">
+                    <a href="/bookings" class="nav-link {% if request.url.path == '/bookings' %}active{% endif %}">
+                        <i class="bi bi-calendar-check nav-icon"></i>
+                        <span class="nav-text">Bookings</span>
+                    </a>
+                </div>
+                <div class="nav-item">
                     <a href="/tours" class="nav-link {% if request.url.path == '/tours' or '/tour/' in request.url.path %}active{% endif %}">
                         <i class="bi bi-calendar-event nav-icon"></i>
                         <span class="nav-text">Tours & Day Planner</span>

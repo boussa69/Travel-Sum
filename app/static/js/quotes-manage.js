@@ -145,6 +145,11 @@ function renderQuotesTable() {
                 <td><small>${formatDisplayDate(quote.created_at)}</small></td>
                 <td>
                     <div class="btn-group btn-group-sm">
+                        ${(quote.status === 'sent' || quote.status === 'pending') ? `
+                            <button class="btn btn-success" onclick="acceptQuote(${quote.id})" title="Accept & Convert to Booking">
+                                <i class="bi bi-check-circle"></i> Accept
+                            </button>
+                        ` : ''}
                         <button class="btn btn-outline-primary" onclick="viewQuoteDetails(${quote.id})" title="View Details">
                             <i class="bi bi-eye"></i>
                         </button>
@@ -322,6 +327,44 @@ async function saveQuoteChanges() {
     } catch (error) {
         console.error('Error updating quote:', error);
         showToast('Error', 'Failed to update quote', 'danger');
+    }
+}
+
+// Accept quote and convert to booking
+async function acceptQuote(quoteId) {
+    if (!confirm('Are you sure you want to accept this quote and convert it to a booking?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/quotes/${quoteId}/accept`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({})
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        // Show success message
+        showToast('Success', `Quote accepted successfully! Booking ${result.booking_code} created.`, 'success');
+        
+        // Reload quotes to reflect updated status
+        await loadAllQuotes();
+        
+        // Navigate to bookings page after short delay
+        setTimeout(() => {
+            window.location.href = '/bookings';
+        }, 2000);
+        
+    } catch (error) {
+        console.error('Error accepting quote:', error);
+        showToast('Error', 'Failed to accept quote. Please try again.', 'danger');
     }
 }
 
