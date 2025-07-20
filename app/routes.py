@@ -1,7 +1,7 @@
 # app/routes.py
 from fastapi import Depends, HTTPException, APIRouter
 from sqlmodel import Session, select
-from datetime import datetime
+from datetime import datetime, date, time, timedelta
 from typing import List, Optional, Dict, Any
 from datetime import date as date_type
 from pydantic import BaseModel
@@ -15,10 +15,49 @@ from .models import (
     SeasonPeriod, SeasonalPriceAdjustment, GroupDiscountTier,
     PackageDeal, PackageItem, SeasonType,
     ImportHistory, ImportErrorRecord, ImportStatus,
-    Booking, BookingSegment, DaySegment
+    Booking, BookingSegment, DaySegment, Resource, ResourceBooking
 )
 
 router = APIRouter()
+
+# Helper function for calendar integration
+def create_calendar_booking(booking_id: int, segment_id: int, vehicle_id: int, booking_date: date, session: Session) -> Optional[ResourceBooking]:
+    """Create a calendar resource booking for a vehicle during quote acceptance"""
+    try:
+        # Find the resource (vehicle) in the Resource table
+        resource = session.exec(
+            select(Resource).where(Resource.name.contains(str(vehicle_id)))
+        ).first()
+        
+        if not resource:
+            # If vehicle not found as resource, skip calendar blocking
+            print(f"Warning: Vehicle {vehicle_id} not found in resources table")
+            return None
+        
+        # Create default time slots (9 AM to 6 PM)
+        start_time = time(9, 0)  # 9:00 AM
+        end_time = time(18, 0)   # 6:00 PM
+        
+        # Create the resource booking
+        resource_booking = ResourceBooking(
+            resource_id=resource.id,
+            segment_id=segment_id,
+            booking_date=booking_date,
+            start_time=start_time,
+            end_time=end_time,
+            status="confirmed",
+            priority=2,  # Medium priority
+            flexible=False  # Not flexible for confirmed bookings
+        )
+        
+        session.add(resource_booking)
+        session.flush()  # Get the ID without committing
+        
+        return resource_booking
+        
+    except Exception as e:
+        print(f"Error creating calendar booking: {e}")
+        return None
 
 # City endpoints
 @router.get("/cities/", response_model=List[CityRead])
@@ -542,6 +581,7 @@ def accept_quote(quote_id: int, data: PromotePayload,
         select(QuoteSegment).where(QuoteSegment.quote_id == quote.id)
     ).all()
     
+    segment_ids = []
     for quote_segment in quote_segments:
         # Create booking segment with quote segment info but no FK reference
         booking_segment = BookingSegment(
@@ -551,14 +591,34 @@ def accept_quote(quote_id: int, data: PromotePayload,
             status="pending"
         )
         session.add(booking_segment)
+        session.flush()  # Get the booking_segment.id
+        segment_ids.append(booking_segment.id)
 
     session.commit()
     session.refresh(booking)
+    
+    # Block resources on calendar for each segment
+    blocked_resources = []
+    for seg_id in segment_ids:
+        booking_segment = session.get(BookingSegment, seg_id)
+        if booking_segment and booking_segment.vehicle_id:
+            try:
+                # Create a resource booking entry for calendar integration
+                resource_booking = create_calendar_booking(
+                    booking.id, seg_id, booking_segment.vehicle_id, 
+                    booking.start_date, session
+                )
+                if resource_booking:
+                    blocked_resources.append(resource_booking.id)
+            except Exception as e:
+                # Log the error but don't fail the booking creation
+                print(f"Warning: Could not block resource for segment {seg_id}: {e}")
     
     return {
         "booking_id": booking.id,
         "booking_code": booking.code,
         "status": booking.status,
+        "calendar_bookings": blocked_resources,
         "message": f"Quote {quote_id} successfully accepted and converted to booking {booking.code}"
     }
 
