@@ -255,6 +255,11 @@ app.include_router(admin.router, prefix="/api/v1")
 from .routers import catalog
 app.include_router(catalog.router, prefix="/api/v1")
 
+# Include enhanced auth and quote routes
+from .routers import auth_enhanced, quotes_enhanced
+app.include_router(auth_enhanced.router, prefix="/api/v1")
+app.include_router(quotes_enhanced.router, prefix="/api/v1")
+
 # Include data upload routes
 from .routers import data_upload
 app.include_router(data_upload.router, prefix="/api/v1")

@@ -268,6 +268,10 @@ class Meal(SQLModel, table=True):
     city: City = Relationship()
 
 
+# Import auth models  
+from .models_auth import PasswordReset
+
+
 class Location(SQLModel, table=True):
     """Known locations for pickup/dropoff points"""
     id: Optional[int] = Field(default=None, primary_key=True)

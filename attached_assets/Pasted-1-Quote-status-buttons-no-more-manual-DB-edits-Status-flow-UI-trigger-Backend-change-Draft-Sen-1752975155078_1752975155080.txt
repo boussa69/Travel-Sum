@@ -1,0 +1,73 @@
+1 · Quote-status buttons (no more manual DB edits)
+Status flow	UI trigger	Backend change
+Draft → Sent	“Send to client” button	① PATCH /quotes/:id → status='sent'
+② Calls /email/quote endpoint (see next section).
+Sent → Accepted	“Client accepted” button or webhook	Already built /quotes/:id/accept (sets status='accepted' + creates Booking).
+Sent → Lost	“Mark lost” dropdown	PATCH /quotes/:id → status='lost' (no other effect).
+
+DB migration done in Block A; just expose the PATCH route in Swagger & React table.
+
+2 · E-mail integration (SendGrid free tier)
+2-a Backend helper (app/email.py)
+python
+Copy
+Edit
+import sendgrid, os
+from sendgrid.helpers.mail import Mail, Attachment, FileContent, FileName, FileType, Disposition
+
+sg = sendgrid.SendGridAPIClient(os.getenv("SENDGRID_KEY"))
+
+def send_quote(to_email: str, pdf_bytes: bytes, quote_code: str):
+    message = Mail(
+        from_email="sales@travelsum.com",
+        to_emails=to_email,
+        subject=f"Your quote {quote_code}",
+        html_content="Dear customer, find your quote attached."
+    )
+    attach = Attachment(
+        FileContent(pdf_bytes.encode("base64")),
+        FileName(f"{quote_code}.pdf"),
+        FileType("application/pdf"),
+        Disposition("attachment")
+    )
+    message.attachment = attach
+    sg.send(message)
+2-b Route to call it
+python
+Copy
+Edit
+@router.post("/email/quote/{quote_id}")
+def email_quote(quote_id: int, email: EmailStr, session=Depends(get_session)):
+    quote = session.get(Quote, quote_id)
+    if not quote: raise 404
+    pdf_bytes = generate_quote_pdf(quote_id)  # your existing fn returns bytes
+    send_quote(email, pdf_bytes, quote.code)
+    quote.status = "sent"
+    session.commit()
+    return {"sent": True}
+UI: add an input for customer e-mail + “Send Quote” button → POST route.
+
+2-c Booking notification to Ops
+Same helper, but to_email = ops@travelsum.com, template “New booking {code} accepted – please allocate resources”.
+
+3 · Auth polish
+3-a Logout
+Issue: You’re using JWTs; logout is simply “forget the token”.
+
+Frontend: remove token from localStorage + redirect to /login.
+
+Backend: nothing.
+
+3-b Password reset (email link)
+password_reset table: user_id, token, expires_at.
+
+POST /auth/forgot – user enters e-mail → create token, send link …/reset?token=XYZ.
+
+GET /auth/reset – serve HTML form (small Jinja template) to set new pwd.
+
+POST /auth/reset – verify token & expiry, set hashed_pw, delete token row.
+
+Use the same SendGrid helper.
+
+FastAPI-Users can drop in and give you all this, but the 4-route DIY version keeps code minimal.
+
