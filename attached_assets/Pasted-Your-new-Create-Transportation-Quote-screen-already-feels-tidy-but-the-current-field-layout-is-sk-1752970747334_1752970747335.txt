@@ -1,0 +1,71 @@
+Your new “Create Transportation Quote” screen already feels tidy, but the current field layout is skewed toward **in-city** jobs. To make **inter-city** quotes as quick and fool-proof, a few structural tweaks will help.
+
+| Issue with current form                       | Why it trips users                                                                         | Suggested change                                                                                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Single “Service City” dropdown**            | Fine for airport ↔ hotel runs, but forces an awkward work-around for Cairo → Luxor.        | Replace with **Pickup City** & **Drop-off City** (two fields). When both cities are identical, treat it as “within-city”.                                                                       |
+| **Same location-type selector on both sides** | OK, but the *type* often differs (Airport → Hotel).                                        | Keep separate **Location Type** + free-text **Specific Location** for each end.                                                                                                                 |
+| **Transfer Type toggle appears early**        | Agents often decide “one-way / round-trip / hourly” *after* they enter both ends.          | Auto-infer default:<br>• if cities differ → One-way<br>• if same city + return box ticked → Round-trip<br>Add an **“Hourly / Full-day”** chip only when Service Type = Within-city.             |
+| **Pricing inputs hidden**                     | Agents don’t see distance, fuel, driver lodging questions for inter-city.                  | Once cities are picked **and differ**, pop an “Inter-City Details” accordion: distance (auto-filled), estimated hrs, overnight yes/no, driver accommodation radio (included / client arranges). |
+| **Special services box static**               | Child seats irrelevant for a 600 km run; driver overnight irrelevant for 3-hr hourly hire. | Show / hide specials based on transfer logic (e.g., remove “Child seats” when Vehicle Type = Coach).                                                                                            |
+
+---
+
+### Wireframe sketch (flow)
+
+1. **Trip Details**
+
+   * Pickup City ▾   Pickup Location Type ▾   Specific Location ✎
+   * Drop-off City ▾  Drop-off Type ▾        Specific Location ✎
+   * Pickup Date & Time ⌚   Return Time (if round-trip)
+
+2. **Service Type**
+
+   * Chips auto-selected: *Within-City*, *Inter-City*, *Hourly*, *Full-day*.
+   * Disabled/greyed chips explain why they’re not applicable.
+
+3. **Vehicle & Pax**
+
+   * Vehicle Type ▾   Passengers #
+
+4. **Extras** (context-aware)
+
+   * Meet & Greet (airport only)
+   * Luggage Assist (city == airport OR hotel)
+   * Child Seats (vehicles ≤ HiAce)
+   * Driver Overnight (only inter-city & duration > 8 h)
+
+5. **Route Summary** (appears right side)
+
+   * Distance / Duration (Mapbox)
+   * Base Fare €XX
+   * Extras €YY
+   * **Total €ZZ** (live update)
+
+---
+
+### Implementation pointers
+
+* **Schema** doesn’t change — you already store city IDs and location text; just capture *both* ends.
+* **Pricing logic**
+
+  ```python
+  if pickup_city == drop_city:
+      price = base_city_rate(vehicle, pax) + wait_time_cost
+  else:
+      km = mapbox_distance(pick_id, drop_id)
+      price = km * per_km_rate(vehicle) + driver_overnight_cost
+  ```
+* **UI toggles** in React can be one `useEffect` watching `pickupCity`, `dropCity`, `serviceType`.
+* **Autocomplete**: reuse your existing “known locations” API, but add `city` param so Terminal 3 only shows when city=Cairo.
+
+---
+
+### Quick win to test first
+
+1. Split **Service City** into **Pickup City / Drop-off City**.
+2. Hide “Service Type” field; auto-determine and just show a badge (“Within City” vs. “Inter-City”).
+3. Add a right-hand **Route Summary** card with distance and auto price.
+
+That change alone lets agents quote Cairo → Luxor in a single pass, and keeps same-city flow as short as before.
+
+Let me know if you want a step-by-step code block (backend + React) for the two-city enhancement or prefer wireframes first.
