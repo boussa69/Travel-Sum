@@ -28,14 +28,7 @@
                             <label for="confirm_password" class="form-label">Confirm Password</label>
                             <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="6">
                         </div>
-                        <div class="mb-3">
-                            <label for="role" class="form-label">Role</label>
-                            <select class="form-control" id="role" name="role" required>
-                                <option value="agent">Agent</option>
-                                <option value="manager">Manager</option>
-                                <option value="admin">Admin</option>
-                            </select>
-                        </div>
+
                         <div class="d-grid">
                             <button type="submit" class="btn btn-primary">Create Account</button>
                         </div>
@@ -72,8 +65,8 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     const registerData = {
         email: formData.get('email'),
         full_name: formData.get('full_name'),
-        password: formData.get('password'),
-        role: formData.get('role')
+        password: formData.get('password')
+        // Role is automatically set to "agent" on the backend for security
     };
     
     try {

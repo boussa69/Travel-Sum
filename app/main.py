@@ -218,7 +218,7 @@ class UserCreate(BaseModel):
     email: str
     full_name: str
     password: str
-    role: str = "agent"
+    # Removed role field - new users can only register as "agent"
 
 @app.post("/register")
 def register(user_data: UserCreate, session: Session = Depends(get_session)):
@@ -227,12 +227,13 @@ def register(user_data: UserCreate, session: Session = Depends(get_session)):
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    # Create new user
+    # Security: All new registrations are limited to "agent" role
+    # Only existing admins can promote users to higher roles
     new_user = AppUser(
         email=user_data.email,
         full_name=user_data.full_name,
         hashed_pw=AppUser.hash_pw(user_data.password),
-        role=user_data.role
+        role="agent"  # Fixed role for security
     )
     
     session.add(new_user)
