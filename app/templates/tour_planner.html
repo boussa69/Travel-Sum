@@ -846,7 +846,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <a href="/api/tours/{{ tour.id }}/pdf" target="_blank" class="btn btn-primary">Generate PDF</a>
+                    <a href="/api/v1/tours/{{ tour.id }}/pdf" target="_blank" class="btn btn-primary">Generate PDF</a>
                 </div>
             </div>
         </div>
@@ -935,7 +935,7 @@
                     const seqNo = document.querySelectorAll('.day-column').length;
                     
                     // Add city to the tour
-                    fetch(`/api/tours/{{ tour.id }}/cities`, {
+                    fetch(`/api/v1/tours/{{ tour.id }}/cities`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json'
@@ -1200,7 +1200,7 @@
             
             // Function to refresh cost data
             function refreshCostData() {
-                fetch(`/api/tours/{{ tour.id }}/draft`)
+                fetch(`/api/v1/tours/{{ tour.id }}/draft`)
                     .then(response => response.json())
                     .then(data => {
                         // Update the cost summary section
@@ -1388,7 +1388,7 @@
             // Function to get stay IDs from the page data
             function loadStayIds() {
                 // Make an API call to get the tour details
-                fetch(`/api/tours/{{ tour.id }}/planner`)
+                fetch(`/api/v1/tours/{{ tour.id }}/planner`)
                     .then(response => response.json())
                     .then(data => {
                         // Look for the first city stay ID to use for catalog data
@@ -1495,7 +1495,7 @@
                         });
                         
                         // Create API request to add transport segment
-                        fetch('/api/tours/segment/transport', {
+                        fetch('/api/v1/tours/segment/transport', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -1531,7 +1531,7 @@
                             console.error('Error adding transport segment:', error);
                             // Make a more detailed error message
                             alert('Error adding transport segment: ' + error.message + 
-                                  '\nUsing URL: /api/tours/segment/transport' +
+                                  '\nUsing URL: /api/v1/tours/segment/transport' +
                                   '\nStay ID: ' + stayId +
                                   '\nTemplate ID: ' + templateId +
                                   '\nDay Offset: ' + dayOffset);
@@ -1604,7 +1604,7 @@
                         });
                         
                         // Create API request to add entrance fees segment
-                        fetch('/api/tours/segment/entrance', {
+                        fetch('/api/v1/tours/segment/entrance', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -1641,7 +1641,7 @@
                         .catch(error => {
                             console.error('Error adding entrance fees segment:', error);
                             alert('Error adding entrance fees segment: ' + error.message + 
-                                  '\nUsing URL: /api/tours/segment/entrance' +
+                                  '\nUsing URL: /api/v1/tours/segment/entrance' +
                                   '\nStay ID: ' + stayId +
                                   '\nName: ' + entranceName +
                                   '\nDay Offset: ' + dayOffset +
@@ -1723,7 +1723,7 @@
                             });
                             
                             // Create API request to add meal segment
-                            fetch('/api/tours/segment/meal', {
+                            fetch('/api/v1/tours/segment/meal', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json'
@@ -1760,7 +1760,7 @@
                             .catch(error => {
                                 console.error('Error adding meal segment:', error);
                                 alert('Error adding meal segment: ' + error.message + 
-                                      '\nUsing URL: /api/tours/segment/meal' +
+                                      '\nUsing URL: /api/v1/tours/segment/meal' +
                                       '\nStay ID: ' + stayId +
                                       '\nMeal Type: ' + mealType +
                                       '\nVenue: ' + venue +
@@ -1798,7 +1798,7 @@
                         });
                         
                         // Create API request to add auto accommodation
-                        fetch('/api/tours/stay/accommodation', {
+                        fetch('/api/v1/tours/stay/accommodation', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -1849,7 +1849,7 @@
                         });
                         
                         // Create API request to add guide service segment
-                        fetch('/api/tours/segment/entrance', {
+                        fetch('/api/v1/tours/segment/entrance', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
@@ -1895,7 +1895,7 @@
                     data.new_stay_id = newStayId;
                 }
                 
-                fetch(`/api/tours/segment/${segmentId}/move`, {
+                fetch(`/api/v1/tours/segment/${segmentId}/move`, {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1982,7 +1982,7 @@
                             
                             if (segmentId && segmentId !== 'undefined') {
                                 console.log('Updating segment position via API:', segmentId, 'to day', newDayOffset);
-                                fetch(`/api/tours/segment/${segmentId}/move`, {
+                                fetch(`/api/v1/tours/segment/${segmentId}/move`, {
                                     method: 'PATCH',
                                     headers: {
                                         'Content-Type': 'application/json'
@@ -2016,7 +2016,7 @@
             const refreshButton = document.getElementById('refresh-costs');
             
             function refreshCosts() {
-                fetch(`/api/tours/{{ tour.id }}/draft`)
+                fetch(`/api/v1/tours/{{ tour.id }}/draft`)
                     .then(response => response.json())
                     .then(data => {
                         document.querySelector('.cost-sidebar h5').textContent = `${data.net_pp.toFixed(2)} €`;
@@ -2049,7 +2049,7 @@
             
             // Function to remove a segment
             function removeSegment(segmentId) {
-                fetch(`/api/tours/segment/${segmentId}`, {
+                fetch(`/api/v1/tours/segment/${segmentId}`, {
                     method: 'DELETE'
                 })
                 .then(response => {
@@ -2133,7 +2133,7 @@
                 }
                 
                 try {
-                    const response = await fetch(`/api/tours/fee/${itemId}`, {
+                    const response = await fetch(`/api/v1/tours/fee/${itemId}`, {
                         method: 'DELETE'
                     });
                     
@@ -2203,7 +2203,7 @@
                         
                         if (editItemId) {
                             // Update existing fee
-                            response = await fetch(`/api/tours/fee/${editItemId}`, {
+                            response = await fetch(`/api/v1/tours/fee/${editItemId}`, {
                                 method: 'PATCH',
                                 headers: {
                                     'Content-Type': 'application/json'
@@ -2216,7 +2216,7 @@
                             });
                         } else {
                             // Add new fee
-                            response = await fetch(`/api/tours/${tourId}/fee`, {
+                            response = await fetch(`/api/v1/tours/${tourId}/fee`, {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json'
