@@ -562,10 +562,15 @@ def accept_quote(quote_id: int, data: PromotePayload,
     quote.accepted_at = datetime.utcnow()
     session.add(quote)
 
+    # Generate unique booking code
+    import uuid
+    unique_suffix = str(uuid.uuid4())[:8].upper()
+    booking_code = data.code or f"BKG-Q{quote.id}-{unique_suffix}"
+    
     # Create booking header
     booking = Booking(
         quote_id=quote.id,
-        code=data.code or f"BKG-{quote.id:04d}",
+        code=booking_code,
         start_date=quote.travel_date.date() if quote.travel_date else None,
         end_date=quote.travel_date.date() if quote.travel_date else None,  # Single day for now
         total_sell=quote.total_price,
