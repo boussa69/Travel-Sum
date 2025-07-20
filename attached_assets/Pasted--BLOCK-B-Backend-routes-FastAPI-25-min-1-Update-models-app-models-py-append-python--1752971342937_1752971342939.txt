@@ -1,0 +1,70 @@
+🟩 BLOCK #B – Backend routes (FastAPI) (≈ 25 min)
+1 · Update models
+app/models.py – append:
+
+python
+Copy
+Edit
+class Booking(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    quote_id: int = Field(foreign_key="quote.id")
+    code: str | None = Field(unique=True, index=True)
+    client_id: int | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    total_sell: float | None = None
+    status: str = Field(default="pending")
+
+class BookingSegment(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    booking_id: int = Field(foreign_key="booking.id")
+    segment_id: int = Field(foreign_key="daysegment.id")
+    vehicle_id: int | None = Field(default=None, foreign_key="vehicletype.id")
+    driver_id: int | None = Field(default=None, foreign_key="appuser.id")
+    guide_id: int | None = Field(default=None, foreign_key="appuser.id")
+    status: str = Field(default="pending")
+2 · Promotion endpoint
+app/routers/quote.py
+
+python
+Copy
+Edit
+class PromotePayload(BaseModel):
+    code: str | None = None     # allow custom booking code
+
+@router.post("/{quote_id}/accept", status_code=201)
+def accept_quote(quote_id: int, data: PromotePayload,
+                 session: Session = Depends(get_session),
+                 user: AppUser = Depends(get_current_user)):
+
+    quote = session.get(Quote, quote_id)
+    if not quote or quote.status != "sent":
+        raise HTTPException(400, "Quote not in 'sent' status")
+
+    # update quote
+    quote.status = "accepted"
+    quote.accepted_at = datetime.utcnow()
+    session.add(quote)
+
+    # create booking header
+    booking = Booking(
+        quote_id=quote.id,
+        code=data.code or f"BKG-{quote.id:04d}",
+        start_date=quote.start_date,
+        end_date=quote.end_date,
+        total_sell=quote.sell_pp * quote.pax_count,
+        status="pending"
+    )
+    session.add(booking)
+    session.flush()   # gets booking.id
+
+    # copy segments
+    segment_rows = session.exec(
+        select(DaySegment.id).where(DaySegment.tour_id == quote.tour_id)
+    ).all()
+    for seg_id in segment_rows:
+        session.add(BookingSegment(booking_id=booking.id, segment_id=seg_id))
+
+    session.commit()
+    return {"booking_id": booking.id}
+(import datetime, Quote model if separate)

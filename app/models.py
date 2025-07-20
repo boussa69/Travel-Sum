@@ -83,8 +83,9 @@ class Quote(QuoteBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
-    status: str = "pending"  # pending, confirmed, cancelled
+    status: str = "pending"  # pending, confirmed, cancelled, accepted
     total_price: float = 0.0
+    accepted_at: Optional[datetime] = None  # Timestamp when quote was accepted
 
     # Relationships
     segments: List["QuoteSegment"] = Relationship(back_populates="quote")
@@ -716,3 +717,33 @@ class ImportErrorRecord(SQLModel, table=True):
             self.row_data_json = None
         else:
             self.row_data_json = json.dumps(value)
+
+
+# ---- Booking System Models ----
+
+class Booking(SQLModel, table=True):
+    """Booking header - created when a quote is accepted"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    quote_id: int = Field(foreign_key="quote.id")
+    code: Optional[str] = Field(unique=True, index=True)
+    client_id: Optional[int] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    total_sell: Optional[float] = None
+    status: str = Field(default="pending")
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class BookingSegment(SQLModel, table=True):
+    """Individual segments within a booking with resource assignments"""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    booking_id: int = Field(foreign_key="booking.id")
+    segment_id: int = Field(foreign_key="daysegment.id")
+    vehicle_id: Optional[int] = Field(default=None, foreign_key="vehicletype.id")
+    driver_id: Optional[int] = Field(default=None, foreign_key="appuser.id")
+    guide_id: Optional[int] = Field(default=None, foreign_key="appuser.id")
+    status: str = Field(default="pending")
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)

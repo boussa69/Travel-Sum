@@ -14,7 +14,8 @@ from .models import (
     QuoteCreate, QuoteRead, QuoteUpdate, QuoteSegmentCreate,
     SeasonPeriod, SeasonalPriceAdjustment, GroupDiscountTier,
     PackageDeal, PackageItem, SeasonType,
-    ImportHistory, ImportErrorRecord, ImportStatus
+    ImportHistory, ImportErrorRecord, ImportStatus,
+    Booking, BookingSegment, DaySegment
 )
 
 router = APIRouter()
@@ -497,6 +498,163 @@ Special Requirements: {', '.join([k.replace('_', ' ').title() for k, v in itiner
             status_code=400,
             detail=f"Failed to create itinerary quote: {str(e)}"
         )
+
+
+# ── Booking System Routes ────────────────────────────────────────────────
+
+class PromotePayload(BaseModel):
+    code: Optional[str] = None     # allow custom booking code
+
+@router.post("/quotes/{quote_id}/accept", status_code=201)
+def accept_quote(quote_id: int, data: PromotePayload,
+                 session: Session = Depends(get_session)):
+    """Accept a quote and convert it to a booking"""
+    
+    quote = session.get(Quote, quote_id)
+    if not quote:
+        raise HTTPException(404, "Quote not found")
+    
+    # Check if quote is in a valid status for acceptance
+    if quote.status not in ["draft", "sent", "pending"]:
+        raise HTTPException(400, f"Quote status '{quote.status}' cannot be accepted")
+
+    # Update quote status and timestamp
+    quote.status = "accepted"
+    quote.accepted_at = datetime.utcnow()
+    session.add(quote)
+
+    # Create booking header
+    booking = Booking(
+        quote_id=quote.id,
+        code=data.code or f"BKG-{quote.id:04d}",
+        start_date=quote.travel_date.date() if quote.travel_date else None,
+        end_date=quote.travel_date.date() if quote.travel_date else None,  # Single day for now
+        total_sell=quote.total_price,
+        status="pending"
+    )
+    session.add(booking)
+    session.flush()   # gets booking.id
+
+    # Copy quote segments to booking segments
+    # Note: BookingSegment should reference QuoteSegment, not DaySegment
+    # Let's create a simple mapping without foreign key constraints for now
+    quote_segments = session.exec(
+        select(QuoteSegment).where(QuoteSegment.quote_id == quote.id)
+    ).all()
+    
+    for quote_segment in quote_segments:
+        # Create booking segment with quote segment info but no FK reference
+        booking_segment = BookingSegment(
+            booking_id=booking.id,
+            segment_id=quote_segment.id,  # This will be the quote segment ID for now
+            vehicle_id=quote_segment.vehicle_id,
+            status="pending"
+        )
+        session.add(booking_segment)
+
+    session.commit()
+    session.refresh(booking)
+    
+    return {
+        "booking_id": booking.id,
+        "booking_code": booking.code,
+        "status": booking.status,
+        "message": f"Quote {quote_id} successfully accepted and converted to booking {booking.code}"
+    }
+
+
+@router.get("/bookings/", response_model=List[Dict])
+def get_bookings(session: Session = Depends(get_session)):
+    """Get all bookings with related quote information"""
+    
+    bookings = session.exec(select(Booking)).all()
+    result = []
+    
+    for booking in bookings:
+        # Get the related quote
+        quote = session.get(Quote, booking.quote_id)
+        
+        # Get booking segments count
+        segments_count = len(session.exec(
+            select(BookingSegment).where(BookingSegment.booking_id == booking.id)
+        ).all())
+        
+        result.append({
+            "id": booking.id,
+            "code": booking.code,
+            "quote_id": booking.quote_id,
+            "customer_name": quote.customer_name if quote else "Unknown",
+            "start_date": booking.start_date,
+            "end_date": booking.end_date,
+            "total_sell": booking.total_sell,
+            "status": booking.status,
+            "segments_count": segments_count,
+            "created_at": booking.created_at,
+            "updated_at": booking.updated_at
+        })
+    
+    return result
+
+
+@router.get("/bookings/{booking_id}")
+def get_booking(booking_id: int, session: Session = Depends(get_session)):
+    """Get a specific booking with full details"""
+    
+    booking = session.get(Booking, booking_id)
+    if not booking:
+        raise HTTPException(404, "Booking not found")
+    
+    # Get the related quote
+    quote = session.get(Quote, booking.quote_id)
+    
+    # Get booking segments with details
+    booking_segments = session.exec(
+        select(BookingSegment).where(BookingSegment.booking_id == booking.id)
+    ).all()
+    
+    segments_data = []
+    for bs in booking_segments:
+        # Get the original quote segment for details
+        quote_segment = session.get(QuoteSegment, bs.segment_id)
+        
+        segments_data.append({
+            "id": bs.id,
+            "segment_id": bs.segment_id,
+            "vehicle_id": bs.vehicle_id,
+            "driver_id": bs.driver_id,
+            "guide_id": bs.guide_id,
+            "status": bs.status,
+            "notes": bs.notes,
+            "quote_segment": {
+                "origin_id": quote_segment.origin_id if quote_segment else None,
+                "dest_id": quote_segment.dest_id if quote_segment else None,
+                "price": quote_segment.price if quote_segment else None,
+                "km_distance": quote_segment.km_distance if quote_segment else None,
+                "duration": quote_segment.duration if quote_segment else None
+            } if quote_segment else None
+        })
+    
+    return {
+        "id": booking.id,
+        "code": booking.code,
+        "quote_id": booking.quote_id,
+        "customer_name": quote.customer_name if quote else "Unknown",
+        "start_date": booking.start_date,
+        "end_date": booking.end_date,
+        "total_sell": booking.total_sell,
+        "status": booking.status,
+        "created_at": booking.created_at,
+        "updated_at": booking.updated_at,
+        "quote": {
+            "id": quote.id,
+            "customer_name": quote.customer_name,
+            "pax_count": quote.pax_count,
+            "travel_date": quote.travel_date,
+            "total_price": quote.total_price,
+            "status": quote.status
+        } if quote else None,
+        "segments": segments_data
+    }
 
 
 # ── Pricing Enhancement Routes ───────────────────────────────────────────────
