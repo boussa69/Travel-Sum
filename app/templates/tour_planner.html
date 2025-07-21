@@ -1394,7 +1394,7 @@
                 {% if city_stays and city_stays|length > 0 %}
                 firstCityId = {{ city_stays[0].city_id }}; // Use the first city stay's city ID
                 console.log('Using city ID for catalog data:', firstCityId);
-                console.log('Available city stays:', {{ city_stays|tojson }});
+                console.log('Available city stays count:', {{ city_stays|length }});
                 
                 // Load initial catalog data for transport
                 loadCatalogData('transport', firstCityId);
