@@ -1,0 +1,72 @@
+You’re definitely heading in the right direction—this new screen already fixes the biggest pain‑point we discussed (separating trip‑wide setup from the day‑by‑day builder). Below is a quick design critique plus a few tweaks that will push it from “functional” to “visually intuitive”.
+
+1 ▸ Nail the layout hierarchy
+What I see now	Why it still feels “empty”	Quick fix
+Cost Summary, Edit Service, Setup Trip Structure, Add Service are all stacked with the same visual weight	The eye doesn’t know where to start; key CTAs aren’t obvious	Split the surface into three vertical zones:
+1) Left – Trip timeline builder
+2) Centre – Drag‑and‑drop canvas (the city/day grid)
+3) Right – Sticky Cost Summary + contextual “Add / Edit Service” drawer
+
+Sketch (low‑fi)
+css
+Copy
+Edit
+┌─────┬───────────────────────┬───────────────┐
+│Nav  │  Itinerary Canvas     │ Cost Sidebar  │
+│     │  (Grid / chips)       │ (live totals) │
+│     │                       │ [Add Service] │
+└─────┴───────────────────────┴───────────────┘
+Tip: Make the Cost Sidebar a position: sticky; top:0 card so totals stay visible even when the itinerary grows tall.
+
+2 ▸ Turn “Setup Trip Structure” into a wizard modal
+Instead of the inline + Add City / Apply Changes buttons:
+
+Click Setup Cities ➜ open a two‑step modal
+
+Step 1: Drag timeline bars to assign nights (like the mock in my last reply).
+
+Step 2: Toggle “Auto‑insert inter‑city transfer” (yes/no) and default hotel category.
+
+When the user hits Save, generate the city lanes and drop them into the canvas instantly.
+
+Result: users focus on one job (cities & nights) before they’re asked to think about pricing chips.
+
+3 ▸ Hide “Add Service” until a day‑cell is selected
+Right now Add Service is always visible, so users wonder “what day is this going to?”
+
+Interaction: click a Day 1 / Day 2 cell ➜ day cell gains a highlight ➜ Add Service drawer slides in, pre‑filled with that date & city.
+
+Bonus: if nothing is selected, disable the Add button with tooltip “Select a day to add a service”.
+
+4 ▸ Minor UI/UX tweaks
+Element	Suggestion
+Cost Summary labels	Use a small bordered card:
+Net (EUR/pp) — bold
+Sell (EUR/pp) — accent colour #DC834E
+Total revenue — lighter text
+Action buttons	Give Export PDF the accent outline style (so it doesn’t compete with the primary lavender buttons).
+Typography	Shrink body copy to text-base (Tailwind) and reserve text-xl only for headings—this alone removes the current “chunky” feel.
+Whitespace	Add 24–32 px top margin after each major heading (Cost Summary, Setup Trip Structure, etc.) to create clear scanning blocks.
+
+5 ▸ Very small code sample (Tailwind)
+jsx
+Copy
+Edit
+/* Sidebar card */
+<div className="sticky top-0 bg-surface/80 backdrop-blur p-4 rounded-lg shadow-lg">
+  <h3 className="text-lg font-semibold mb-2">Cost Summary</h3>
+  <p className="flex justify-between">
+    <span>Net / person</span><span>€ 75.00</span>
+  </p>
+  <p className="flex justify-between text-primary font-medium">
+    <span>Sell / person</span><span>€ 88.50</span>
+  </p>
+  <hr className="my-2 border-zinc-700" />
+  <p className="flex justify-between text-sm text-zinc-400">
+    <span>Total revenue</span><span>€ 354.00</span>
+  </p>
+
+  <button className="mt-4 w-full bg-primary/90 hover:bg-primary text-white py-2 rounded">
+    Add Service
+  </button>
+</div>

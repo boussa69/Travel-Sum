@@ -45,87 +45,100 @@
 {% block content %}
 <div class="min-h-screen bg-slate-900 text-white" x-data="itineraryBuilder()">
     
-    <!-- Header -->
-    <div class="bg-slate-800 border-b border-slate-700 p-4">
+    <!-- Compact Header -->
+    <div class="bg-slate-800 border-b border-slate-700 px-6 py-3">
         <div class="flex justify-between items-center">
             <div>
-                <h1 class="text-2xl font-bold text-white">{{ tour.title }}</h1>
-                <div class="flex gap-4 mt-2 text-sm text-slate-400">
+                <h1 class="text-xl font-bold text-white">{{ tour.title }}</h1>
+                <div class="flex gap-6 mt-1 text-sm text-slate-400">
                     <span>{{ tour.pax_count }} passengers</span>
                     <span>{{ tour_days }} days</span>
                     <span>{{ (tour.margin_pct * 100)|int }}% margin</span>
                 </div>
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-3">
                 <button @click="showSetupWizard = true" 
-                        class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/80">
+                        class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition-colors font-medium">
                     Setup Cities
                 </button>
-                <button class="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600">
+                <button class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg hover:bg-slate-600 transition-colors border border-slate-600">
                     Export PDF
                 </button>
             </div>
         </div>
     </div>
     
-    <!-- Main Layout: Timeline + Kanban + Sidebar -->
-    <div class="flex h-[calc(100vh-120px)]">
+    <!-- Main Layout: Three-Zone Design -->
+    <div class="flex h-[calc(100vh-100px)]">
         
-        <!-- Day Timeline (Left) -->
-        <div class="w-20 bg-slate-900 border-r border-slate-700 timeline-header">
-            <div class="text-xs text-slate-400 p-2 border-b border-slate-700">Days</div>
+        <!-- Left Zone: Trip Timeline -->
+        <div class="w-20 bg-slate-900 border-r border-slate-700">
+            <div class="sticky top-0 bg-slate-900 z-20">
+                <div class="text-xs text-slate-400 p-2 border-b border-slate-700 font-medium">Days</div>
+            </div>
             <template x-for="day in Array.from({length: totalDays}, (_, i) => i + 1)" :key="day">
-                <div class="h-32 flex items-center justify-center border-b border-slate-700 text-sm font-medium"
-                     :class="selectedDay === day ? 'bg-primary/20 text-primary' : 'text-slate-400'">
+                <div class="h-32 flex items-center justify-center border-b border-slate-700 text-sm font-medium cursor-pointer transition-colors"
+                     :class="selectedDay === day ? 'bg-primary/20 text-primary border-primary/30' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-300'"
+                     @click="selectDay(day)">
                     <span x-text="day"></span>
                 </div>
             </template>
         </div>
         
-        <!-- Kanban City Lanes (Center) -->
-        <div class="flex-1 overflow-x-auto">
-            <div class="flex min-w-full">
+        <!-- Center Zone: Itinerary Canvas -->
+        <div class="flex-1 overflow-x-auto bg-slate-850">
+            <div class="min-w-full">
                 
                 <!-- City Headers -->
-                <div class="sticky top-0 bg-slate-900 z-10 flex">
-                    <template x-for="cityBlock in cityBlocks" :key="cityBlock.id">
-                        <div class="city-lane" :style="`width: ${cityBlock.daysCount * 200}px`">
-                            <div class="p-3 border-b border-slate-700">
-                                <h3 class="font-semibold" x-text="cityBlock.name"></h3>
-                                <div class="text-xs text-slate-400" x-text="`${cityBlock.nights} nights`"></div>
+                <div class="sticky top-0 bg-slate-900 z-10 border-b border-slate-700">
+                    <div class="flex">
+                        <template x-for="cityBlock in cityBlocks" :key="cityBlock.id">
+                            <div class="border-r border-slate-700" :style="`width: ${cityBlock.daysCount * 200}px`">
+                                <div class="p-4">
+                                    <h3 class="text-base font-semibold text-white" x-text="cityBlock.name"></h3>
+                                    <div class="text-xs text-slate-400 mt-1" x-text="`${cityBlock.nights} nights • Days ${cityBlock.startDay}-${cityBlock.startDay + cityBlock.daysCount - 1}`"></div>
+                                </div>
                             </div>
-                        </div>
-                    </template>
+                        </template>
+                    </div>
                 </div>
                 
                 <!-- Service Chips Grid -->
                 <div class="flex">
                     <template x-for="cityBlock in cityBlocks" :key="cityBlock.id">
-                        <div class="city-lane" :style="`width: ${cityBlock.daysCount * 200}px`">
+                        <div class="border-r border-slate-700" :style="`width: ${cityBlock.daysCount * 200}px`">
                             <div class="flex">
                                 <template x-for="dayOffset in Array.from({length: cityBlock.daysCount}, (_, i) => i)" :key="dayOffset">
-                                    <div class="day-cell w-48 relative"
+                                    <div class="w-48 border-r border-slate-800 relative min-h-96 p-3 transition-colors"
+                                         :class="selectedDay === (cityBlock.startDay + dayOffset) ? 'bg-primary/5 border-primary/20' : 'hover:bg-slate-800/50'"
                                          @drop="onDrop($event, cityBlock.id, dayOffset)"
                                          @dragover.prevent
-                                         @dragenter.prevent>
+                                         @dragenter.prevent
+                                         @click="selectDay(cityBlock.startDay + dayOffset)">
+                                        
+                                        <!-- Day Label -->
+                                        <div class="text-xs text-slate-500 mb-2 font-medium" x-text="`Day ${cityBlock.startDay + dayOffset}`"></div>
                                         
                                         <!-- Service Chips for this day -->
-                                        <template x-for="service in getServicesForDay(cityBlock.id, dayOffset)" :key="service.id">
-                                            <div class="mb-1 cursor-grab select-none chip-transport rounded-md px-2 py-1 text-xs"
-                                                 :class="`chip-${service.type}`"
-                                                 draggable="true"
-                                                 @dragstart="onDragStart($event, service)"
-                                                 @click="selectService(service)">
-                                                <div class="flex justify-between items-center">
-                                                    <span class="font-medium" x-text="service.name"></span>
-                                                    <span class="text-xs" x-text="`€${service.price}`"></span>
+                                        <div class="space-y-2">
+                                            <template x-for="service in getServicesForDay(cityBlock.id, dayOffset)" :key="service.id">
+                                                <div class="cursor-grab select-none rounded-lg px-3 py-2 text-xs shadow-sm transition-all hover:shadow-md"
+                                                     :class="`chip-${service.type}`"
+                                                     draggable="true"
+                                                     @dragstart="onDragStart($event, service)"
+                                                     @click.stop="selectService(service)">
+                                                    <div class="flex justify-between items-center">
+                                                        <span class="font-medium" x-text="service.name"></span>
+                                                        <span class="text-xs opacity-90" x-text="`€${service.price}`"></span>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </template>
+                                            </template>
+                                        </div>
                                         
-                                        <!-- Add Service Button -->
-                                        <button @click="showAddServiceModal(cityBlock.id, dayOffset)"
-                                                class="w-full mt-2 py-1 border border-dashed border-slate-600 text-slate-400 text-xs rounded hover:border-slate-500 hover:text-slate-300">
+                                        <!-- Add Service Button - only show for selected day -->
+                                        <button x-show="selectedDay === (cityBlock.startDay + dayOffset)"
+                                                @click.stop="showAddServiceModal(cityBlock.id, dayOffset)"
+                                                class="w-full mt-3 py-2 border border-dashed border-primary/40 text-primary/80 text-xs rounded-lg hover:border-primary/60 hover:text-primary transition-colors">
                                             + Add Service
                                         </button>
                                         
@@ -139,104 +152,182 @@
             </div>
         </div>
         
-        <!-- Cost Summary Sidebar (Right) -->
-        <div class="w-80 bg-slate-800 border-l border-slate-700 p-4">
-            <h3 class="font-semibold mb-4">Cost Summary</h3>
-            
-            <!-- Live Totals -->
-            <div class="space-y-3 mb-6">
-                <div class="flex justify-between">
-                    <span>Net per person:</span>
-                    <span class="font-mono" x-text="`€${totals.netPerPerson}`"></span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Sell per person:</span>
-                    <span class="font-mono font-semibold text-primary" x-text="`€${totals.sellPerPerson}`"></span>
-                </div>
-                <div class="flex justify-between text-sm text-slate-400">
-                    <span>Total revenue:</span>
-                    <span x-text="`€${totals.totalRevenue}`"></span>
-                </div>
-            </div>
-            
-            <!-- Service Breakdown -->
-            <div class="space-y-2">
-                <template x-for="category in serviceBreakdown" :key="category.type">
-                    <div class="flex justify-between text-sm">
-                        <span x-text="category.label"></span>
-                        <span x-text="`€${category.total}`"></span>
-                    </div>
-                </template>
-            </div>
-            
-            <!-- Selected Service Editor -->
-            <div x-show="selectedService" class="mt-8 p-4 bg-slate-700 rounded-lg">
-                <h4 class="font-medium mb-3">Edit Service</h4>
-                <template x-if="selectedService">
-                    <div class="space-y-3">
-                        <input type="text" x-model="selectedService.name" 
-                               class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white">
-                        <input type="number" x-model="selectedService.price" 
-                               class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
-                               placeholder="Price per person">
-                        <div class="flex gap-2">
-                            <button @click="updateService()" 
-                                    class="flex-1 px-3 py-2 bg-primary text-white rounded hover:bg-primary/80">
-                                Update
-                            </button>
-                            <button @click="deleteService()" 
-                                    class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700">
-                                Delete
-                            </button>
+        <!-- Right Zone: Sticky Cost Sidebar -->
+        <div class="w-80 bg-slate-800 border-l border-slate-700">
+            <div class="sticky top-0 h-full overflow-y-auto">
+                
+                <!-- Cost Summary Card -->
+                <div class="bg-slate-900/80 backdrop-blur p-4 rounded-lg shadow-lg m-4">
+                    <h3 class="text-lg font-semibold mb-4 text-white">Cost Summary</h3>
+                    
+                    <!-- Live Totals -->
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between text-base">
+                            <span class="text-slate-300">Net / person</span>
+                            <span class="font-mono font-medium text-white" x-text="`€${totals.netPerPerson}`"></span>
+                        </div>
+                        <div class="flex justify-between text-base">
+                            <span class="text-slate-300">Sell / person</span>
+                            <span class="font-mono font-semibold text-primary text-lg" x-text="`€${totals.sellPerPerson}`"></span>
+                        </div>
+                        <hr class="border-slate-700">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-400">Total revenue</span>
+                            <span class="text-slate-300" x-text="`€${totals.totalRevenue}`"></span>
                         </div>
                     </div>
-                </template>
+                </div>
+                
+                <!-- Service Breakdown -->
+                <div class="px-4 mb-6">
+                    <h4 class="text-sm font-medium text-slate-300 mb-3">Service Breakdown</h4>
+                    <div class="space-y-2">
+                        <template x-for="category in serviceBreakdown" :key="category.type">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400" x-text="category.label"></span>
+                                <span class="text-slate-300" x-text="`€${category.total}`"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                
+                <!-- Selected Service Editor -->
+                <div x-show="selectedService" class="mx-4 mb-4">
+                    <div class="bg-slate-700 rounded-lg p-4">
+                        <h4 class="font-medium mb-3 text-white">Edit Service</h4>
+                        <template x-if="selectedService">
+                            <div class="space-y-3">
+                                <input type="text" x-model="selectedService.name" 
+                                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white text-sm focus:border-primary focus:outline-none">
+                                <input type="number" x-model="selectedService.price" 
+                                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white text-sm focus:border-primary focus:outline-none" 
+                                       placeholder="Price per person">
+                                <div class="flex gap-2">
+                                    <button @click="updateService()" 
+                                            class="flex-1 px-3 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors text-sm">
+                                        Update
+                                    </button>
+                                    <button @click="deleteService()" 
+                                            class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                
             </div>
         </div>
         
     </div>
     
-    <!-- Setup Wizard Modal -->
-    <div x-show="showSetupWizard" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div class="bg-slate-800 rounded-lg p-6 w-full max-w-2xl mx-4">
-            <h2 class="text-xl font-semibold mb-4">Setup Trip Structure</h2>
+    <!-- Setup Cities Wizard Modal -->
+    <div x-show="showSetupWizard" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" x-transition>
+        <div class="bg-slate-800 rounded-xl shadow-2xl p-6 w-full max-w-3xl mx-4 max-h-[80vh] overflow-y-auto">
             
-            <!-- City Blocks Configuration -->
-            <div class="space-y-4">
-                <template x-for="(block, index) in wizardCityBlocks" :key="index">
-                    <div class="flex gap-4 items-center p-3 bg-slate-700 rounded">
-                        <select x-model="block.cityId" class="px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white">
-                            <option value="">Select city...</option>
-                            {% for city in cities %}
-                            <option value="{{ city.id }}">{{ city.name_en }}</option>
-                            {% endfor %}
-                        </select>
-                        <input type="number" x-model="block.nights" min="1" 
-                               class="w-20 px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
-                               placeholder="Nights">
-                        <button @click="wizardCityBlocks.splice(index, 1)" 
-                                class="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700">
-                            Remove
-                        </button>
-                    </div>
-                </template>
-                
-                <button @click="wizardCityBlocks.push({cityId: '', nights: 1})" 
-                        class="w-full py-2 border border-dashed border-slate-600 text-slate-400 rounded hover:border-slate-500">
-                    + Add City
-                </button>
+            <!-- Wizard Header -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-white mb-2">Setup Trip Cities & Nights</h2>
+                <p class="text-slate-400 text-sm">Configure your city blocks and nights allocation. Each city block can span multiple days.</p>
             </div>
             
-            <div class="flex gap-2 mt-6">
+            <!-- Step 1: City Blocks Configuration -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-white mb-4">City Blocks</h3>
+                
+                <!-- Visual Timeline Preview -->
+                <div class="bg-slate-700 rounded-lg p-4 mb-6">
+                    <div class="text-xs text-slate-400 mb-2">Trip Timeline Preview</div>
+                    <div class="flex gap-1 h-8">
+                        <template x-for="(block, blockIndex) in wizardCityBlocks" :key="blockIndex">
+                            <template x-if="block.cityId && block.nights > 0">
+                                <div class="flex-1 max-w-40 rounded text-xs flex items-center justify-center font-medium text-white"
+                                     :style="`background: ${getCityColor(blockIndex)}; min-width: ${block.nights * 30}px`"
+                                     :title="`${getCityName(block.cityId)} - ${block.nights} nights`">
+                                    <span x-text="`${getCityName(block.cityId)} (${block.nights}n)`"></span>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </div>
+                
+                <!-- City Block List -->
+                <div class="space-y-3">
+                    <template x-for="(block, index) in wizardCityBlocks" :key="index">
+                        <div class="flex gap-4 items-center p-4 bg-slate-700 rounded-lg">
+                            <div class="flex-1">
+                                <label class="block text-xs text-slate-400 mb-1">City</label>
+                                <select x-model="block.cityId" 
+                                        class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
+                                    <option value="">Select city...</option>
+                                    {% for city in cities %}
+                                    <option value="{{ city.id }}">{{ city.name_en }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="w-24">
+                                <label class="block text-xs text-slate-400 mb-1">Nights</label>
+                                <input type="number" x-model="block.nights" min="1" max="30"
+                                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
+                            </div>
+                            <div class="pt-5">
+                                <button @click="wizardCityBlocks.splice(index, 1)" 
+                                        class="p-2 text-red-400 hover:text-red-300 hover:bg-red-600/20 rounded transition-colors"
+                                        title="Remove city block">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <button @click="wizardCityBlocks.push({cityId: '', nights: 2})" 
+                            class="w-full py-3 border-2 border-dashed border-slate-600 text-slate-400 rounded-lg hover:border-primary/50 hover:text-primary transition-colors">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add City Block
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Step 2: Options -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-white mb-4">Auto-Configuration Options</h3>
+                <div class="space-y-3">
+                    <label class="flex items-center gap-3 p-3 bg-slate-700 rounded-lg cursor-pointer hover:bg-slate-600 transition-colors">
+                        <input type="checkbox" x-model="wizardOptions.autoTransfers" 
+                               class="w-4 h-4 text-primary bg-slate-600 border-slate-500 rounded focus:ring-primary focus:ring-2">
+                        <div>
+                            <div class="text-white font-medium">Auto-insert inter-city transfers</div>
+                            <div class="text-slate-400 text-xs">Automatically add transportation between city blocks</div>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 bg-slate-700 rounded-lg cursor-pointer hover:bg-slate-600 transition-colors">
+                        <input type="checkbox" x-model="wizardOptions.autoAccommodation" 
+                               class="w-4 h-4 text-primary bg-slate-600 border-slate-500 rounded focus:ring-primary focus:ring-2">
+                        <div>
+                            <div class="text-white font-medium">Add default accommodation</div>
+                            <div class="text-slate-400 text-xs">Add hotel stays for each night in every city</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex gap-3">
                 <button @click="applyWizardChanges()" 
-                        class="flex-1 px-4 py-2 bg-primary text-white rounded hover:bg-primary/80">
-                    Apply Changes
+                        class="flex-1 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                    Apply Changes & Build Itinerary
                 </button>
                 <button @click="showSetupWizard = false" 
-                        class="px-4 py-2 bg-slate-600 text-white rounded hover:bg-slate-500">
+                        class="px-6 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-500 transition-colors">
                     Cancel
                 </button>
             </div>
+            
         </div>
     </div>
     
@@ -305,6 +396,10 @@ function itineraryBuilder() {
         wizardCityBlocks: [
             {cityId: 1, nights: 2}
         ],
+        wizardOptions: {
+            autoTransfers: true,
+            autoAccommodation: true
+        },
         
         // Services data
         services: [
@@ -444,9 +539,26 @@ function itineraryBuilder() {
                 1: 'Cairo',
                 2: 'Luxor', 
                 3: 'Aswan',
-                4: 'Giza'
+                4: 'Giza',
+                5: 'Alexandria'
             };
             return cities[cityId] || 'Unknown';
+        },
+        
+        getCityColor(index) {
+            const colors = [
+                '#3b82f6', // blue
+                '#10b981', // emerald  
+                '#f59e0b', // amber
+                '#8b5cf6', // purple
+                '#ef4444', // red
+                '#06b6d4'  // cyan
+            ];
+            return colors[index % colors.length];
+        },
+        
+        selectDay(day) {
+            this.selectedDay = day;
         }
     }
 }
