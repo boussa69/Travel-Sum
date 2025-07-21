@@ -74,10 +74,35 @@ def get_transfers(origin_id: int, session: Session = Depends(get_session)):
                 "net_cost": price.net_cost
             })
         
+        # Use description for display name if available (especially for within-city routes)
+        display_name = dest_city.name_en
+        
+        # Query description directly from database since model might not have it loaded
+        try:
+            desc_result = session.exec(
+                select(SegmentTemplate).where(SegmentTemplate.id == template.id)
+            ).first()
+            
+            # For within-city routes, try to use a more descriptive name
+            if template.origin_id == template.dest_id:
+                if hasattr(desc_result, 'description') and desc_result.description and desc_result.description.strip():
+                    display_name = desc_result.description
+                else:
+                    # Fallback descriptive names for within-city routes
+                    display_name = f"{dest_city.name_en} Local Transfer"
+            else:
+                display_name = dest_city.name_en
+        except:
+            # Fallback if query fails
+            if template.origin_id == template.dest_id:
+                display_name = f"{dest_city.name_en} Local Transfer"
+            else:
+                display_name = dest_city.name_en
+        
         result.append({
             "template_id": template.id,
             "dest_id": dest_city.id,
-            "dest_name": dest_city.name_en,
+            "dest_name": display_name,
             "km": template.km_distance,
             "duration": template.default_duration,
             "price_by_vehicle": price_by_vehicle

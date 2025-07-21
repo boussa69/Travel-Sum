@@ -62,6 +62,7 @@ class SegmentTemplate(SQLModel, table=True):
     dest_id: int = Field(foreign_key="city.id")
     km_distance: int
     default_duration: int  # minutes
+    description: Optional[str] = None  # Route description for within-city transfers
 
 
 class SegmentVehiclePrice(SQLModel, table=True):
