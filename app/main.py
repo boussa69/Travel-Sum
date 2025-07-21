@@ -220,6 +220,10 @@ def itinerary_builder(request: Request, tour_id: int, session: Session = Depends
 # Include API routes
 app.include_router(router, prefix="/api")
 
+# Include itinerary API
+from app.routers.itinerary import router as itinerary_router
+app.include_router(itinerary_router)
+
 # Add login endpoint
 @app.get("/login")
 def login_page(request: Request):

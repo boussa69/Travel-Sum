@@ -43,7 +43,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-900 text-white" x-data="itineraryBuilder()">
+<div class="min-h-screen bg-slate-900 text-white" x-data="itineraryBuilder()" x-init="init()">
     
     <!-- Compact Header -->
     <div class="bg-slate-800 border-b border-slate-700 px-6 py-3">
@@ -379,18 +379,10 @@ function itineraryBuilder() {
         selectedService: null,
         showSetupWizard: false,
         showAddModal: false,
+        loading: false,
         
-        // City blocks structure
-        cityBlocks: [
-            {
-                id: 1,
-                name: 'Cairo',
-                cityId: 1,
-                nights: 2,
-                daysCount: 3,
-                startDay: 1
-            }
-        ],
+        // City blocks structure - will be loaded from API
+        cityBlocks: [],
         
         // Wizard state
         wizardCityBlocks: [
@@ -401,25 +393,8 @@ function itineraryBuilder() {
             autoAccommodation: true
         },
         
-        // Services data
-        services: [
-            {
-                id: 1,
-                cityBlockId: 1,
-                dayOffset: 0,
-                type: 'transport',
-                name: 'Cairo Airport Transfer',
-                price: 45
-            },
-            {
-                id: 2,
-                cityBlockId: 1,
-                dayOffset: 0,
-                type: 'stay',
-                name: 'Hotel Twin Room',
-                price: 120
-            }
-        ],
+        // Services data - will be loaded from API
+        services: [],
         
         // New service form
         newService: {
@@ -559,6 +534,129 @@ function itineraryBuilder() {
         
         selectDay(day) {
             this.selectedDay = day;
+        },
+        
+        // Initialize data from API
+        async init() {
+            await this.loadItineraryData();
+        },
+        
+        async loadItineraryData() {
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/v1/itinerary/${this.tourId}`);
+                if (!response.ok) throw new Error('Failed to load itinerary data');
+                
+                const data = await response.json();
+                this.cityBlocks = data.cityBlocks;
+                this.services = data.services;
+                this.totalDays = data.totalDays;
+            } catch (error) {
+                console.error('Error loading itinerary:', error);
+                alert('Failed to load itinerary data: ' + error.message);
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        async addService() {
+            if (!this.newService.name || !this.newService.price) return;
+            
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/v1/itinerary/${this.tourId}/services`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.newService)
+                });
+                
+                if (!response.ok) throw new Error('Failed to add service');
+                
+                await this.loadItineraryData(); // Refresh data
+                this.showAddModal = false;
+            } catch (error) {
+                console.error('Error adding service:', error);
+                alert('Failed to add service: ' + error.message);
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        async updateService() {
+            if (!this.selectedService) return;
+            
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/v1/itinerary/services/${this.selectedService.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: this.selectedService.name,
+                        price: this.selectedService.price
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to update service');
+                
+                await this.loadItineraryData(); // Refresh data
+                this.selectedService = null;
+            } catch (error) {
+                console.error('Error updating service:', error);
+                alert('Failed to update service: ' + error.message);
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        async deleteService() {
+            if (!this.selectedService) return;
+            
+            if (!confirm('Delete this service?')) return;
+            
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/v1/itinerary/services/${this.selectedService.id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) throw new Error('Failed to delete service');
+                
+                await this.loadItineraryData(); // Refresh data
+                this.selectedService = null;
+            } catch (error) {
+                console.error('Error deleting service:', error);
+                alert('Failed to delete service: ' + error.message);
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        async applyWizardChanges() {
+            const blocks = this.wizardCityBlocks.filter(b => b.cityId && b.nights > 0);
+            
+            if (blocks.length === 0) {
+                alert('Please add at least one city block');
+                return;
+            }
+            
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/v1/itinerary/${this.tourId}/city-blocks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(blocks)
+                });
+                
+                if (!response.ok) throw new Error('Failed to update city blocks');
+                
+                await this.loadItineraryData(); // Refresh data
+                this.showSetupWizard = false;
+            } catch (error) {
+                console.error('Error updating city blocks:', error);
+                alert('Failed to update city blocks: ' + error.message);
+            } finally {
+                this.loading = false;
+            }
         }
     }
 }
