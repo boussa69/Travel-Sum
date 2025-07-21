@@ -1,0 +1,131 @@
+Below is a from‑scratch redesign concept that keeps your current dark‑mode aesthetic yet makes planning a multi‑city, multi‑day tour feel almost as intuitive as dragging cards across Trello. I break it into (1) information architecture, (2) screen‑by‑screen wireframe notes, (3) key interaction patterns, and (4) lean React + Tailwind skeleton snippets you can drop into Replit right away.
+
+1. Information Architecture (IA) ‑ “Think in three layers”
+Layer	Purpose	Typical objects
+Itinerary shell	Trip‑wide facts & defaults	Title • Total days • Pax • Margin • Start date
+City blocks	Bundles n consecutive nights in the same city	City name • Nights • Hotel policy • Default guide/vehicle
+Service chips	Everything the guest does or uses on a given day	Transport ↔ city, Stay, Meal, Entrance, Guide, Misc
+
+Rule: inter‑city transport belongs to the preceding city block (easy price roll‑up), while intra‑city segments belong to their day inside that same block.
+
+2. Screen‑by‑Screen Wireframes (low‑fidelity)
+A. Trip Setup Wizard → modal or side‑drawer
+Basics – Trip name, total days, start date, passengers, margin.
+
+Cities & Nights – Visual timeline:
+
+scss
+Copy
+Edit
+Day 1 2 3 4 5 6
+      ┌──────────────┐
+Cairo │░░░░           │ (3 n)
+      └──────────────┘
+              ┌──────┐
+Luxor         │░░░    │ (2 n)
+              └──────┘
+                   ┌─┐
+Aswan               │░│ (1 n)
+                   └─┘
+– Drag handles extend/shorten blocks; colour = city.
+
+Auto‑transfer prompt – “Add default transport between blocks?” (Yes ⇒ sedan/minivan/flights based on distance rules).
+
+B. Itinerary Builder (main workspace)
+Left‑hand Timeline	Centre Canvas	Right Sidebar
+Sticky list of days (Day 1, Day 2, …) that acts as drop‑target zones	Kanban‑style swim‑lanes. Each lane = city block; sub‑columns = each day within that block	“🧾 Cost Summary” + editing drawer for selected chip
+
+Each service chip shows:
+Icon + Name + €net/pp • badge colour = service type • click ⇒ edit drawer.
+
+C. Review & Export
+Accordion summary → totals per city, per service category, per pax. Buttons: PDF quote, Copy link, Duplicate trip.
+
+3. Key Interaction Patterns
+Drag‑to‑duplicate – Alt‑drag a chip to duplicate on the next day.
+
+Bulk‑apply – Select multiple consecutive days (shift‑click) → Add Entrance Fee “Cairo Pass” to all.
+
+Rule‑based autosuggest – After user inserts a “Luxor ➔ Aswan” sedan on Day 5, pop toast: “Tip: Guests often add temples of Edfu & Kom Ombo on this route – Add now?”.
+
+Undo/Redo stack – Lightweight via Zustand or useReducer.
+
+Keyboard quick‑add – Hit T = open Transport chip modal pre‑filtered to sedan; G = Guide Service, etc.
+
+4. React + Tailwind Skeleton Snippets
+A. Timeline & Swim‑lane grid
+jsx
+Copy
+Edit
+// ItineraryBoard.tsx
+export default function ItineraryBoard({ days, cityBlocks }) {
+  return (
+    <div className="flex overflow-x-auto">
+      {/* Day column headers */}
+      <div className="w-20 shrink-0 bg-zinc-900 text-sm text-zinc-400">
+        {days.map(d => (
+          <div key={d} className="h-32 flex items-center justify-center border-b border-zinc-800">
+            Day {d}
+          </div>
+        ))}
+      </div>
+
+      {/* City swim‑lanes */}
+      {cityBlocks.map(block => (
+        <CityLane key={block.id} block={block} days={days} />
+      ))}
+    </div>
+  );
+}
+B. Draggable “chip” component
+jsx
+Copy
+Edit
+function ServiceChip({ chip }) {
+  return (
+    <div
+      className={`px-2 py-1 mb-1 rounded-md cursor-grab text-xs
+                  ${chip.type === 'Transport' && 'bg-indigo-600/20 border border-indigo-500'}
+                  ${chip.type === 'Stay' && 'bg-emerald-600/20 border border-emerald-500'}
+                  ...`}
+      draggable
+      onDragStart={e => e.dataTransfer.setData('chip', JSON.stringify(chip))}
+    >
+      <span className="font-medium">{chip.label}</span>
+      <span className="float-right">€{chip.net}</span>
+    </div>
+  );
+}
+C. Dark‑mode Tailwind theme overrides
+css
+Copy
+Edit
+/* tailwind.config.js */
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#DC834E',          // Travel2Egypt accent
+        surface: '#111827',          // card backgrounds
+      },
+    },
+  },
+};
+5. Why this solves your current pain‑points
+Issue you flagged	How redesign fixes it
+“Transfers are painful to visualise”	Transfers are chips that sit in the preceding city lane; timeline immediately shows gaps or overlaps
+“I don’t feel the form structure fits the goal”	Wizard first captures cities + nights – the fundamental skeleton – before any micro‑services are shown
+“Need clarity across several cities & days”	Kanban grid + colour‑coded lanes gives a single‑screen bird’s‑eye view; drag‑and‑drop editing is 10× faster
+“Costing & margins are buried”	Right sidebar is a live cost ticker; colour changes if sell price falls below recommended margin
+
+Next steps in Replit
+Set up Vite + React + Tailwind template.
+
+Model itinerary objects in Zustand store (cities, days, services).
+
+Prototype wizard first; ship internal alpha.
+
+Plug existing pricing logic into the chip editor drawer.
+
+Iterate: send PDF sample → collect real‑agent feedback.
+

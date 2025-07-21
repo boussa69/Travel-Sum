@@ -194,6 +194,29 @@ async def tour_planner(request: Request, tour_id: int, session: Session = Depend
         }
     )
 
+@app.get("/itinerary/{tour_id}")
+def itinerary_builder(request: Request, tour_id: int, session: Session = Depends(get_session)):
+    """New Kanban-style itinerary builder"""
+    tour = session.get(Tour, tour_id)
+    if not tour:
+        return HTMLResponse("<h1>Tour not found</h1><a href='/tours'>Back to Tours</a>")
+    
+    # Get all cities for the wizard
+    cities = session.exec(select(City)).all()
+    
+    # Calculate total tour days
+    tour_days = sum(stay.days for stay in tour.city_stays) if tour.city_stays else 7
+    
+    return templates.TemplateResponse(
+        "itinerary_builder.html",
+        {
+            "request": request,
+            "tour": tour,
+            "cities": cities,
+            "tour_days": tour_days
+        }
+    )
+
 # Include API routes
 app.include_router(router, prefix="/api")
 
@@ -208,6 +231,8 @@ def login(data: OAuth2PasswordRequestForm = Depends(),
     user = session.exec(select(AppUser).where(AppUser.email == data.username)).first()
     if not user or not user.verify(data.password):
         raise HTTPException(status_code=401, detail="Bad credentials")
+    if user.id is None:
+        raise HTTPException(status_code=500, detail="User ID is None")
     return {"access_token": create_token(user.id), "token_type": "bearer"}
 
 @app.get("/register")
@@ -329,16 +354,4 @@ async def import_history_page(
         }
     )
 
-# Resources management endpoint
-@app.get("/resources", response_class=HTMLResponse)
-async def resources_page(request: Request, session: Session = Depends(get_session)):
-    # Get actual resources from database
-    resources = session.exec(select(Resource)).all()
-    
-    return templates.TemplateResponse(
-        "resources.html", 
-        {
-            "request": request,
-            "resources": resources
-        }
-    )
+# Remove duplicate resources function - this is handled later in the file

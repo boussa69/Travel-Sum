@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+
+{% block title %}Itinerary Builder - {{ tour.title }} - TravelSum{% endblock %}
+
+{% block extra_head %}
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configure Tailwind with custom theme -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#DC834E',
+                        'surface': '#111827',
+                        'transport': '#3b82f6',
+                        'stay': '#10b981', 
+                        'meal': '#f59e0b',
+                        'entrance': '#8b5cf6',
+                        'guide': '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Alpine.js for interactivity -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <style>
+        .chip-transport { @apply bg-blue-600/20 border border-blue-500 text-blue-100; }
+        .chip-stay { @apply bg-emerald-600/20 border border-emerald-500 text-emerald-100; }
+        .chip-meal { @apply bg-amber-600/20 border border-amber-500 text-amber-100; }
+        .chip-entrance { @apply bg-purple-600/20 border border-purple-500 text-purple-100; }
+        .chip-guide { @apply bg-red-600/20 border border-red-500 text-red-100; }
+        
+        .city-lane { @apply bg-slate-800/50 border-r border-slate-700; }
+        .day-cell { @apply min-h-32 p-2 border-b border-slate-700; }
+        .timeline-header { @apply sticky top-0 bg-slate-900 z-10; }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-900 text-white" x-data="itineraryBuilder()">
+    
+    <!-- Header -->
+    <div class="bg-slate-800 border-b border-slate-700 p-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-white">{{ tour.title }}</h1>
+                <div class="flex gap-4 mt-2 text-sm text-slate-400">
+                    <span>{{ tour.pax_count }} passengers</span>
+                    <span>{{ tour_days }} days</span>
+                    <span>{{ (tour.margin_pct * 100)|int }}% margin</span>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button @click="showSetupWizard = true" 
+                        class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/80">
+                    Setup Cities
+                </button>
+                <button class="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600">
+                    Export PDF
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Layout: Timeline + Kanban + Sidebar -->
+    <div class="flex h-[calc(100vh-120px)]">
+        
+        <!-- Day Timeline (Left) -->
+        <div class="w-20 bg-slate-900 border-r border-slate-700 timeline-header">
+            <div class="text-xs text-slate-400 p-2 border-b border-slate-700">Days</div>
+            <template x-for="day in Array.from({length: totalDays}, (_, i) => i + 1)" :key="day">
+                <div class="h-32 flex items-center justify-center border-b border-slate-700 text-sm font-medium"
+                     :class="selectedDay === day ? 'bg-primary/20 text-primary' : 'text-slate-400'">
+                    <span x-text="day"></span>
+                </div>
+            </template>
+        </div>
+        
+        <!-- Kanban City Lanes (Center) -->
+        <div class="flex-1 overflow-x-auto">
+            <div class="flex min-w-full">
+                
+                <!-- City Headers -->
+                <div class="sticky top-0 bg-slate-900 z-10 flex">
+                    <template x-for="cityBlock in cityBlocks" :key="cityBlock.id">
+                        <div class="city-lane" :style="`width: ${cityBlock.daysCount * 200}px`">
+                            <div class="p-3 border-b border-slate-700">
+                                <h3 class="font-semibold" x-text="cityBlock.name"></h3>
+                                <div class="text-xs text-slate-400" x-text="`${cityBlock.nights} nights`"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                
+                <!-- Service Chips Grid -->
+                <div class="flex">
+                    <template x-for="cityBlock in cityBlocks" :key="cityBlock.id">
+                        <div class="city-lane" :style="`width: ${cityBlock.daysCount * 200}px`">
+                            <div class="flex">
+                                <template x-for="dayOffset in Array.from({length: cityBlock.daysCount}, (_, i) => i)" :key="dayOffset">
+                                    <div class="day-cell w-48 relative"
+                                         @drop="onDrop($event, cityBlock.id, dayOffset)"
+                                         @dragover.prevent
+                                         @dragenter.prevent>
+                                        
+                                        <!-- Service Chips for this day -->
+                                        <template x-for="service in getServicesForDay(cityBlock.id, dayOffset)" :key="service.id">
+                                            <div class="mb-1 cursor-grab select-none chip-transport rounded-md px-2 py-1 text-xs"
+                                                 :class="`chip-${service.type}`"
+                                                 draggable="true"
+                                                 @dragstart="onDragStart($event, service)"
+                                                 @click="selectService(service)">
+                                                <div class="flex justify-between items-center">
+                                                    <span class="font-medium" x-text="service.name"></span>
+                                                    <span class="text-xs" x-text="`€${service.price}`"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        
+                                        <!-- Add Service Button -->
+                                        <button @click="showAddServiceModal(cityBlock.id, dayOffset)"
+                                                class="w-full mt-2 py-1 border border-dashed border-slate-600 text-slate-400 text-xs rounded hover:border-slate-500 hover:text-slate-300">
+                                            + Add Service
+                                        </button>
+                                        
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                
+            </div>
+        </div>
+        
+        <!-- Cost Summary Sidebar (Right) -->
+        <div class="w-80 bg-slate-800 border-l border-slate-700 p-4">
+            <h3 class="font-semibold mb-4">Cost Summary</h3>
+            
+            <!-- Live Totals -->
+            <div class="space-y-3 mb-6">
+                <div class="flex justify-between">
+                    <span>Net per person:</span>
+                    <span class="font-mono" x-text="`€${totals.netPerPerson}`"></span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Sell per person:</span>
+                    <span class="font-mono font-semibold text-primary" x-text="`€${totals.sellPerPerson}`"></span>
+                </div>
+                <div class="flex justify-between text-sm text-slate-400">
+                    <span>Total revenue:</span>
+                    <span x-text="`€${totals.totalRevenue}`"></span>
+                </div>
+            </div>
+            
+            <!-- Service Breakdown -->
+            <div class="space-y-2">
+                <template x-for="category in serviceBreakdown" :key="category.type">
+                    <div class="flex justify-between text-sm">
+                        <span x-text="category.label"></span>
+                        <span x-text="`€${category.total}`"></span>
+                    </div>
+                </template>
+            </div>
+            
+            <!-- Selected Service Editor -->
+            <div x-show="selectedService" class="mt-8 p-4 bg-slate-700 rounded-lg">
+                <h4 class="font-medium mb-3">Edit Service</h4>
+                <template x-if="selectedService">
+                    <div class="space-y-3">
+                        <input type="text" x-model="selectedService.name" 
+                               class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white">
+                        <input type="number" x-model="selectedService.price" 
+                               class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
+                               placeholder="Price per person">
+                        <div class="flex gap-2">
+                            <button @click="updateService()" 
+                                    class="flex-1 px-3 py-2 bg-primary text-white rounded hover:bg-primary/80">
+                                Update
+                            </button>
+                            <button @click="deleteService()" 
+                                    class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        
+    </div>
+    
+    <!-- Setup Wizard Modal -->
+    <div x-show="showSetupWizard" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-slate-800 rounded-lg p-6 w-full max-w-2xl mx-4">
+            <h2 class="text-xl font-semibold mb-4">Setup Trip Structure</h2>
+            
+            <!-- City Blocks Configuration -->
+            <div class="space-y-4">
+                <template x-for="(block, index) in wizardCityBlocks" :key="index">
+                    <div class="flex gap-4 items-center p-3 bg-slate-700 rounded">
+                        <select x-model="block.cityId" class="px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white">
+                            <option value="">Select city...</option>
+                            {% for city in cities %}
+                            <option value="{{ city.id }}">{{ city.name_en }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="number" x-model="block.nights" min="1" 
+                               class="w-20 px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
+                               placeholder="Nights">
+                        <button @click="wizardCityBlocks.splice(index, 1)" 
+                                class="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700">
+                            Remove
+                        </button>
+                    </div>
+                </template>
+                
+                <button @click="wizardCityBlocks.push({cityId: '', nights: 1})" 
+                        class="w-full py-2 border border-dashed border-slate-600 text-slate-400 rounded hover:border-slate-500">
+                    + Add City
+                </button>
+            </div>
+            
+            <div class="flex gap-2 mt-6">
+                <button @click="applyWizardChanges()" 
+                        class="flex-1 px-4 py-2 bg-primary text-white rounded hover:bg-primary/80">
+                    Apply Changes
+                </button>
+                <button @click="showSetupWizard = false" 
+                        class="px-4 py-2 bg-slate-600 text-white rounded hover:bg-slate-500">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Service Modal -->
+    <div x-show="showAddModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-slate-800 rounded-lg p-6 w-full max-w-md mx-4">
+            <h2 class="text-xl font-semibold mb-4">Add Service</h2>
+            
+            <div class="space-y-4">
+                <select x-model="newService.type" class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white">
+                    <option value="transport">Transport</option>
+                    <option value="stay">Accommodation</option>
+                    <option value="meal">Meal</option>
+                    <option value="entrance">Entrance Fee</option>
+                    <option value="guide">Guide Service</option>
+                </select>
+                
+                <input type="text" x-model="newService.name" 
+                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
+                       placeholder="Service name">
+                
+                <input type="number" x-model="newService.price" 
+                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white" 
+                       placeholder="Price per person">
+            </div>
+            
+            <div class="flex gap-2 mt-6">
+                <button @click="addService()" 
+                        class="flex-1 px-4 py-2 bg-primary text-white rounded hover:bg-primary/80">
+                    Add Service
+                </button>
+                <button @click="showAddModal = false" 
+                        class="px-4 py-2 bg-slate-600 text-white rounded hover:bg-slate-500">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<script>
+function itineraryBuilder() {
+    return {
+        // Data
+        tourId: {{ tour.id }},
+        totalDays: {{ tour_days }},
+        selectedDay: 1,
+        selectedService: null,
+        showSetupWizard: false,
+        showAddModal: false,
+        
+        // City blocks structure
+        cityBlocks: [
+            {
+                id: 1,
+                name: 'Cairo',
+                cityId: 1,
+                nights: 2,
+                daysCount: 3,
+                startDay: 1
+            }
+        ],
+        
+        // Wizard state
+        wizardCityBlocks: [
+            {cityId: 1, nights: 2}
+        ],
+        
+        // Services data
+        services: [
+            {
+                id: 1,
+                cityBlockId: 1,
+                dayOffset: 0,
+                type: 'transport',
+                name: 'Cairo Airport Transfer',
+                price: 45
+            },
+            {
+                id: 2,
+                cityBlockId: 1,
+                dayOffset: 0,
+                type: 'stay',
+                name: 'Hotel Twin Room',
+                price: 120
+            }
+        ],
+        
+        // New service form
+        newService: {
+            type: 'transport',
+            name: '',
+            price: 0,
+            cityBlockId: null,
+            dayOffset: null
+        },
+        
+        // Computed properties
+        get totals() {
+            const netTotal = this.services.reduce((sum, s) => sum + s.price, 0);
+            const sellTotal = netTotal * (1 + {{ tour.margin_pct }});
+            return {
+                netPerPerson: netTotal.toFixed(2),
+                sellPerPerson: sellTotal.toFixed(2),
+                totalRevenue: (sellTotal * {{ tour.pax_count }}).toFixed(2)
+            };
+        },
+        
+        get serviceBreakdown() {
+            const breakdown = {};
+            this.services.forEach(service => {
+                if (!breakdown[service.type]) {
+                    breakdown[service.type] = 0;
+                }
+                breakdown[service.type] += service.price;
+            });
+            
+            return Object.entries(breakdown).map(([type, total]) => ({
+                type,
+                label: type.charAt(0).toUpperCase() + type.slice(1),
+                total: total.toFixed(2)
+            }));
+        },
+        
+        // Methods
+        getServicesForDay(cityBlockId, dayOffset) {
+            return this.services.filter(s => 
+                s.cityBlockId === cityBlockId && s.dayOffset === dayOffset
+            );
+        },
+        
+        selectService(service) {
+            this.selectedService = { ...service };
+        },
+        
+        showAddServiceModal(cityBlockId, dayOffset) {
+            this.newService = {
+                type: 'transport',
+                name: '',
+                price: 0,
+                cityBlockId,
+                dayOffset
+            };
+            this.showAddModal = true;
+        },
+        
+        addService() {
+            if (!this.newService.name || !this.newService.price) return;
+            
+            const service = {
+                id: Date.now(),
+                ...this.newService
+            };
+            
+            this.services.push(service);
+            this.showAddModal = false;
+        },
+        
+        updateService() {
+            const index = this.services.findIndex(s => s.id === this.selectedService.id);
+            if (index !== -1) {
+                this.services[index] = { ...this.selectedService };
+            }
+            this.selectedService = null;
+        },
+        
+        deleteService() {
+            this.services = this.services.filter(s => s.id !== this.selectedService.id);
+            this.selectedService = null;
+        },
+        
+        onDragStart(event, service) {
+            event.dataTransfer.setData('text/plain', JSON.stringify(service));
+        },
+        
+        onDrop(event, cityBlockId, dayOffset) {
+            event.preventDefault();
+            const serviceData = JSON.parse(event.dataTransfer.getData('text/plain'));
+            
+            // Update service location
+            const service = this.services.find(s => s.id === serviceData.id);
+            if (service) {
+                service.cityBlockId = cityBlockId;
+                service.dayOffset = dayOffset;
+            }
+        },
+        
+        applyWizardChanges() {
+            // Convert wizard blocks to city blocks
+            this.cityBlocks = this.wizardCityBlocks.map((block, index) => ({
+                id: index + 1,
+                name: this.getCityName(block.cityId),
+                cityId: block.cityId,
+                nights: block.nights,
+                daysCount: block.nights + 1,
+                startDay: index === 0 ? 1 : this.cityBlocks[index - 1]?.startDay + this.cityBlocks[index - 1]?.daysCount || 1
+            }));
+            
+            this.showSetupWizard = false;
+        },
+        
+        getCityName(cityId) {
+            const cities = {
+                1: 'Cairo',
+                2: 'Luxor', 
+                3: 'Aswan',
+                4: 'Giza'
+            };
+            return cities[cityId] || 'Unknown';
+        }
+    }
+}
+</script>
+{% endblock %}
