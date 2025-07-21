@@ -26,8 +26,7 @@
         }
     </script>
     
-    <!-- Alpine.js for interactivity -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    <!-- Using vanilla JavaScript instead of Alpine.js -->
     
     <style>
         .chip-transport { @apply bg-blue-600/20 border border-blue-500 text-blue-100; }
@@ -43,9 +42,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-900 text-white" x-data="itineraryBuilder()" x-init="init()"
-     x-on:alpine-init="console.log('Alpine.js is working!')"
-     x-on:load="console.log('Component loaded')">
+<div class="min-h-screen bg-slate-900 text-white" id="itineraryApp">
     
     <!-- Compact Header -->
     <div class="bg-slate-800 border-b border-slate-700 px-6 py-3">
@@ -59,17 +56,9 @@
                 </div>
             </div>
             <div class="flex gap-3">
-                <button @click="showSetupWizard = true; console.log('Setup Cities clicked, showSetupWizard:', showSetupWizard)" 
+                <button onclick="showSetupWizard()" 
                         class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition-colors font-medium">
                     Setup Cities
-                </button>
-                <button onclick="alert('Pure JS works'); console.log('Pure JS button clicked')" 
-                        class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors">
-                    Test JS
-                </button>
-                <button @click="console.log('Alpine test!'); alert('Alpine works!')" 
-                        class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors">
-                    Test Alpine
                 </button>
                 <button class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg hover:bg-slate-600 transition-colors border border-slate-600">
                     Export PDF
@@ -233,7 +222,7 @@
     </div>
     
     <!-- Setup Cities Wizard Modal -->
-    <div x-show="showSetupWizard" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" x-transition>
+    <div id="setupWizardModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden">
         <div class="bg-slate-800 rounded-xl shadow-2xl p-6 w-full max-w-3xl mx-4 max-h-[80vh] overflow-y-auto">
             
             <!-- Wizard Header -->
@@ -263,37 +252,35 @@
                 </div>
                 
                 <!-- City Block List -->
-                <div class="space-y-3">
-                    <template x-for="(block, index) in wizardCityBlocks" :key="index">
-                        <div class="flex gap-4 items-center p-4 bg-slate-700 rounded-lg">
-                            <div class="flex-1">
-                                <label class="block text-xs text-slate-400 mb-1">City</label>
-                                <select x-model="block.cityId" 
-                                        class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
-                                    <option value="">Select city...</option>
-                                    {% for city in cities %}
-                                    <option value="{{ city.id }}">{{ city.name_en }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="w-24">
-                                <label class="block text-xs text-slate-400 mb-1">Nights</label>
-                                <input type="number" x-model="block.nights" min="1" max="30"
-                                       class="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
-                            </div>
-                            <div class="pt-5">
-                                <button @click="wizardCityBlocks.splice(index, 1)" 
-                                        class="p-2 text-red-400 hover:text-red-300 hover:bg-red-600/20 rounded transition-colors"
-                                        title="Remove city block">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                    </svg>
-                                </button>
-                            </div>
+                <div id="cityBlocksList" class="space-y-3">
+                    <!-- Initial city block -->
+                    <div class="city-block-item flex gap-4 items-center p-4 bg-slate-700 rounded-lg">
+                        <div class="flex-1">
+                            <label class="block text-xs text-slate-400 mb-1">City</label>
+                            <select class="city-select w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
+                                <option value="">Select city...</option>
+                                {% for city in cities %}
+                                <option value="{{ city.id }}">{{ city.name_en }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
-                    </template>
+                        <div class="w-24">
+                            <label class="block text-xs text-slate-400 mb-1">Nights</label>
+                            <input type="number" class="nights-input w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none" 
+                                   value="2" min="1" max="30">
+                        </div>
+                        <div class="pt-5">
+                            <button onclick="removeCityBlock(this)" 
+                                    class="p-2 text-red-400 hover:text-red-300 hover:bg-red-600/20 rounded transition-colors"
+                                    title="Remove city block">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     
-                    <button @click="wizardCityBlocks.push({cityId: '', nights: 2})" 
+                    <button onclick="addCityBlock()" 
                             class="w-full py-3 border-2 border-dashed border-slate-600 text-slate-400 rounded-lg hover:border-primary/50 hover:text-primary transition-colors">
                         <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -328,11 +315,11 @@
             
             <!-- Action Buttons -->
             <div class="flex gap-3">
-                <button @click="applyWizardChanges()" 
+                <button onclick="applyWizardChanges()" 
                         class="flex-1 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-medium">
                     Apply Changes & Build Itinerary
                 </button>
-                <button @click="showSetupWizard = false" 
+                <button onclick="hideSetupWizard()" 
                         class="px-6 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-500 transition-colors">
                     Cancel
                 </button>
@@ -704,6 +691,142 @@ function itineraryBuilder() {
             }
         }
     }
+// Global variables
+let tourId = {{ tour.id }};
+let cityBlocks = [];
+let services = [];
+let cities = {{ cities_data|tojson }};
+
+// Modal control functions
+function showSetupWizard() {
+    console.log('showSetupWizard called');
+    document.getElementById('setupWizardModal').classList.remove('hidden');
 }
+
+function hideSetupWizard() {
+    console.log('hideSetupWizard called');
+    document.getElementById('setupWizardModal').classList.add('hidden');
+}
+
+// City block management
+function addCityBlock() {
+    console.log('addCityBlock called');
+    const cityBlocksList = document.getElementById('cityBlocksList');
+    
+    // Build city options
+    let cityOptions = '<option value="">Select city...</option>';
+    cities.forEach(city => {
+        cityOptions += `<option value="${city.id}">${city.name_en}</option>`;
+    });
+    
+    // Create new city block HTML
+    const newBlock = document.createElement('div');
+    newBlock.className = 'city-block-item flex gap-4 items-center p-4 bg-slate-700 rounded-lg';
+    newBlock.innerHTML = `
+        <div class="flex-1">
+            <label class="block text-xs text-slate-400 mb-1">City</label>
+            <select class="city-select w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none">
+                ${cityOptions}
+            </select>
+        </div>
+        <div class="w-24">
+            <label class="block text-xs text-slate-400 mb-1">Nights</label>
+            <input type="number" class="nights-input w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded text-white focus:border-primary focus:outline-none" 
+                   value="2" min="1" max="30">
+        </div>
+        <div class="pt-5">
+            <button onclick="removeCityBlock(this)" 
+                    class="p-2 text-red-400 hover:text-red-300 hover:bg-red-600/20 rounded transition-colors"
+                    title="Remove city block">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+            </button>
+        </div>
+    `;
+    
+    // Insert before the "Add City Block" button
+    const addButton = cityBlocksList.querySelector('button[onclick="addCityBlock()"]').parentElement;
+    cityBlocksList.insertBefore(newBlock, addButton);
+}
+
+function removeCityBlock(button) {
+    console.log('removeCityBlock called');
+    const cityBlock = button.closest('.city-block-item');
+    cityBlock.remove();
+}
+
+// Apply wizard changes
+async function applyWizardChanges() {
+    console.log('applyWizardChanges called');
+    
+    // Collect all city blocks
+    const cityBlockItems = document.querySelectorAll('.city-block-item');
+    const blocks = [];
+    
+    cityBlockItems.forEach(item => {
+        const cityId = item.querySelector('.city-select').value;
+        const nights = parseInt(item.querySelector('.nights-input').value);
+        
+        if (cityId && nights > 0) {
+            blocks.push({
+                cityId: parseInt(cityId),
+                nights: nights
+            });
+        }
+    });
+    
+    if (blocks.length === 0) {
+        alert('Please add at least one city block');
+        return;
+    }
+    
+    console.log('Sending payload:', blocks);
+    
+    try {
+        const response = await fetch(`/api/v1/itinerary/${tourId}/city-blocks`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(blocks)
+        });
+        
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(`Server error: ${error}`);
+        }
+        
+        await loadItineraryData(); // Refresh data
+        hideSetupWizard();
+        alert('City blocks updated successfully!');
+    } catch (error) {
+        console.error('Error updating city blocks:', error);
+        alert('Failed to update city blocks: ' + error.message);
+    }
+}
+
+// Load itinerary data from API
+async function loadItineraryData() {
+    console.log('Loading itinerary data...');
+    try {
+        const response = await fetch(`/api/v1/itinerary/${tourId}`);
+        if (!response.ok) throw new Error('Failed to load itinerary data');
+        
+        const data = await response.json();
+        cityBlocks = data.cityBlocks;
+        services = data.services;
+        
+        console.log('Loaded data:', data);
+        alert('Itinerary data loaded successfully!');
+    } catch (error) {
+        console.error('Error loading itinerary:', error);
+        alert('Failed to load itinerary data: ' + error.message);
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing itinerary builder...');
+    loadItineraryData();
+});
 </script>
 {% endblock %}

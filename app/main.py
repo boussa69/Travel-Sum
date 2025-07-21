@@ -207,12 +207,16 @@ def itinerary_builder(request: Request, tour_id: int, session: Session = Depends
     # Calculate total tour days
     tour_days = sum(stay.days for stay in tour.city_stays) if tour.city_stays else 7
     
+    # Convert cities to serializable format
+    cities_data = [{"id": city.id, "name_en": city.name_en} for city in cities]
+    
     return templates.TemplateResponse(
         "itinerary_builder.html",
         {
             "request": request,
             "tour": tour,
             "cities": cities,
+            "cities_data": cities_data,
             "tour_days": tour_days
         }
     )
