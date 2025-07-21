@@ -243,7 +243,7 @@
                         <template x-for="(block, blockIndex) in wizardCityBlocks" :key="blockIndex">
                             <template x-if="block.cityId && block.nights > 0">
                                 <div class="flex-1 max-w-40 rounded text-xs flex items-center justify-center font-medium text-white"
-                                     :style="`background: ${getCityColor(blockIndex)}; min-width: ${block.nights * 30}px`"
+                                     :style="`background: ${getCityColor(blockIndex)}; min-width: ${parseInt(block.nights) * 30}px`"
                                      :title="`${getCityName(block.cityId)} - ${block.nights} nights`">
                                     <span x-text="`${getCityName(block.cityId)} (${block.nights}n)`"></span>
                                 </div>
@@ -386,7 +386,7 @@ function itineraryBuilder() {
         
         // Wizard state
         wizardCityBlocks: [
-            {cityId: 1, nights: 2}
+            {cityId: '', nights: 2}
         ],
         wizardOptions: {
             autoTransfers: true,
@@ -538,6 +538,7 @@ function itineraryBuilder() {
         
         // Initialize data from API
         async init() {
+            console.log('Initializing itinerary builder...');
             await this.loadItineraryData();
         },
         
@@ -632,7 +633,8 @@ function itineraryBuilder() {
         },
         
         async applyWizardChanges() {
-            const blocks = this.wizardCityBlocks.filter(b => b.cityId && b.nights > 0);
+            console.log('applyWizardChanges called', this.wizardCityBlocks);
+            const blocks = this.wizardCityBlocks.filter(b => b.cityId && parseInt(b.cityId) > 0 && b.nights > 0);
             
             if (blocks.length === 0) {
                 alert('Please add at least one city block');
@@ -641,13 +643,23 @@ function itineraryBuilder() {
             
             this.loading = true;
             try {
+                const payload = blocks.map(b => ({
+                    cityId: parseInt(b.cityId),
+                    nights: parseInt(b.nights)
+                }));
+                
+                console.log('Sending payload:', payload);
+                
                 const response = await fetch(`/api/v1/itinerary/${this.tourId}/city-blocks`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(blocks)
+                    body: JSON.stringify(payload)
                 });
                 
-                if (!response.ok) throw new Error('Failed to update city blocks');
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(`Server error: ${error}`);
+                }
                 
                 await this.loadItineraryData(); // Refresh data
                 this.showSetupWizard = false;
