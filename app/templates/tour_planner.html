@@ -1033,7 +1033,6 @@
                         return response.json();
                     })
                     .then(data => {
-                        console.log(`${type} catalog data received:`, data);
                         if (type === 'transport') {
                             // For transport, populate destination options
                             if (selectElement && data.length > 0) {
@@ -1048,7 +1047,6 @@
                                     // Store the pricing data as a data attribute
                                     option.dataset.pricing = JSON.stringify(transfer.price_by_vehicle);
                                     selectElement.appendChild(option);
-                                    console.log('Added transport option:', transfer.dest_name);
                                 });
                                 
                                 // Update vehicle options based on the selected destination
@@ -1393,8 +1391,6 @@
                 // Get the first city ID from available city stays
                 {% if city_stays and city_stays|length > 0 %}
                 firstCityId = {{ city_stays[0].city_id }}; // Use the first city stay's city ID
-                console.log('Using city ID for catalog data:', firstCityId);
-                console.log('Available city stays count:', {{ city_stays|length }});
                 
                 // Load initial catalog data for transport
                 loadCatalogData('transport', firstCityId);
